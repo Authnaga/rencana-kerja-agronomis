@@ -72,15 +72,14 @@ input.angkaKecil{width:130px}
 </style><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#14432c"><meta name="mobile-web-app-capable" content="yes"><link rel="apple-touch-icon" href="icon-192.png"></head><body>
 <div class="layout">
 <aside>
-<div class="logo">🌴 RENCANA<span> KERJA</span></div><div class="sub">Rencana Kerja Agronomis · v1.3.0</div>
+<div class="logo">🌴 RENCANA<span> KERJA</span></div><div class="sub">Rencana Kerja Agronomis · v1.3.1</div>
 <nav id="nav"></nav>
-<p class="kecil" style="margin-top:16px">Data tersimpan di perangkat ini (offline). Contoh data berlabel CONTOH, bisa dikosongkan.</p>
+<p class="kecil" style="margin-top:16px">Data tersimpan di perangkat ini (offline). Mulai kosong — tambah tempat pertama di Master List Tempat.</p>
 </aside>
 <main>
-<div class="kepala"><div><h1>Rencana Kerja Agronomis<br><span>v1.3.0</span></h1>
+<div class="kepala"><div><h1>Rencana Kerja Agronomis<br><span>v1.3.1</span></h1>
 <div class="kecil" id="tglHariIni"></div></div>
 <div class="baris">
-<button class="btn2" onclick="muatContoh()">Muat Contoh</button>
 <button class="btn2" onclick="backupJSON()">Backup JSON</button>
 <label class="btn2" style="cursor:pointer">Terima Backup<input type="file" accept=".json" style="display:none" onchange="terimaBackup(this)"></label>
 <button class="btnMerah" onclick="kosongkan()">Reset Kosongkan</button>
@@ -92,7 +91,7 @@ input.angkaKecil{width:130px}
 
 <script>
 var KUNCI='kegiatanAgronomisV3';
-var VERSI='1.3.0';
+var VERSI='1.3.1';
 var MENU=[['dashboard','🏠 Dashboard'],['master','📋 Master List Tempat'],['rencana','🗓️ Rencana Kunjungan + Follow-up'],['rute','🗺️ Peta Rute Kunjungan'],['kpi','🎯 Target & Realisasi KPI'],['riwayat','↩️ Riwayat per Tempat'],['cuaca','🌦️ Prakiraan Cuaca'],['anggaran','💰 Anggaran Perjalanan'],['kalender','📅 Kalender Tahunan'],['laporan','📄 Laporan'],['arsip','📦 Arsip Periode / Tahun'],['lainnya','⚙️ Lainnya: PWA, Backup & Uji']];
 var BLN=['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
 var halaman='dashboard', editTempatId=null, prefillTempat='', filterWilayah='', filterAngKegiatan='', filterAngTempat='', modeLaporan='terpadu';
@@ -133,11 +132,11 @@ function labelKegiatan(k){if(!k)return 'Belum terhubung ke kegiatan';var t=tempa
 function anggaranKegiatan(kunjunganId){return db.anggaran.filter(function(a){return a.kunjunganId===kunjunganId;});}
 function opsiKunjungan(sel){return db.kunjungan.slice().sort(function(a,b){return a.tanggal<b.tanggal?-1:1;}).map(function(k){return '<option value="'+k.id+'"'+(k.id===sel?' selected':'')+'>'+esc(labelKegiatan(k))+'</option>';}).join('');}
 function kontakDari(x){var t=tempatById(x);return t?(t.kontak||t.pic||''):'';}
-function renderNotifikasi(){var sel=[];for(var i=0;i<30;i++){var d=new Date();d.setDate(d.getDate()+i);var tgl=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');var ks=db.kunjungan.filter(function(k){return k.tanggal===tgl&&k.status==='Terjadwal';});sel.push('<div class="hari'+(ks.length?' ada':'')+'"><b>'+tgl.slice(8)+' '+BLN[+tgl.slice(5,7)-1]+'</b>'+ks.map(function(k){var t=tempatById(k.tempatId);return '<br>'+esc(t?t.nama:'-');}).join('')+'</div>');}var belum=peringatanList();document.getElementById('notifikasi').innerHTML='<div class="notif"><h2>🔔 Notifikasi — Jadwal 30 Hari ke Depan</h2><div class="kal30">'+sel.join('')+'</div><p>'+(belum.length?'<b>'+belum.length+' tempat belum/lama tidak dikunjungi:</b> '+belum.map(function(p){return esc(p.tempat.nama);}).join(', '):'Semua tempat sudah dikunjungi.')+'</p></div>';}
+function renderNotifikasi(){var sel=[];for(var i=0;i<30;i++){var d=new Date();d.setDate(d.getDate()+i);var tgl=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');var ks=db.kunjungan.filter(function(k){return k.tanggal===tgl&&k.status==='Terjadwal';});sel.push('<div class="hari'+(ks.length?' ada':'')+'"><b>'+tgl.slice(8)+' '+BLN[+tgl.slice(5,7)-1]+'</b>'+ks.map(function(k){var t=tempatById(k.tempatId);return '<br>'+esc(t?t.nama:'-');}).join('')+'</div>');}var belum=peringatanList();document.getElementById('notifikasi').innerHTML='<div class="notif"><h2>🔔 Notifikasi — Jadwal 30 Hari ke Depan</h2><div class="kal30">'+sel.join('')+'</div><p>'+(belum.length?'<b>'+belum.length+' tempat belum/lama tidak dikunjungi:</b> '+belum.map(function(p){return esc(p.tempat.nama);}).join(', '):(!db.tempat.length?'Belum ada tempat — tambah dulu di Master List Tempat.':'Semua tempat sudah dikunjungi.'))+'</p></div>';}
 function kosong(){return {tempat:[],kunjungan:[],follow:[],anggaran:[],targetKPI:12,targetKPIDetail:{kunjungan:12,repeatOrder:6,prospek:4,laporan:4,anggaran:5000000},laporanSelesai:{},namaAgronomis:'',pic:'',periodeACC:'Q1',tahunLaporan:new Date().getFullYear(),ujiPerangkat:{},backupTerakhir:'',arsip:[],adm4Cuaca:'13.10.02.2009',desaCuaca:'Sikabau — Pulau Punjung, Dharmasraya, Sumatera Barat',latCuaca:-1.0168,lonCuaca:101.5066};}
 var db;
 try{db=JSON.parse(localStorage.getItem(KUNCI))||null}catch(e){db=null}
-if(!db){db=contohData();simpan();}
+if(!db){db=kosong();simpan();}
 delete db.hujanHarian;
 if(!db.targetKPIDetail)db.targetKPIDetail={kunjungan:db.targetKPI||12,repeatOrder:6,prospek:4,laporan:4,anggaran:5000000};
 if(!db.laporanSelesai)db.laporanSelesai={};
@@ -168,29 +167,6 @@ function peringatanList(){
 }
 function hariIni(){var d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
 
-function contohData(){
- var d=kosong(), th=new Date().getFullYear();
- function t(nama,jenis,wilayah,pic,status,lat,lng){var o={id:id()+nama.length,nama:'CONTOH '+nama,jenis:jenis,wilayah:wilayah,pic:pic,kontak:pic+' 0812-0000-0000',statusOrder:status,prioritas:'Tinggi',lat:lat,lng:lng,gmaps:'',adm4Cuaca:'13.10.02.2009',desaCuaca:'Sikabau — Pulau Punjung, Dharmasraya, Sumatera Barat'};d.tempat.push(o);return o;}
- var a=t('KUD Makmur Bersama','KUD','Wilayah Barat','Pak Budi','Repeat Order',-0.95,101.35);
- var b=t('KUD Tani Sejahtera','KUD','Wilayah Barat','Pak Andi','Repeat Order',-0.90,101.45);
- var c=t('Kebun Sawit Lestari','Perkebunan','Wilayah Timur','Bu Sari','Order Sekali',-0.80,101.60);
- var e=t('KUD Berkah Jaya','KUD','Wilayah Timur','Pak Dedi','Prospek',-0.75,101.70);
- function k(tp,tgl,keg,status,temuan,rekom){var o={id:id()+tgl,tpId:tp.id,tempatId:tp.id,tanggal:tgl,jam:'08:00',urutan:d.kunjungan.length+1,durasiMenit:120,kegiatan:keg,status:status,temuan:temuan||'',rekomendasi:rekom||'',dipilih:true,dipilihACC:true,adm4Cuaca:tp.adm4Cuaca,desaCuaca:tp.desaCuaca,dibuatPada:tgl};d.kunjungan.push(o);return o;}
- function iso(off){var x=new Date();x.setDate(x.getDate()+off);return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0');}
- k(a,iso(-40),'Monitoring Ganoderma & pupuk','Selesai','2 pokok gejala Ganoderma','Sanitasi + Trichoderma');
- k(b,iso(-12),'Inspeksi jalan & drainase','Selesai','Drainase blok B tersumbat','Normalisasi parit');
- k(c,iso(-70),'Evaluasi rendemen & panen','Selesai','Brondolan tertinggal','Perketat rotasi panen');
- var kA=k(a,iso(3),'Monitoring Ganoderma & pupuk','Terjadwal');
- var kB=k(b,iso(3),'Inspeksi jalan & drainase','Terjadwal');kB.jam='13:00';kB.urutan=2;kA.urutan=1;
- var kE=k(e,iso(9),'Pengendalian hama ulat api','Terjadwal');
- d.follow.push({id:id()+'f1',judul:'Sanitasi pokok Ganoderma',tempatId:a.id,pic:'Pak Budi 0812-0000-0000',deadline:iso(7),status:'Diproses',prioritas:'Mendesak',catatan:'Menunggu foto bukti sanitasi dari PIC.',fotoBukti:'',dibuatPada:iso(-40)});
- d.follow.push({id:id()+'f2',judul:'Normalisasi parit blok B',tempatId:b.id,pic:'Pak Andi 0812-0000-0000',deadline:iso(-2),status:'Baru',prioritas:'Mendesak',catatan:'',fotoBukti:'',dibuatPada:iso(-12)});
- d.follow.push({id:id()+'f3',judul:'Kirim sampel daun LSU',tempatId:c.id,pic:'Bu Sari 0812-0000-0000',deadline:iso(14),status:'Baru',prioritas:'Biasa',catatan:'',fotoBukti:'',dibuatPada:iso(-70)});
- d.laporanSelesai[iso(0).slice(0,7)]=1;d.namaAgronomis='CONTOH Agronomis';d.pic='CONTOH Agronomis';d.anggaran=[{id:id()+'a1',kunjunganId:kA.id,kategori:'Mobilisasi',rincian:'255 km x Rp1.200/km bensin',jumlah:255,harga:1200,total:306000,realisasi:200000,buktiNota:'',catatanRealisasi:'CONTOH realisasi sebagian, nota menyusul',tanggalRealisasi:'',keteranganKm:'Kantor → CONTOH KUD Makmur Bersama → CONTOH KUD Tani Sejahtera → kantor (1x perjalanan 2 kunjungan tempat)'},{id:id()+'a2',kunjunganId:kE.id,kategori:'Hotel/Penginapan',rincian:'3 malam x Rp450.000',jumlah:3,harga:450000,total:1350000,realisasi:900000,buktiNota:'',catatanRealisasi:'',tanggalRealisasi:''},{id:id()+'a3',kunjunganId:kA.id,kategori:'Makan',rincian:'4 hari x Rp150.000',jumlah:4,harga:150000,total:600000,realisasi:400000,buktiNota:'',catatanRealisasi:'',tanggalRealisasi:''}];
- var salinanArsip=JSON.parse(JSON.stringify(d));salinanArsip.arsip=[];
- d.arsip=[{id:id()+'arsip',periode:d.periodeACC,tahun:d.tahunLaporan,pic:d.pic,dibuatPada:new Date().toISOString(),contoh:true,ringkasan:ringkasanArsipDari(salinanArsip),data:salinanArsip,laporanHTML:''}];
- return d;
-}
 
 /* ---------- render ---------- */
 function renderNav(){
@@ -211,7 +187,7 @@ function halDashboard(){
  var targetThn=db.targetKPI*12, capai=targetThn?Math.round(selesai.length/targetThn*100):0;
  var per=peringatanList();
  var dekat=terjadwal.slice().sort(function(a,b){return a.tanggal<b.tanggal?-1:1;}).slice(0,6);
- var h=dashboardAgronomisHTML()+'<div class="grid">'
+ var h=(db.tempat.length?'':'<div class="banner"><b>Belum ada data.</b> Mulai dari Master List Tempat: tambah tempat pertama, lalu buat rencana kunjungan. <button class="btn2" onclick="buka(\'master\')">+ Tambah Tempat</button></div>')+dashboardAgronomisHTML()+'<div class="grid">'
  +'<div class="card">Total Tempat Perkebunan / KUD<div class="kpi">'+db.tempat.length+'</div><div class="kecil">'+db.tempat.filter(function(t){return t.jenis==='KUD';}).length+' KUD · '+db.tempat.filter(function(t){return t.jenis==='Perkebunan';}).length+' perkebunan</div></div>'
  +'<div class="card">Rencana Kunjungan '+th+'<div class="kpi">'+db.kunjungan.length+'</div><div class="kecil">Realisasi '+selesai.length+' selesai · '+terjadwal.length+' terjadwal</div><div class="bar"><i style="width:'+(db.kunjungan.length?Math.round(selesai.length/db.kunjungan.length*100):0)+'%"></i></div></div>'
  +'<div class="card">Follow-up Terbuka<div class="kpi">'+fu.length+'</div><div class="kecil"><span class="chip merah">'+mendesak+' mendesak / lewat deadline</span></div></div>'
@@ -224,7 +200,7 @@ function halDashboard(){
 function halMaster(){
  var t=editTempatId?tempatById(editTempatId):null;
  var h='<div class="grid2"><div class="card"><h2>'+(t?'Edit Tempat':'Tambah Tempat')+'</h2>'
- +'<label>Nama perkebunan / KUD / lainnya</label><input id="mNama" value="'+esc(t?t.nama:'')+'" placeholder="cth: KUD Makmur Bersama">'
+ +'<label>Nama perkebunan / KUD / lainnya</label><input id="mNama" value="'+esc(t?t.nama:'')+'" placeholder="Nama KUD / perkebunan">'
  +'<label>Jenis</label><select id="mJenis">'+['Perkebunan','KUD','Lainnya'].map(function(j){return '<option'+(t&&t.jenis===j?' selected':'')+'>'+j+'</option>';}).join('')+'</select>'
  +'<label>Wilayah / arah rute</label><input id="mWilayah" value="'+esc(t?t.wilayah:'')+'" placeholder="cth: Wilayah Barat">'
  +'<label>PIC / kontak person</label><input id="mPic" value="'+esc(t?t.pic:'')+'">'
@@ -1385,7 +1361,7 @@ function halAnggaran(){
    +'<tr><td><b>Subtotal kegiatan ini</b></td><td><b>'+rp(sub)+'</b></td><td><b>'+rp(subR)+'</b></td><td><b>'+rp(sub-subR)+'</b></td><td><b>'+g.items.filter(function(a){return a.buktiNota;}).length+'/'+g.items.length+' nota</b></td><td colspan="2"></td></tr></table>';
  }
  var filterCard='<div class="card" style="margin-bottom:14px"><h2>🔎 Filter Anggaran Kegiatan</h2>'
- +'<p class="kecil">Pilih tempat / kegiatan untuk melihat anggaran 1x kunjungan ke sana. Contoh: pilih tempat KUD Makmur Bersama, yang tampil hanya anggaran kunjungan ke KUD Makmur, per kegiatan dengan subtotalnya.</p>'
+ +'<p class="kecil">Pilih tempat / kegiatan untuk melihat anggaran 1x kunjungan ke sana. Yang tampil hanya anggaran kunjungan ke tempat terpilih, per kegiatan dengan subtotalnya.</p>'
  +'<div class="baris"><div style="flex:1;min-width:200px"><label>Filter Tempat</label><select id="filterAngTempat" onchange="filterAngTempat=this.value;filterAngKegiatan=\'\';render()"><option value="">Semua Tempat</option>'
  +db.tempat.map(function(t){return '<option value="'+t.id+'"'+(filterAngTempat===t.id?' selected':'')+'>'+esc(t.nama)+'</option>';}).join('')+'</select></div>'
  +'<div style="flex:1;min-width:200px"><label>Filter Kegiatan / Kunjungan</label><select id="filterAngKegiatan" onchange="filterAngKegiatan=this.value;render()"><option value="">Semua Kegiatan</option>'
@@ -1484,7 +1460,6 @@ function render(){
  document.getElementById('isi').innerHTML=(peta[halaman]||halDashboard)();
  if(halaman==='master')renderDaftarTempat();
 }
-function muatContoh(){konfirmasiModal('Muat ulang contoh data? Data sekarang diganti contoh fiktif.',function(){db=contohData();simpan();render();pesan('Contoh data fiktif dimuat.');});}
 function kosongkan(){konfirmasiModal('Kosongkan SEMUA data? Master, jadwal, follow-up, anggaran jadi nol. Backup dulu kalau masih perlu.',function(){db=kosong();simpan();render();pesan('Semua data dikosongkan.');});}
 /* backupJSON & terimaBackup: versi terpadu (checksum + preview) di modul prioritas 1-5 di bawah */
 
@@ -1736,7 +1711,7 @@ function daftarServiceWorker(){
  if(!('serviceWorker' in navigator)){statusPWA='Browser ini tidak mendukung service worker.';return;}
  if(location.protocol!=='https:'&&location.hostname!=='localhost'){statusPWA='Service worker aktif saat dibuka dari GitHub Pages (HTTPS). File lokal tetap jalan offline untuk data.';return;}
  var diGithub=/\.github\.io$/.test(location.hostname);
- navigator.serviceWorker.register(diGithub?'sw.js':'data:application/javascript;base64,LyogUmVuY2FuYSBLZXJqYSBBZ3Jvbm9taXMgdjEuMy4wIOKAlCBzZXJ2aWNlIHdvcmtlciAoYXNzZXRzLywgdW50dWsgR2l0SHViIFBhZ2VzIHVuZHVoIHN3LmpzIHJvb3QgZGFyaSBtZW51IExhaW5ueWEpICovCnZhciBDQUNIRT0ncmVuY2FuYS1rZXJqYS12MS4zLjAnOwp2YXIgQVNFVD1bJy4uL2luZGV4Lmh0bWwnLCcuL21hbmlmZXN0LndlYm1hbmlmZXN0JywnLi9pY29uLnN2ZycsJy4vaWNvbi0xOTIucG5nJywnLi9pY29uLTUxMi5wbmcnXTsKc2VsZi5hZGRFdmVudExpc3RlbmVyKCdpbnN0YWxsJyxmdW5jdGlvbihlKXtlLndhaXRVbnRpbChjYWNoZXMub3BlbihDQUNIRSkudGhlbihmdW5jdGlvbihjKXtyZXR1cm4gYy5hZGRBbGwoQVNFVCk7fSkudGhlbihmdW5jdGlvbigpe3JldHVybiBzZWxmLnNraXBXYWl0aW5nKCk7fSkpO30pOwpzZWxmLmFkZEV2ZW50TGlzdGVuZXIoJ2FjdGl2YXRlJyxmdW5jdGlvbihlKXtlLndhaXRVbnRpbChjYWNoZXMua2V5cygpLnRoZW4oZnVuY3Rpb24oa3Mpe3JldHVybiBQcm9taXNlLmFsbChrcy5maWx0ZXIoZnVuY3Rpb24oayl7cmV0dXJuIGshPT1DQUNIRTt9KS5tYXAoZnVuY3Rpb24oayl7cmV0dXJuIGNhY2hlcy5kZWxldGUoayk7fSkpO30pLnRoZW4oZnVuY3Rpb24oKXtyZXR1cm4gc2VsZi5jbGllbnRzLmNsYWltKCk7fSkpO30pOwpzZWxmLmFkZEV2ZW50TGlzdGVuZXIoJ2ZldGNoJyxmdW5jdGlvbihlKXtpZihlLnJlcXVlc3QubWV0aG9kIT09J0dFVCcpcmV0dXJuO3ZhciB1PW5ldyBVUkwoZS5yZXF1ZXN0LnVybCk7aWYodS5vcmlnaW4hPT1sb2NhdGlvbi5vcmlnaW4pcmV0dXJuO2UucmVzcG9uZFdpdGgoZmV0Y2goZS5yZXF1ZXN0KS50aGVuKGZ1bmN0aW9uKHIpe3ZhciBzPXIuY2xvbmUoKTtjYWNoZXMub3BlbihDQUNIRSkudGhlbihmdW5jdGlvbihjKXtjLnB1dChlLnJlcXVlc3Qscyk7fSk7cmV0dXJuIHI7fSkuY2F0Y2goZnVuY3Rpb24oKXtyZXR1cm4gY2FjaGVzLm1hdGNoKGUucmVxdWVzdCx7aWdub3JlU2VhcmNoOnRydWV9KTt9KSk7fSk7Cg==').then(function(){
+ navigator.serviceWorker.register(diGithub?'sw.js':'data:application/javascript;base64,LyogUmVuY2FuYSBLZXJqYSBBZ3Jvbm9taXMgdjEuMy4xIOKAlCBzZXJ2aWNlIHdvcmtlciAoYXNzZXRzLywgdW50dWsgR2l0SHViIFBhZ2VzIHVuZHVoIHN3LmpzIHJvb3QgZGFyaSBtZW51IExhaW5ueWEpICovCnZhciBDQUNIRT0ncmVuY2FuYS1rZXJqYS12MS4zLjEnOwp2YXIgQVNFVD1bJy4uL2luZGV4Lmh0bWwnLCcuL21hbmlmZXN0LndlYm1hbmlmZXN0JywnLi9pY29uLnN2ZycsJy4vaWNvbi0xOTIucG5nJywnLi9pY29uLTUxMi5wbmcnXTsKc2VsZi5hZGRFdmVudExpc3RlbmVyKCdpbnN0YWxsJyxmdW5jdGlvbihlKXtlLndhaXRVbnRpbChjYWNoZXMub3BlbihDQUNIRSkudGhlbihmdW5jdGlvbihjKXtyZXR1cm4gYy5hZGRBbGwoQVNFVCk7fSkudGhlbihmdW5jdGlvbigpe3JldHVybiBzZWxmLnNraXBXYWl0aW5nKCk7fSkpO30pOwpzZWxmLmFkZEV2ZW50TGlzdGVuZXIoJ2FjdGl2YXRlJyxmdW5jdGlvbihlKXtlLndhaXRVbnRpbChjYWNoZXMua2V5cygpLnRoZW4oZnVuY3Rpb24oa3Mpe3JldHVybiBQcm9taXNlLmFsbChrcy5maWx0ZXIoZnVuY3Rpb24oayl7cmV0dXJuIGshPT1DQUNIRTt9KS5tYXAoZnVuY3Rpb24oayl7cmV0dXJuIGNhY2hlcy5kZWxldGUoayk7fSkpO30pLnRoZW4oZnVuY3Rpb24oKXtyZXR1cm4gc2VsZi5jbGllbnRzLmNsYWltKCk7fSkpO30pOwpzZWxmLmFkZEV2ZW50TGlzdGVuZXIoJ2ZldGNoJyxmdW5jdGlvbihlKXtpZihlLnJlcXVlc3QubWV0aG9kIT09J0dFVCcpcmV0dXJuO3ZhciB1PW5ldyBVUkwoZS5yZXF1ZXN0LnVybCk7aWYodS5vcmlnaW4hPT1sb2NhdGlvbi5vcmlnaW4pcmV0dXJuO2UucmVzcG9uZFdpdGgoZmV0Y2goZS5yZXF1ZXN0KS50aGVuKGZ1bmN0aW9uKHIpe3ZhciBzPXIuY2xvbmUoKTtjYWNoZXMub3BlbihDQUNIRSkudGhlbihmdW5jdGlvbihjKXtjLnB1dChlLnJlcXVlc3Qscyk7fSk7cmV0dXJuIHI7fSkuY2F0Y2goZnVuY3Rpb24oKXtyZXR1cm4gY2FjaGVzLm1hdGNoKGUucmVxdWVzdCx7aWdub3JlU2VhcmNoOnRydWV9KTt9KSk7fSk7Cg==').then(function(){
    statusPWA='Service worker terdaftar'+(diGithub?' (sw.js di root repo)':'')+'. PWA siap install & update otomatis saat online.';
    if(halaman==='lainnya')render();
  }).catch(function(){
@@ -1755,7 +1730,7 @@ function halLainnya(){
  +'<p><b>Rencana Kerja Agronomis v'+VERSI+'</b><br><span class="kecil">'+esc(statusPWA||'Menyiapkan PWA…')+'</span></p>'
  +'<div class="baris"><button class="btn" onclick="cekUpdate()">Cek Update</button><button class="btn2" onclick="installPWA()">Install PWA</button><button class="btn2" onclick="eksporSatuHTML()">Ekspor Satu HTML</button></div>'
  +'<h3>Paket GitHub Pages (Authnaga)</h3>'
- +'<p class="kecil">Upload ke <b>root repo</b> rencana-kerja-agronomis: <b>index.html</b> (Ekspor Satu HTML di atas), <b>manifest.webmanifest</b>, <b>sw.js</b>, <b>icon.svg</b>, <b>icon-192.png</b>, <b>icon-512.png</b>. Lalu Settings → Pages → branch main. Data tetap lokal di HP, tanpa login, repo hanya program + contoh fiktif.</p>'
+ +'<p class="kecil">Upload ke <b>root repo</b> rencana-kerja-agronomis: <b>index.html</b> (Ekspor Satu HTML di atas), <b>manifest.webmanifest</b>, <b>sw.js</b>, <b>icon.svg</b>, <b>icon-192.png</b>, <b>icon-512.png</b>. Lalu Settings → Pages → branch main. Data tetap lokal di HP, tanpa login, repo hanya program tanpa data contoh.</p>'
  +'<div class="baris"><button class="btn2" onclick="unduhPaketPWA(\'manifest\')">Unduh manifest.webmanifest</button><button class="btn2" onclick="unduhPaketPWA(\'sw\')">Unduh sw.js</button><button class="btn2" onclick="unduhPaketPWA(\'ikon\')">Unduh icon.svg</button></div>'
  +'</div>';
  h+='<div class="card"><h2>💾 Backup Terpadu</h2>'
@@ -1773,7 +1748,7 @@ function halLainnya(){
  h+='<div class="card"><h2>🔎 Validasi Data</h2>'
  +(masalah.length?'<div class="banner merahb"><b>'+masalah.length+' masalah ditemukan:</b><br>'+masalah.map(esc).join('<br>')+'</div>':'<p>✅ Tidak ada masalah: tidak ada jadwal dobel, tanggal kosong, anggaran tanpa kegiatan, kontak kosong, atau tempat dobel.</p>')
  +'<p class="kecil">Aturan yang dijaga saat input: tempat dobel ditolak, kontak kosong ditolak, jadwal dobel (tempat+tanggal+kegiatan sama) ditolak, tanggal kosong ditolak, anggaran tanpa kegiatan ditolak.</p>'
- +'<h3>Data</h3><div class="baris"><button class="btn2" onclick="muatContoh()">Muat Contoh Fiktif</button><button class="btnMerah" onclick="kosongkan()">Reset Kosongkan</button></div>'
+ +'<h3>Data</h3><p class="kecil">Aplikasi mulai kosong, tanpa data contoh. Reset mengosongkan semua data di perangkat ini.</p><div class="baris"><button class="btnMerah" onclick="kosongkan()">Reset Kosongkan</button></div>'
  +'</div>';
  return h+'</div>';
 }
