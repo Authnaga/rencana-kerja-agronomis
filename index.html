@@ -13,7 +13,7 @@
 <style>
 :root{--hijau:#123f2e;--hijau2:#1d6a4a;--emas:#d8a441;--krem:#f7f2e3;--kartu:#fffdf6;--teks:#18251f;--garis:#e3ddc9;--merah:#b42318;--kuning:#a85c10}
 *{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--krem);color:var(--teks)}
-.layout{display:grid;grid-template-columns:252px 1fr;min-height:100vh}
+.layout{display:grid;grid-template-columns:252px minmax(0,1fr);min-height:100vh}aside,main{min-width:0}
 aside{background:linear-gradient(180deg,#0d3526,#174c3c);color:#fbf6ea;padding:20px 14px;position:sticky;top:0;height:100vh;overflow:auto}
 .logo{font-weight:900;font-size:22px;letter-spacing:.5px}.logo span{color:var(--emas)}
 .sub{font-size:12px;opacity:.85;margin:2px 0 18px}
@@ -42,7 +42,7 @@ section{display:none}section.aktif{display:block}
 .kal .bln{background:#fff;border:1px solid var(--garis);border-radius:12px;padding:8px;font-size:11px}
 .kal b{color:var(--hijau)}.titik{display:inline-block;width:7px;height:7px;border-radius:99px;background:var(--hijau2);margin-left:2px}
 .titik.rencana{background:var(--emas)}
-.notif{background:linear-gradient(90deg,#174c3c,#1d6a4a);color:#fbf6ea;border-radius:18px;padding:16px;margin-bottom:14px}.notif h2{color:#fff}.kal30{display:grid;grid-template-columns:repeat(auto-fill,minmax(86px,1fr));gap:8px}.hari{background:#ffffff22;border:1px solid #ffffff44;border-radius:12px;padding:8px;font-size:11px;min-height:64px}.hari.ada{background:#d8a441;color:#243020;font-weight:700}@media(max-width:820px){.layout{grid-template-columns:1fr}aside{position:static;height:auto;padding:12px}nav{display:flex;overflow-x:auto;gap:4px}nav button{white-space:nowrap;width:auto}.badge{float:none}main{padding:14px}h1{font-size:24px}}
+.notif{background:linear-gradient(90deg,#174c3c,#1d6a4a);color:#fbf6ea;border-radius:18px;padding:16px;margin-bottom:14px}.notif h2{color:#fff}.kal30{display:grid;grid-template-columns:repeat(auto-fill,minmax(86px,1fr));gap:8px}.hari{background:#ffffff22;border:1px solid #ffffff44;border-radius:12px;padding:8px;font-size:11px;min-height:64px}.hari.ada{background:#d8a441;color:#243020;font-weight:700}@media(max-width:820px){.layout{grid-template-columns:minmax(0,1fr)}aside{position:static;height:auto;padding:12px}nav{display:flex;overflow-x:auto;gap:4px}nav button{white-space:nowrap;width:auto}.badge{float:none}main{padding:14px}h1{font-size:24px}}
 button,select,input,summary{min-height:40px}
 body{padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
 .banner{background:#fdf0dc;border:1px solid #ecc27a;border-radius:14px;padding:12px 14px;margin-bottom:14px}
@@ -68,16 +68,41 @@ table{overflow-wrap:anywhere}
 .notaFoto{max-width:120px;max-height:90px;border-radius:10px;border:1px solid var(--garis);cursor:pointer;display:block;margin-top:6px}
 .arsipItem{border:1px solid var(--garis);border-radius:14px;padding:14px;margin-bottom:12px;background:#fff}
 input.angkaKecil{width:130px}
-@media print{aside,.btn,.btn2,.btnMerah,.kepala .baris,.banner,.toast,.modalOverlay{display:none!important}section{display:block!important}.layout{grid-template-columns:1fr}}
-</style><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#14432c"><meta name="mobile-web-app-capable" content="yes"><link rel="apple-touch-icon" href="icon-192.png"></head><body>
-<div class="layout">
+/* Login lokal, profil, Info Login & Log Aktivitas (v1.4.0, sama AgroCore) */
+body.belumLogin .layout{display:none}
+#loginGate{display:none}
+body.belumLogin #loginGate{display:flex;min-height:100vh;align-items:center;justify-content:center;padding:20px 14px calc(20px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));background:linear-gradient(160deg,#0d3526,#174c3c)}
+.loginCard{width:min(440px,100%);background:var(--kartu);border:1px solid var(--garis);border-radius:22px;padding:28px 24px;box-shadow:0 18px 44px #0006}
+.loginLogo{width:58px;height:58px;border-radius:17px;background:var(--hijau);color:#fbf6ea;display:flex;align-items:center;justify-content:center;font-size:29px;margin-bottom:14px}
+.loginCard h1{font-size:27px;line-height:1.15}.loginCard h1 span{color:#a5761f}
+.loginErr{background:#fdecea;border:1px solid #f3c6c2;color:var(--merah);border-radius:12px;padding:11px 13px;margin:14px 0;font-weight:700;font-size:14px}
+.pwrow{display:flex;gap:8px;align-items:flex-start}.pwrow input{flex:1;min-width:0}.pwrow .btn2{margin-top:4px;white-space:nowrap}
+.loginMasuk{width:100%;padding:13px 16px;font-size:16px}
+.profilBox{background:#ffffff14;border:1px solid #ffffff2b;border-radius:14px;padding:12px;margin-top:14px}
+.profilHead{display:flex;gap:10px;align-items:center;min-width:0}
+.ava{flex:0 0 auto;width:42px;height:42px;border-radius:99px;color:#fff;display:inline-flex;align-items:center;justify-content:center;font-weight:900}
+.profilHead .ava{display:inline-flex}
+.profilHead b{display:block;overflow-wrap:anywhere}.profilHead span{display:block;font-size:12px;opacity:.85;overflow-wrap:anywhere}
+.profilAksi{display:flex;gap:6px;flex-wrap:wrap;margin-top:11px}
+.profilAksi button{flex:1;white-space:nowrap}
+.btnKeluar{background:#fdecea;border:1px solid #f3c6c2;border-radius:10px;padding:8px 12px;font-weight:800;cursor:pointer;color:var(--merah)}
+.inforow{display:flex;justify-content:space-between;gap:18px;padding:10px 0;border-bottom:1px solid var(--garis)}
+.inforow:last-child{border-bottom:0}.inforow .k{color:var(--hijau);font-weight:700;flex:0 0 42%}.inforow .v{text-align:right;overflow-wrap:anywhere}
+.logItem{margin-bottom:10px}.logItem .top{display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:space-between}
+.logItem p{margin:7px 0;overflow-wrap:anywhere}.logItem{min-width:0}.logMeta{font-size:12px;opacity:.78;overflow-wrap:anywhere}
+@media(max-width:520px){.loginCard{padding:22px 18px}.inforow{flex-direction:column;gap:2px}.inforow .v{text-align:left}}
+@media print{aside,.btn,.btn2,.btnMerah,.btnKeluar,.kepala .baris,.banner,.toast,.modalOverlay,#loginGate{display:none!important}section{display:block!important}.layout{grid-template-columns:1fr}}
+</style><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#14432c"><meta name="mobile-web-app-capable" content="yes"><link rel="apple-touch-icon" href="icon-192.png"></head><body class="belumLogin">
+<div id="loginGate" aria-live="polite"></div>
+<div class="layout" id="appLayout">
 <aside>
-<div class="logo">🌴 RENCANA<span> KERJA</span></div><div class="sub">Rencana Kerja Agronomis · v1.3.2</div>
+<div class="logo">🌴 RENCANA<span> KERJA</span></div><div class="sub">Rencana Kerja Agronomis · v1.4.0</div>
 <nav id="nav"></nav>
-<p class="kecil" style="margin-top:16px">Data tersimpan di perangkat ini (offline). Mulai kosong — tambah tempat pertama di Master List Tempat.</p>
+<div id="profilSidebar"></div>
+<p class="kecil" style="margin-top:16px">Data, akun, sesi, dan log tersimpan di perangkat ini (offline). Mulai kosong — tambah tempat pertama di Master List Tempat.</p>
 </aside>
 <main>
-<div class="kepala"><div><h1>Rencana Kerja Agronomis<br><span>v1.3.2</span></h1>
+<div class="kepala"><div><h1>Rencana Kerja Agronomis<br><span>v1.4.0</span></h1>
 <div class="kecil" id="tglHariIni"></div></div>
 <div class="baris">
 <button class="btn2" onclick="backupJSON()">Backup JSON</button>
@@ -86,16 +111,18 @@ input.angkaKecil{width:130px}
 <button class="btn" onclick="buka('rencana')">+ Buat Rencana Kunjungan</button>
 </div></div>
 <div id="notifikasi"></div><div id="isi"></div>
-<div class="modalOverlay" id="modalOverlay"><div class="modalKotak" id="modalKotak"></div></div><div class="toast" id="toast" role="status"></div>
 </main></div>
+<div class="modalOverlay" id="modalOverlay"><div class="modalKotak" id="modalKotak"></div></div><div class="toast" id="toast" role="status"></div>
 
 <script>
 var KUNCI='kegiatanAgronomisV3';
-var VERSI='1.3.2';
-var MENU=[['dashboard','🏠 Dashboard'],['master','📋 Master List Tempat'],['rencana','🗓️ Rencana Kunjungan + Follow-up'],['rute','🗺️ Peta Rute Kunjungan'],['kpi','🎯 Target & Realisasi KPI'],['riwayat','↩️ Riwayat per Tempat'],['cuaca','🌦️ Prakiraan Cuaca'],['anggaran','💰 Anggaran Perjalanan'],['kalender','📅 Kalender Tahunan'],['laporan','📄 Laporan'],['arsip','📦 Arsip Periode / Tahun'],['lainnya','⚙️ Lainnya: PWA, Backup & Uji']];
+var VERSI='1.4.0';
+var MENU=[['dashboard','🏠 Dashboard'],['master','📋 Master List Tempat'],['rencana','🗓️ Rencana Kunjungan + Follow-up'],['rute','🗺️ Peta Rute Kunjungan'],['kpi','🎯 Target & Realisasi KPI'],['riwayat','↩️ Riwayat per Tempat'],['cuaca','🌦️ Prakiraan Cuaca'],['anggaran','💰 Anggaran Perjalanan'],['kalender','📅 Kalender Tahunan'],['laporan','📄 Laporan'],['arsip','📦 Arsip Periode / Tahun'],['infoLogin','👤 Info Login'],['logAktivitas','🧾 Log Aktivitas'],['lainnya','⚙️ Lainnya: PWA, Backup & Uji']];
 var BLN=['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
 var halaman='dashboard', editTempatId=null, prefillTempat='', filterWilayah='', filterAngKegiatan='', filterAngTempat='', modeLaporan='terpadu';
 var ruteTanggal='', riwayatTempatId='', filterArsipTahun='', filterArsipPeriode='', kpiBulan=new Date().getMonth()+1, kpiTahun=new Date().getFullYear();
+var loginError='', loginUserDraft='', loginPassDraft='', loginShowPw=false;
+var logSearch='', logFilterUser='semua', logFilterJenis='semua', editPenggunaUsername=null, eksporLogJumlah=0;
 function gmapsLink(t){if(t.gmaps)return t.gmaps;if(t.lat&&t.lng)return 'https://www.google.com/maps/dir/?api=1&destination='+encodeURIComponent(t.lat+','+t.lng);return 'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(t.nama+' '+(t.wilayah||''));}
 function mobilisasiKegiatan(kunjunganId){return anggaranKegiatan(kunjunganId).filter(function(a){return a.kategori==='Mobilisasi';});}
 function totalKm(list){return list.reduce(function(s,k){return s+mobilisasiKegiatan(k.id).reduce(function(x,a){return x+(+a.jumlah||0);},0);},0);}
@@ -160,11 +187,12 @@ if(!db.laporanSelesai)db.laporanSelesai={};
 db.tempat.forEach(function(t){if(t.adm4Cuaca==null)t.adm4Cuaca='';if(t.desaCuaca==null)t.desaCuaca='';});
 db.kunjungan.forEach(function(k,i){if(!k.jam)k.jam='08:00';if(k.urutan==null)k.urutan=i+1;if(!k.durasiMenit)k.durasiMenit=120;if(k.adm4Cuaca==null)k.adm4Cuaca='';if(k.desaCuaca==null)k.desaCuaca='';});
 db.follow.forEach(function(f){if(f.catatan==null)f.catatan='';if(f.fotoBukti==null)f.fotoBukti='';if(f.dibuatPada==null)f.dibuatPada='';});
-if(!db.arsip)db.arsip=[];
+if(!db.arsip)db.arsip=[];db.arsip.forEach(function(a){if(a)delete a.laporanHTML;});
 db.anggaran.forEach(function(a){if(a.buktiNota==null)a.buktiNota='';if(a.catatanRealisasi==null)a.catatanRealisasi='';if(a.tanggalRealisasi==null)a.tanggalRealisasi='';if(a.realisasi==null)a.realisasi=0;});if(!db.ujiPerangkat)db.ujiPerangkat={};if(db.backupTerakhir==null)db.backupTerakhir='';if(!db.tahunLaporan)db.tahunLaporan=new Date().getFullYear();if(db.pic==null)db.pic=db.namaAgronomis||'';if(!db.adm4Cuaca||db.adm4Cuaca==='31.71.03.1001'){db.adm4Cuaca='13.10.02.2009';db.desaCuaca='Sikabau — Pulau Punjung, Dharmasraya, Sumatera Barat';db.latCuaca=-1.0168;db.lonCuaca=101.5066;}
 function simpan(){try{localStorage.setItem(KUNCI,JSON.stringify(db));}catch(e){}snapshotOtomatis();}
 function id(){return 'x'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function fotoAman(v){return /^data:image\/(jpeg|png|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(String(v||''))?String(v):'';}
 function rp(n){return 'Rp'+Number(n||0).toLocaleString('id-ID');}
 function tglIndo(s){if(!s)return '-';var p=s.split('-');return p[2]+' '+BLN[+p[1]-1]+' '+p[0];}
 function hariLalu(s){if(!s)return null;return Math.floor((new Date(new Date().toDateString())-new Date(s))/86400000);}
@@ -184,15 +212,488 @@ function peringatanList(){
 }
 function hariIni(){var d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
 
+/* ============================================================
+   LOGIN LOKAL, INFO LOGIN & LOG AKTIVITAS (v1.4.0, sama AgroCore)
+   Akun, sesi, dan log HANYA tersimpan di perangkat ini
+   (localStorage) — bukan akun server/online, tetap jalan offline.
+   Kunci terpisah dari data rencana kerja supaya Reset Kosongkan,
+   backup/restore data, dan migrasi real kosong v1.3.2 tidak
+   menghapus akun, sesi, dan log. Login bersih: hanya admin utama
+   admin / 123 di awal, tanpa akun demo lain. Admin bisa menambah
+   ID lain lewat Kelola Pengguna.
+   ============================================================ */
+var AUTH_KEY='rencanaKerjaAuthV1';
+var LOG_KEY='rencanaKerjaLogV1';
+var ADMIN_AWAL={username:'admin',password:'123',nama:'Admin Rencana Kerja',panggilan:'Admin',jabatan:'Admin',warna:'#8a5a12',utama:true,aktif:true};
+var JABATAN_OPTS=['Agronomis','Manager','Mandor','Pemilik Kebun','Admin'];
+var WARNA_USER=['#1d6a4a','#2e6da4','#c96f2e','#7a4fa3','#8a5a12','#3d7a4e'];
+function muatJSONKunci(kunci,fallback){
+ try{var v=JSON.parse(localStorage.getItem(kunci)||'null');return v==null?fallback:v;}
+ catch(e){return fallback;}
+}
+var authStore=muatJSONKunci(AUTH_KEY,{});
+if(!authStore||typeof authStore!=='object'||Array.isArray(authStore))authStore={};
+if(!authStore.lastLogin||typeof authStore.lastLogin!=='object')authStore.lastLogin={};
+if(!authStore.prevLogin||typeof authStore.prevLogin!=='object')authStore.prevLogin={};
+if(!Array.isArray(authStore.users)||!authStore.users.length){
+ authStore.users=[Object.assign({},ADMIN_AWAL)];
+}
+function penggunaByUsername(u){
+ u=String(u||'').trim().toLowerCase();
+ var list=(typeof authStore!=='undefined'&&Array.isArray(authStore.users)&&authStore.users.length)?authStore.users:[ADMIN_AWAL];
+ for(var i=0;i<list.length;i++)if(list[i].username===u)return list[i];
+ return null;
+}
+/* Admin utama selalu ada dan selalu aktif — tidak bisa dihapus/dinonaktifkan.
+   Password/nama yang sudah diganti admin tidak ditimpa balik ke awal. */
+var adminUtama=penggunaByUsername('admin');
+if(!adminUtama){authStore.users.unshift(Object.assign({},ADMIN_AWAL));}
+else{adminUtama.utama=true;adminUtama.aktif=true;adminUtama.jabatan='Admin';if(!adminUtama.password)adminUtama.password='123';if(!adminUtama.nama)adminUtama.nama=ADMIN_AWAL.nama;if(!adminUtama.panggilan)adminUtama.panggilan='Admin';if(!adminUtama.warna)adminUtama.warna=ADMIN_AWAL.warna;}
+authStore.users.forEach(function(u){if(u.aktif==null)u.aktif=true;if(!u.warna)u.warna='#1d6a4a';if(!u.panggilan)u.panggilan=String(u.nama||u.username||'').split(/\s+/).slice(0,2).join(' ');});
+if(authStore.session){
+ var sesiUser=penggunaByUsername(authStore.session.username);
+ if(!sesiUser||sesiUser.aktif===false)authStore.session=null;
+}
+var logStore=muatJSONKunci(LOG_KEY,[]);
+if(!Array.isArray(logStore))logStore=[];
+function simpanAuth(){try{localStorage.setItem(AUTH_KEY,JSON.stringify(authStore));}catch(e){}}
+function simpanLog(){try{localStorage.setItem(LOG_KEY,JSON.stringify(logStore));}catch(e){}}
+simpanAuth();
+function penggunaAktif(){return authStore.session?penggunaByUsername(authStore.session.username):null;}
+function isAdmin(){var u=penggunaAktif();return !!(u&&u.jabatan==='Admin');}
+function inisial(nama){
+ var p=String(nama||'?').replace(/\s*\(Demo\)\s*/i,'').trim().split(/\s+/);
+ return ((p[0]||'?').charAt(0)+((p[1]||'').charAt(0)||'')).toUpperCase();
+}
+function perangkatRingkas(){
+ var ua=navigator.userAgent||'';
+ var os=/Android/i.test(ua)?'Android':/iPhone/i.test(ua)?'iPhone':/iPad/i.test(ua)?'iPad'
+  :/Windows/i.test(ua)?'Windows':/Macintosh|Mac OS/i.test(ua)?'Mac':/Linux/i.test(ua)?'Linux':'Perangkat ini';
+ var br=/Edg\//i.test(ua)?'Edge':/OPR\/|Opera/i.test(ua)?'Opera':/Firefox/i.test(ua)?'Firefox'
+  :/Chrome|Chromium|CriOS/i.test(ua)?'Chrome':/Safari/i.test(ua)?'Safari':'Browser';
+ return os+' · '+br;
+}
+function fmtWaktu(iso){
+ if(!iso)return '—';
+ var d=new Date(iso);
+ if(isNaN(d))return String(iso);
+ var jam=String(d.getHours()).padStart(2,'0')+'.'+String(d.getMinutes()).padStart(2,'0');
+ return d.getDate()+' '+BLN[d.getMonth()]+' '+d.getFullYear()+' · '+jam;
+}
+/* Catat 1 aktivitas. Password tidak pernah dicatat. Konteks tempat/kegiatan
+   diisi pemanggil lewat opts bila relevan. Maks. 500 catatan terbaru. */
+function addLog(jenis,aksi,detail,opts){
+ opts=opts||{};
+ var u=opts.user||penggunaAktif();
+ logStore.unshift({
+  id:'LOG'+Date.now()+Math.floor(Math.random()*1000),
+  waktu:new Date().toISOString(),
+  username:opts.username||(u?u.username:'-'),
+  nama:opts.nama||(u?u.nama:'-'),
+  jabatan:opts.jabatan||(u?u.jabatan:'-'),
+  jenis:jenis,aksi:aksi,detail:detail||'',
+  tempat:opts.tempat||'',kegiatan:opts.kegiatan||''
+ });
+ if(logStore.length>500)logStore=logStore.slice(0,500);
+ simpanLog();
+}
+function konteksTempat(tempatId){
+ var t=tempatById(tempatId);
+ return t?{tempat:t.nama}:{};
+}
+function konteksKunjungan(k){
+ if(!k)return {};
+ var t=tempatById(k.tempatId);
+ return {tempat:t?t.nama:'',kegiatan:(k.tanggal?tglIndo(k.tanggal)+' — ':'')+(k.kegiatan||'')};
+}
+function anggaranById(x){
+ for(var i=0;i<db.anggaran.length;i++)if(db.anggaran[i].id===x)return db.anggaran[i];
+ return null;
+}
+function konteksAnggaran(a){
+ if(!a)return {};
+ return konteksKunjungan(kunjunganById(a.kunjunganId));
+}
+function labelAnggaranLog(a){
+ return a?(a.kategori+' — '+a.rincian+' (rencana '+rp(a.total)+', realisasi '+rp(a.realisasi)+')'):'anggaran';
+}
+function tampilLogin(){
+ document.body.classList.add('belumLogin');
+ var gate=document.getElementById('loginGate');
+ if(!gate)return;
+ gate.innerHTML='<form class="loginCard" autocomplete="on" onsubmit="event.preventDefault();doLogin();">'
+  +'<div class="loginLogo" aria-hidden="true">🌴</div>'
+  +'<h1>Rencana Kerja Agronomis<br><span>v'+VERSI+'</span></h1>'
+  +'<p class="kecil">Masuk dulu untuk membuka Master List Tempat, rencana kunjungan, anggaran, laporan, dan arsip di perangkat ini.</p>'
+  +(loginError?'<div class="loginErr" role="alert">'+esc(loginError)+'</div>':'')
+  +'<label for="loginUser">Username</label>'
+  +'<input id="loginUser" name="username" autocomplete="username" autocapitalize="none" placeholder="Username" value="'+esc(loginUserDraft)+'">'
+  +'<label for="loginPass">Password</label>'
+  +'<div class="pwrow"><input id="loginPass" name="password" type="'+(loginShowPw?'text':'password')+'" autocomplete="current-password" placeholder="Password" value="'+esc(loginPassDraft)+'">'
+  +'<button type="button" class="btn2" onclick="toggleLoginPw()" aria-label="'+(loginShowPw?'Sembunyikan password':'Tampilkan password')+'">'+(loginShowPw?'Sembunyi':'Lihat')+'</button></div>'
+  +'<button type="submit" class="btn loginMasuk">Masuk</button>'
+  +'<p class="kecil" style="text-align:center;margin:12px 0 0">Login lokal di perangkat ini saja — bukan akun server/online dan bukan pengaman data sensitif. Akun, sesi, dan log aktivitas tersimpan di perangkat dan tetap berfungsi offline. Admin: ganti password awal lewat Kelola Pengguna.</p>'
+  +'</form>';
+ var u=document.getElementById('loginUser');
+ if(u&&!loginUserDraft)u.focus();
+}
+function toggleLoginPw(){
+ var u=document.getElementById('loginUser'),p=document.getElementById('loginPass');
+ if(u)loginUserDraft=u.value;
+ if(p)loginPassDraft=p.value;
+ loginShowPw=!loginShowPw;
+ tampilLogin();
+ var pe=document.getElementById('loginPass');
+ if(pe){pe.focus();try{pe.setSelectionRange(pe.value.length,pe.value.length);}catch(e){}}
+}
+function doLogin(){
+ var userEl=document.getElementById('loginUser'),passEl=document.getElementById('loginPass');
+ var username=(userEl?userEl.value:loginUserDraft).trim().toLowerCase();
+ var password=passEl?passEl.value:loginPassDraft;
+ loginUserDraft=username;
+ if(!username||!password){
+  loginError='Isi username dan password dulu ya.';
+  loginPassDraft=password||'';
+  tampilLogin();
+  return;
+ }
+ var u=penggunaByUsername(username);
+ if(u&&u.password===password&&u.aktif===false){
+  loginPassDraft='';
+  loginError='Akun "'+username+'" sedang dinonaktifkan oleh admin. Hubungi admin untuk mengaktifkannya lagi.';
+  addLog('Login','Login ditolak (akun nonaktif)',
+   'Percobaan masuk '+u.nama+' ('+u.jabatan+') ditolak — akun dinonaktifkan admin.',
+   {username:username,nama:u.nama,jabatan:u.jabatan});
+  tampilLogin();
+  return;
+ }
+ if(!u||u.password!==password){
+  loginPassDraft='';
+  loginError='Username atau password salah. Coba lagi.';
+  addLog('Login','Login gagal',
+   'Percobaan masuk dengan username "'+username+'" ditolak — username/password tidak cocok.',
+   {username:username,nama:'-',jabatan:'-'});
+  tampilLogin();
+  var pe=document.getElementById('loginPass');if(pe)pe.focus();
+  return;
+ }
+ var sekarang=new Date().toISOString();
+ authStore.prevLogin[u.username]=authStore.lastLogin[u.username]||null;
+ authStore.lastLogin[u.username]=sekarang;
+ authStore.session={username:u.username,loginAt:sekarang,device:perangkatRingkas()};
+ simpanAuth();
+ loginError='';loginPassDraft='';loginShowPw=false;
+ addLog('Login','Login berhasil',u.nama+' ('+u.jabatan+') masuk dari '+authStore.session.device+'.');
+ halaman='dashboard';
+ render();
+ pesan('Selamat datang, '+(u.panggilan||u.nama)+' — masuk sebagai '+u.jabatan+'.');
+}
+function keluar(){
+ var u=penggunaAktif();
+ if(!u){tampilLogin();return;}
+ konfirmasiModal('Keluar dari Rencana Kerja Agronomis? '+u.nama+' ('+u.jabatan+') akan keluar. Data, akun, dan log aktivitas tetap tersimpan di perangkat ini — masuk lagi kapan saja.',function(){
+  addLog('Login','Logout',u.nama+' ('+u.jabatan+') keluar dari '+perangkatRingkas()+'.');
+  authStore.session=null;
+  simpanAuth();
+  loginUserDraft=u.username;loginPassDraft='';loginError='';loginShowPw=false;
+  halaman='dashboard';
+  tampilLogin();
+  pesan('Sudah keluar. Sampai jumpa, '+(u.panggilan||u.nama)+'.');
+ });
+}
+function renderProfilSidebar(){
+ var el=document.getElementById('profilSidebar');
+ if(!el)return;
+ var u=penggunaAktif();
+ if(!u){el.innerHTML='';return;}
+ el.innerHTML='<div class="profilBox"><div class="profilHead">'
+  +'<span class="ava" style="background:'+esc(u.warna||'#1d6a4a')+'">'+esc(inisial(u.nama))+'</span>'
+  +'<div style="min-width:0"><b>'+esc(u.nama)+'</b><span>@'+esc(u.username)+' · '+esc(u.jabatan)+'</span></div></div>'
+  +'<div class="profilAksi"><button class="btn2" onclick="buka(\'infoLogin\')">Info Login</button>'
+  +'<button class="btn2" onclick="buka(\'logAktivitas\')">Log</button>'
+  +'<button class="btnKeluar" onclick="keluar()">Keluar</button></div></div>';
+}
+function halInfoLogin(){
+ var u=penggunaAktif();
+ if(!u)return '';
+ var ses=authStore.session||{};
+ var h='<div class="grid2"><div class="card"><h2>👤 Info Login</h2>'
+  +'<div class="profilHead" style="margin-bottom:8px"><span class="ava" style="background:'+esc(u.warna||'#1d6a4a')+'">'+esc(inisial(u.nama))+'</span>'
+  +'<div style="min-width:0"><b>'+esc(u.nama)+'</b><span style="display:block;font-size:12px;opacity:.8">@'+esc(u.username)+' · '+esc(u.jabatan)+'</span></div></div>'
+  +'<div class="inforow"><span class="k">Nama pengguna</span><span class="v">'+esc(u.nama)+'</span></div>'
+  +'<div class="inforow"><span class="k">Username</span><span class="v">@'+esc(u.username)+'</span></div>'
+  +'<div class="inforow"><span class="k">Jabatan</span><span class="v">'+esc(u.jabatan)+'</span></div>'
+  +'<div class="inforow"><span class="k">Login saat ini</span><span class="v">'+esc(fmtWaktu(ses.loginAt))+'</span></div>'
+  +'<div class="inforow"><span class="k">Login terakhir</span><span class="v">'+esc(fmtWaktu(authStore.lastLogin[u.username]))+'</span></div>'
+  +'<div class="inforow"><span class="k">Login sebelumnya</span><span class="v">'+esc(authStore.prevLogin[u.username]?fmtWaktu(authStore.prevLogin[u.username]):'Belum ada (login pertama di perangkat ini)')+'</span></div>'
+  +'<div class="inforow"><span class="k">Perangkat / browser</span><span class="v">'+esc(ses.device||perangkatRingkas())+'</span></div>'
+  +'<div class="inforow"><span class="k">Status sesi</span><span class="v">Tersimpan di perangkat — refresh tetap masuk</span></div>'
+  +'</div>';
+ h+='<div class="card"><h2>Akun &amp; Aktivitas</h2>'
+  +'<p class="kecil">Login ini <b>lokal di perangkat</b>, bukan akun server/online dan bukan pengaman data sensitif — fungsinya membedakan pengguna dan mencatat aktivitas di perangkat ini. Akun, sesi, dan log aktivitas hanya tersimpan di perangkat ini dan tetap berfungsi offline. Admin sebaiknya mengganti password awal lewat Kelola Pengguna. Reset Kosongkan dan backup/restore data tidak menghapus akun, sesi, dan log; file backup juga tidak membawa akun/password/log.</p>'
+  +'<div class="baris">'
+  +(isAdmin()?'<button class="btn" onclick="buka(\'kelolaPengguna\')">👥 Kelola Pengguna</button>':'')
+  +'<button class="btn2" onclick="buka(\'logAktivitas\')">🧾 Log Aktivitas ('+logStore.length+')</button>'
+  +'<button class="btnKeluar" onclick="keluar()">Keluar</button></div>'
+  +(isAdmin()?'<p class="kecil">Sebagai admin, kamu bisa menambah ID, edit jabatan/status, reset password, menonaktifkan, atau menghapus pengguna di Kelola Pengguna.</p>':'')
+  +'<h3>Ganti Pengguna</h3><p class="kecil">Keluar dulu, lalu masuk dengan akun lain dari layar Login.</p>'
+  +'</div></div>';
+ return h;
+}
+function bukaKelolaPengguna(){
+ if(!isAdmin()){pesan('Kelola Pengguna hanya untuk admin.');return;}
+ buka('kelolaPengguna');
+}
+function halKelolaPengguna(){
+ if(!isAdmin())return halInfoLogin();
+ var aktif=authStore.users.filter(function(u){return u.aktif!==false;}).length;
+ var saya=penggunaAktif();
+ var h='<div class="card"><h2>👥 Kelola Pengguna</h2>'
+  +'<p class="kecil"><b>Cara menambah ID:</b> tekan <b>+ Tambah Pengguna</b>, isi username unik, nama, jabatan, dan password awal — pengguna baru tersimpan lokal dan bisa langsung login. Admin utama (<b>admin</b>) tidak bisa dihapus atau dinonaktifkan.</p>'
+  +'<div class="baris"><button class="btn" onclick="tambahPengguna()">+ Tambah Pengguna</button>'
+  +'<button class="btn2" onclick="buka(\'infoLogin\')">Kembali ke Info Login</button></div>'
+  +'<h3>Pengguna ('+aktif+' aktif dari '+authStore.users.length+' ID)</h3>'
+  +authStore.users.map(function(u){
+    var sendiri=saya&&saya.username===u.username;
+    return '<div class="card logItem"><div class="top"><b>'+esc(u.nama)+(sendiri?' <span class="chip">Kamu</span>':'')+'</b>'
+     +'<span>'+(u.utama?'<span class="chip emas">Admin Utama</span> ':'')
+     +'<span class="chip '+(u.aktif!==false?'':'merah')+'">'+(u.aktif!==false?'Aktif':'Nonaktif')+'</span></span></div>'
+     +'<p class="kecil">@'+esc(u.username)+' · '+esc(u.jabatan)
+     +(authStore.lastLogin[u.username]?' · login terakhir '+esc(fmtWaktu(authStore.lastLogin[u.username])):' · belum pernah login')+'</p>'
+     +'<div class="baris"><button class="btn2" onclick="editPengguna(\''+esc(u.username)+'\')">Edit / Reset Password</button>'
+     +(u.utama||sendiri?'':'<button class="btnMerah" onclick="hapusPengguna(\''+esc(u.username)+'\')">Hapus</button>')
+     +'</div></div>';
+   }).join('')
+  +'</div>';
+ return h;
+}
+function tambahPengguna(){
+ if(!isAdmin()){pesan('Kelola Pengguna hanya untuk admin.');return;}
+ editPenggunaUsername=null;
+ buka('formPengguna');
+}
+function editPengguna(username){
+ if(!isAdmin()){pesan('Kelola Pengguna hanya untuk admin.');return;}
+ editPenggunaUsername=username;
+ buka('formPengguna');
+}
+function halFormPengguna(){
+ if(!isAdmin())return halInfoLogin();
+ var u=editPenggunaUsername?penggunaByUsername(editPenggunaUsername):null;
+ var saya=penggunaAktif();
+ var sendiri=u&&saya&&saya.username===u.username;
+ var h='<div class="card"><h2>'+(u?'Edit Pengguna':'Tambah Pengguna')+'</h2>'
+  +'<p class="kecil">'+(u?'Ubah nama, jabatan, status, atau reset password @'+esc(u.username)+'.':'ID baru tersimpan lokal dan bisa langsung login setelah disimpan.')+'</p>';
+ if(u){
+  h+='<div class="banner"><b>@'+esc(u.username)+'</b>'+(u.utama?' · Admin Utama':'')
+   +'<br><span class="kecil">Username tidak bisa diganti.'+(u.utama?' Admin utama selalu Admin dan selalu aktif.':'')+'</span></div>';
+ }else{
+  h+='<label>Username (ID login, unik)</label><input id="fUserUsername" autocapitalize="none" autocomplete="off" placeholder="Mis. budi.mandor">'
+   +'<p class="kecil">Huruf kecil, angka, titik, strip, atau garis bawah — minimal 3 karakter, tidak boleh sama dengan ID lain.</p>';
+ }
+ h+='<label>Nama pengguna</label><input id="fUserNama" placeholder="Mis. Budi Santoso" value="'+esc(u?u.nama:'')+'">'
+  +'<div class="baris"><div style="flex:1;min-width:150px"><label>Jabatan</label><select id="fUserJabatan"'+(u&&u.utama?' disabled':'')+'>'
+  +JABATAN_OPTS.map(function(j){return '<option'+(u&&u.jabatan===j?' selected':'')+'>'+j+'</option>';}).join('')
+  +'</select></div>'
+  +'<div style="flex:1;min-width:150px"><label>Status</label><select id="fUserStatus"'+(u&&(u.utama||sendiri)?' disabled':'')+'>'
+  +'<option value="aktif"'+(!u||u.aktif!==false?' selected':'')+'>Aktif</option>'
+  +'<option value="nonaktif"'+(u&&u.aktif===false?' selected':'')+'>Nonaktif</option></select>'
+  +'<p class="kecil">'+(u&&u.utama?'Admin utama tidak bisa dinonaktifkan.':sendiri?'Akun sendiri tidak bisa dinonaktifkan.':'Nonaktif = tidak bisa login.')+'</p></div></div>'
+  +'<label>'+(u?'Reset password (kosongkan bila tidak diganti)':'Password awal')+'</label>'
+  +'<input id="fUserPass" type="text" autocapitalize="none" autocomplete="off" placeholder="'+(u?'Password baru':'Mis. sawit123')+'">'
+  +'<p class="kecil">Minimal 3 karakter. Sampaikan password awal ini ke penggunanya.</p>'
+  +'<div class="baris"><button class="btn" onclick="simpanPengguna()">'+(u?'Simpan Perubahan':'Tambah Pengguna')+'</button>'
+  +'<button class="btn2" onclick="buka(\'kelolaPengguna\')">Batal</button>'
+  +(u&&!u.utama&&!sendiri?'<button class="btnMerah" onclick="hapusPengguna(\''+esc(u.username)+'\')">Hapus Pengguna Ini</button>':'')
+  +'</div></div>';
+ return h;
+}
+function simpanPengguna(){
+ if(!isAdmin()){pesan('Hanya admin yang bisa mengelola pengguna.');return;}
+ var u=editPenggunaUsername?penggunaByUsername(editPenggunaUsername):null;
+ var namaEl=document.getElementById('fUserNama');
+ var nama=namaEl?namaEl.value.trim():'';
+ if(!nama){pesan('Nama pengguna wajib diisi.');return;}
+ var jabatan=document.getElementById('fUserJabatan').value;
+ var status=document.getElementById('fUserStatus').value;
+ var pass=document.getElementById('fUserPass').value;
+ if(u){
+  if(pass&&pass.length<3){pesan('Password baru minimal 3 karakter.');return;}
+  var perubahan=[];
+  if(u.nama!==nama)perubahan.push('nama "'+u.nama+'" → "'+nama+'"');
+  if(!u.utama&&u.jabatan!==jabatan)perubahan.push('jabatan '+u.jabatan+' → '+jabatan);
+  var aktifBaru=u.utama?true:status==='aktif';
+  if((u.aktif!==false)!==aktifBaru)perubahan.push(aktifBaru?'diaktifkan lagi':'dinonaktifkan (tidak bisa login)');
+  if(pass)perubahan.push('password direset admin');
+  u.nama=nama;
+  u.panggilan=nama.replace(/\s*\(Demo\)\s*/i,'').split(/\s+/).slice(0,2).join(' ');
+  if(!u.utama)u.jabatan=jabatan;
+  u.aktif=aktifBaru;
+  if(pass)u.password=pass;
+  simpanAuth();
+  addLog('Pengguna',aktifBaru===false&&perubahan.length===1?'Nonaktifkan pengguna':'Edit pengguna',
+   'Pengguna @'+u.username+' ('+nama+', '+u.jabatan+') diubah admin: '+(perubahan.length?perubahan.join('; '):'disimpan tanpa perubahan')+'.');
+  pesan('Pengguna @'+u.username+' tersimpan'+(pass?' — password baru berlaku sekarang':'')+'.');
+  editPenggunaUsername=null;
+  buka('kelolaPengguna');
+ }else{
+  var username=document.getElementById('fUserUsername').value.trim().toLowerCase();
+  if(!/^[a-z0-9._-]{3,}$/.test(username)){
+   pesan('Username minimal 3 karakter: huruf kecil, angka, titik, strip, atau garis bawah.');return;
+  }
+  if(penggunaByUsername(username)){pesan('Username "'+username+'" sudah dipakai — pilih ID lain.');return;}
+  if(!pass||pass.length<3){pesan('Password awal wajib diisi, minimal 3 karakter.');return;}
+  var baru={username:username,password:pass,nama:nama,
+   panggilan:nama.split(/\s+/).slice(0,2).join(' '),jabatan:jabatan,
+   warna:WARNA_USER[authStore.users.length%WARNA_USER.length],
+   aktif:status==='aktif'};
+  authStore.users.push(baru);
+  simpanAuth();
+  addLog('Pengguna','Tambah pengguna',
+   'ID baru @'+username+' ('+nama+', '+jabatan+', status '+(baru.aktif?'Aktif':'Nonaktif')+') ditambahkan admin — bisa langsung login.');
+  pesan('Pengguna @'+username+' ('+jabatan+') ditambahkan — bisa langsung login.');
+  buka('kelolaPengguna');
+ }
+}
+function hapusPengguna(username){
+ if(!isAdmin()){pesan('Hanya admin yang bisa menghapus pengguna.');return;}
+ var u=penggunaByUsername(username);
+ if(!u)return;
+ if(u.utama){pesan('Admin utama tidak bisa dihapus.');return;}
+ if(penggunaAktif()&&penggunaAktif().username===u.username){pesan('Akun sendiri tidak bisa dihapus.');return;}
+ konfirmasiModal('Hapus pengguna @'+u.username+' ('+u.nama+', '+u.jabatan+')? ID ini akan dihapus dari perangkat ini dan tidak bisa login lagi. Log aktivitas lamanya tetap tersimpan.',function(){
+  authStore.users=authStore.users.filter(function(x){return x.username!==u.username;});
+  simpanAuth();
+  addLog('Pengguna','Hapus pengguna','ID @'+u.username+' ('+u.nama+', '+u.jabatan+') dihapus admin dari perangkat ini.');
+  pesan('Pengguna @'+u.username+' dihapus.');
+  editPenggunaUsername=null;
+  buka('kelolaPengguna');
+ });
+}
+function logTerfilter(){
+ var q=logSearch.trim().toLowerCase();
+ return logStore.filter(function(l){
+  if(logFilterUser!=='semua'&&l.username!==logFilterUser)return false;
+  if(logFilterJenis!=='semua'&&l.jenis!==logFilterJenis)return false;
+  if(q){
+   var hay=[l.aksi,l.detail,l.nama,l.username,l.jabatan,l.jenis,l.tempat,l.kegiatan].join(' ').toLowerCase();
+   if(hay.indexOf(q)<0)return false;
+  }
+  return true;
+ });
+}
+function chipLog(jenis){
+ var k=jenis==='Login'?'':jenis==='Sistem'?'merah':jenis==='Ekspor'?'emas':jenis==='Backup'?'kuning':'';
+ return '<span class="chip '+k+'">'+esc(jenis)+'</span>';
+}
+function ubahLogSearch(v){
+ logSearch=v;
+ render();
+ var s=document.getElementById('logSearch');
+ if(s){s.focus();try{s.setSelectionRange(s.value.length,s.value.length);}catch(e){}}
+}
+function resetFilterLog(){
+ logSearch='';logFilterUser='semua';logFilterJenis='semua';
+ render();
+}
+function eksporLog(format){
+ var list=logTerfilter();
+ if(!list.length){pesan('Tidak ada log yang cocok dengan filter untuk diekspor.');return;}
+ var nama='Rencana_Kerja_Log_Aktivitas_'+hariIni()+(format==='csv'?'.csv':'.txt');
+ eksporLogJumlah=list.length;
+ if(format==='csv'){
+  var baris=[['Waktu','Pengguna','Username','Jabatan','Jenis','Aksi','Detail','Tempat','Kegiatan']];
+  list.forEach(function(l){
+   baris.push([fmtWaktu(l.waktu),l.nama,l.username,l.jabatan,l.jenis,l.aksi,l.detail,l.tempat||'',l.kegiatan||'']);
+  });
+  unduh(nama,csvDari(baris),'text/csv;charset=utf-8');
+ }else{
+  var txt=['LOG AKTIVITAS RENCANA KERJA AGRONOMIS','Diekspor '+fmtWaktu(new Date().toISOString())+' · '+list.length+' catatan',''];
+  list.forEach(function(l){
+   txt.push('['+fmtWaktu(l.waktu)+'] '+l.jenis+' — '+l.aksi);
+   txt.push('  Pengguna: '+l.nama+' (@'+l.username+', '+l.jabatan+')');
+   if(l.detail)txt.push('  Detail: '+l.detail);
+   var konteks=[l.tempat,l.kegiatan].filter(Boolean).join(' · ');
+   if(konteks)txt.push('  Konteks: '+konteks);
+   txt.push('');
+  });
+  unduh(nama,txt.join('\n'),'text/plain;charset=utf-8');
+ }
+ pesan('Log aktivitas diunduh: '+nama+' ('+list.length+' catatan).');
+ render();
+}
+function hapusLogAktivitas(){
+ if(!isAdmin()){pesan('Hapus Log Aktivitas hanya untuk admin.');return;}
+ if(!logStore.length){pesan('Log aktivitas sudah kosong.');return;}
+ konfirmasiModal('Hapus semua '+logStore.length+' catatan log aktivitas di perangkat ini? Data rencana kerja, akun, dan sesi login tidak ikut terhapus. Setelah dihapus, satu catatan baru "Log aktivitas dihapus" akan tercatat sebagai jejak penghapusan.',function(){
+  var n=logStore.length;
+  logStore=[];
+  simpanLog();
+  logSearch='';logFilterUser='semua';logFilterJenis='semua';
+  addLog('Sistem','Log aktivitas dihapus',n+' catatan log sebelumnya dihapus dari perangkat ini.');
+  pesan('Log aktivitas dihapus ('+n+' catatan). Jejak penghapusan tercatat sebagai log baru.');
+  render();
+ });
+}
+function halLogAktivitas(){
+ var list=logTerfilter();
+ var jenisAda=[];
+ logStore.forEach(function(l){if(jenisAda.indexOf(l.jenis)<0)jenisAda.push(l.jenis);});
+ jenisAda.sort();
+ var userAda=authStore.users.map(function(u){return u.username;});
+ logStore.forEach(function(l){if(l.username&&l.username!=='-'&&userAda.indexOf(l.username)<0)userAda.push(l.username);});
+ var h='<div class="card"><h2>🧾 Log Aktivitas</h2>'
+  +'<p class="kecil">Siapa melakukan apa, kapan, dan di konteks tempat/kegiatan mana — tercatat lokal di perangkat ini. Login gagal tercatat tanpa password.</p>'
+  +'<label>Cari log</label><input id="logSearch" placeholder="Cari aksi, detail, tempat, kegiatan…" value="'+esc(logSearch)+'" oninput="ubahLogSearch(this.value)">'
+  +'<div class="baris"><div style="flex:1;min-width:170px"><label>Pengguna</label><select onchange="logFilterUser=this.value;render()">'
+  +'<option value="semua"'+(logFilterUser==='semua'?' selected':'')+'>Semua pengguna</option>'
+  +userAda.map(function(un){
+    var u=penggunaByUsername(un);
+    return '<option value="'+esc(un)+'"'+(logFilterUser===un?' selected':'')+'>'+esc(u?u.nama+' ('+u.jabatan+')':'@'+un)+'</option>';
+   }).join('')
+  +'</select></div>'
+  +'<div style="flex:1;min-width:150px"><label>Jenis aksi</label><select onchange="logFilterJenis=this.value;render()">'
+  +'<option value="semua"'+(logFilterJenis==='semua'?' selected':'')+'>Semua jenis</option>'
+  +jenisAda.map(function(j){return '<option value="'+esc(j)+'"'+(logFilterJenis===j?' selected':'')+'>'+esc(j)+'</option>';}).join('')
+  +'</select></div></div>'
+  +'<div class="baris"><button class="btn2" onclick="resetFilterLog()">Reset Filter</button>'
+  +'<button class="btn2" onclick="eksporLog(\'csv\')">Export CSV</button>'
+  +'<button class="btn2" onclick="eksporLog(\'txt\')">Export Teks</button></div>'
+  +'<h3>Catatan ('+list.length+' dari '+logStore.length+' log)</h3>';
+ if(!logStore.length){
+  h+='<p class="kecil">Belum ada log aktivitas. Login dan perubahan data akan tercatat di sini.</p>';
+ }else if(!list.length){
+  h+='<p class="kecil">Tidak ada log yang cocok dengan filter/cari ini. Coba reset filter.</p>';
+ }else{
+  h+=list.slice(0,100).map(function(l){
+   var konteks=[l.tempat,l.kegiatan].filter(Boolean).join(' · ');
+   return '<div class="card logItem"><div class="top"><b>'+esc(l.aksi)+'</b>'+chipLog(l.jenis)+'</div>'
+    +(l.detail?'<p>'+esc(l.detail)+'</p>':'')
+    +'<div class="logMeta">'+esc(fmtWaktu(l.waktu))+' · <b>'+esc(l.nama)+'</b> (@'+esc(l.username)+' · '+esc(l.jabatan)+')'
+    +(konteks?'<br>Konteks: '+esc(konteks):'')+'</div></div>';
+  }).join('');
+  if(list.length>100)h+='<p class="kecil" style="text-align:center">Menampilkan 100 log terbaru dari '+list.length+' yang cocok — export CSV/teks untuk melihat semuanya.</p>';
+ }
+ if(logStore.length){
+  h+=(isAdmin()?'<div class="baris" style="margin-top:14px"><button class="btnMerah" onclick="hapusLogAktivitas()">Hapus Log Aktivitas</button></div>':'')
+   +'<p class="kecil">Log hanya tersimpan di perangkat ini (maks. 500 catatan terbaru), bukan di server.'+(isAdmin()?'':' Hapus log hanya bisa dilakukan admin.')+'</p>';
+ }
+ return h+'</div>';
+}
 
 /* ---------- render ---------- */
 function renderNav(){
  var n=peringatanList().length;
  document.getElementById('nav').innerHTML=MENU.map(function(m){
-  return '<button class="'+(halaman===m[0]?'aktif':'')+'" onclick="buka(\''+m[0]+'\')">'+m[1]+(m[0]==='peringatan'&&n?' <span class="badge">'+n+'</span>':'')+'</button>';
+  return '<button class="'+((halaman===m[0]||((halaman==='kelolaPengguna'||halaman==='formPengguna')&&m[0]==='infoLogin'))?'aktif':'')+'" onclick="buka(\''+m[0]+'\')">'+m[1]+(m[0]==='peringatan'&&n?' <span class="badge">'+n+'</span>':'')+'</button>';
  }).join('');
 }
-function buka(h){halaman=h;render();}
+function buka(h){
+ if(!penggunaAktif()){tampilLogin();return;}
+ if(h==='kelolaPengguna'&&!isAdmin()){pesan('Kelola Pengguna hanya untuk admin.');halaman='infoLogin';render();return;}
+ if(h==='formPengguna'&&!isAdmin()){pesan('Kelola Pengguna hanya untuk admin.');halaman='infoLogin';render();return;}
+ halaman=h;render();
+}
 function chipStatus(s){var k=s==='Selesai'?'':(s==='Terjadwal'?'emas':(s==='Batal'?'merah':'kuning'));return '<span class="chip '+k+'">'+esc(s)+'</span>';}
 function opsiTempat(sel){return db.tempat.map(function(t){return '<option value="'+t.id+'"'+(t.id===sel?' selected':'')+'>'+esc(t.nama)+' ('+esc(t.jenis)+')</option>';}).join('');}
 
@@ -248,11 +749,14 @@ function simpanTempat(){
  var dobel=db.tempat.some(function(t){return t.id!==editTempatId&&t.nama.trim().toLowerCase()===nama.toLowerCase();});
  if(dobel){pesan('Tempat dobel: "'+nama+'" sudah ada di Master List. Edit tempat yang sudah ada, jangan tambah lagi.');return;}
  var o={nama:nama,jenis:document.getElementById('mJenis').value,wilayah:document.getElementById('mWilayah').value.trim(),pic:document.getElementById('mPic').value.trim(),kontak:document.getElementById('mKontak').value.trim(),prioritas:document.getElementById('mPrioritas').value,statusOrder:document.getElementById('mStatus').value,gmaps:document.getElementById('mGmaps').value.trim(),lat:document.getElementById('mLat').value.trim(),lng:document.getElementById('mLng').value.trim(),adm4Cuaca:document.getElementById('mDesaCuaca').value,desaCuaca:(function(){var pr=presetCuacaByAdm4(document.getElementById('mDesaCuaca').value);return pr?pr.nama+', '+pr.prov:'';})()};
+ var modeTempat=editTempatId?'Edit tempat':'Tambah tempat';
  if(editTempatId){var t=tempatById(editTempatId);for(var k in o)t[k]=o[k];editTempatId=null;}
  else{o.id=id();db.tempat.push(o);}
- simpan();render();
+ simpan();
+ addLog('Data',modeTempat,'Tempat "'+o.nama+'" ('+o.jenis+(o.wilayah?', '+o.wilayah:'')+', status order '+(o.statusOrder||'-')+') '+(modeTempat==='Edit tempat'?'diubah':'ditambahkan')+' di Master List.',{tempat:o.nama});
+ render();
 }
-function hapusTempat(x){konfirmasiModal('Hapus tempat ini beserta jadwal & follow-up-nya?',function(){db.tempat=db.tempat.filter(function(t){return t.id!==x;});db.kunjungan=db.kunjungan.filter(function(k){return k.tempatId!==x;});db.follow=db.follow.filter(function(f){return f.tempatId!==x;});simpan();render();});}
+function hapusTempat(x){var tHapus=tempatById(x);konfirmasiModal('Hapus tempat ini beserta jadwal & follow-up-nya?',function(){var jKunj=db.kunjungan.filter(function(k){return k.tempatId===x;}).length,jFu=db.follow.filter(function(f){return f.tempatId===x;}).length;db.tempat=db.tempat.filter(function(t){return t.id!==x;});db.kunjungan=db.kunjungan.filter(function(k){return k.tempatId!==x;});db.follow=db.follow.filter(function(f){return f.tempatId!==x;});simpan();addLog('Data','Hapus tempat','Tempat "'+(tHapus?tHapus.nama:x)+'" dihapus beserta '+jKunj+' kunjungan dan '+jFu+' follow-up.',{tempat:tHapus?tHapus.nama:''});render();});}
 function jadwalkan(x){prefillTempat=x;buka('rencana');}
 
 function halRencana(){
@@ -292,7 +796,7 @@ function halRencana(){
    return '<div class="ruteStop"><b>'+esc(f.judul)+'</b> '+(f.prioritas==='Mendesak'?'<span class="chip merah">Mendesak</span>':'')+(lewat?' <span class="chip merah">lewat target '+Math.abs(hariLalu(f.deadline))+' hari</span>':'')
    +'<br><span class="kecil">'+esc(t?t.nama:'-')+' · PIC/kontak: '+esc(f.pic||'-')+' · target '+tglIndo(f.deadline)+'</span>'
    +(f.catatan?'<br><span class="kecil">Catatan: '+esc(f.catatan)+'</span>':'')
-   +(f.fotoBukti?'<img class="fotoBukti" src="'+f.fotoBukti+'" alt="Foto bukti follow-up" onclick="lihatFotoFollow(\''+f.id+'\')">':'<br><span class="kecil">Belum ada foto bukti.</span>')
+   +(fotoAman(f.fotoBukti)?'<img class="fotoBukti" src="'+fotoAman(f.fotoBukti)+'" alt="Foto bukti follow-up" onclick="lihatFotoFollow(\''+f.id+'\')">':'<br><span class="kecil">Belum ada foto bukti.</span>')
    +'<div class="baris" style="margin-top:8px"><select style="width:auto" onchange="ubahFollow(\''+f.id+'\',this.value)">'+['Baru','Diproses','Selesai'].map(function(s){return '<option'+(f.status===s?' selected':'')+'>'+s+'</option>';}).join('')+'</select>'
    +'<label class="btn2" style="cursor:pointer">📷 Foto Bukti<input type="file" accept="image/*" style="display:none" onchange="simpanFotoFollow(\''+f.id+'\',this)"></label>'
    +(f.fotoBukti?'<button class="btnMerah" onclick="hapusFotoFollow(\''+f.id+'\')">Hapus Foto</button>':'')
@@ -309,15 +813,18 @@ function simpanKunjungan(){
  var jadwalDobel=db.kunjungan.some(function(k){return k.tempatId===tempatIdV&&k.tanggal===tgl&&String(k.kegiatan||'').trim().toLowerCase()===keg.toLowerCase()&&k.status!=='Batal';});
  if(jadwalDobel){pesan('Jadwal dobel: tempat, tanggal, dan kegiatan yang sama sudah terjadwal.');return;}
  var adm4Pilih=document.getElementById('rDesaCuaca').value, prCuaca=presetCuacaByAdm4(adm4Pilih), tpK=tempatById(tempatIdV);
- db.kunjungan.push({id:id(),tempatId:tempatIdV,tanggal:tgl,jam:document.getElementById('rJam').value||'08:00',urutan:+document.getElementById('rUrutan').value||1,durasiMenit:+document.getElementById('rDurasi').value||120,kegiatan:keg,status:'Terjadwal',temuan:'',rekomendasi:'',dipilih:true,dipilihACC:true,adm4Cuaca:adm4Pilih||(tpK?tpK.adm4Cuaca||'':''),desaCuaca:prCuaca?prCuaca.nama+', '+prCuaca.prov:(tpK?tpK.desaCuaca||'':''),dibuatPada:hariIni()});
- simpan();render();
+ var kunjBaru={id:id(),tempatId:tempatIdV,tanggal:tgl,jam:document.getElementById('rJam').value||'08:00',urutan:+document.getElementById('rUrutan').value||1,durasiMenit:+document.getElementById('rDurasi').value||120,kegiatan:keg,status:'Terjadwal',temuan:'',rekomendasi:'',dipilih:true,dipilihACC:true,adm4Cuaca:adm4Pilih||(tpK?tpK.adm4Cuaca||'':''),desaCuaca:prCuaca?prCuaca.nama+', '+prCuaca.prov:(tpK?tpK.desaCuaca||'':''),dibuatPada:hariIni()};
+ db.kunjungan.push(kunjBaru);
+ simpan();
+ addLog('Data','Tambah rencana kunjungan','Kunjungan '+tglIndo(tgl)+' '+(kunjBaru.jam||'')+' ke '+(tpK?tpK.nama:'-')+' — '+keg+' dijadwalkan.',konteksKunjungan(kunjBaru));
+ render();
 }
 function selesaikan(x){
  var k=db.kunjungan.filter(function(v){return v.id===x;})[0]; if(!k)return;
  bukaModal('<h2>Selesai + Temuan</h2><label>Temuan kunjungan (boleh kosong)</label><textarea id="sTemuan" rows="3">'+esc(k.temuan||'')+'</textarea><label>Rekomendasi (boleh kosong)</label><textarea id="sRekom" rows="3">'+esc(k.rekomendasi||'')+'</textarea><div class="baris"><button class="btn" onclick="simpanSelesai(\''+x+'\')">Simpan Selesai</button><button class="btn2" onclick="tutupModal()">Batal</button></div>');
 }
-function simpanSelesai(x){var k=db.kunjungan.filter(function(v){return v.id===x;})[0];if(!k){tutupModal();return;}k.status='Selesai';k.temuan=document.getElementById('sTemuan').value.trim();k.rekomendasi=document.getElementById('sRekom').value.trim();tutupModal();simpan();render();pesan('Kunjungan ditandai Selesai.');}
-function hapusKunjungan(x){konfirmasiModal('Hapus kunjungan ini beserta anggaran per kegiatannya?',function(){db.kunjungan=db.kunjungan.filter(function(k){return k.id!==x;});db.anggaran=db.anggaran.filter(function(a){return a.kunjunganId!==x;});simpan();render();});}
+function simpanSelesai(x){var k=db.kunjungan.filter(function(v){return v.id===x;})[0];if(!k){tutupModal();return;}k.status='Selesai';k.temuan=document.getElementById('sTemuan').value.trim();k.rekomendasi=document.getElementById('sRekom').value.trim();tutupModal();simpan();addLog('Data','Kunjungan selesai','Kunjungan '+labelKegiatan(k)+' ditandai Selesai.'+(k.temuan?' Temuan: '+k.temuan+'.':'')+(k.rekomendasi?' Rekomendasi: '+k.rekomendasi+'.':''),konteksKunjungan(k));render();pesan('Kunjungan ditandai Selesai.');}
+function hapusKunjungan(x){var kHapus=kunjunganById(x);konfirmasiModal('Hapus kunjungan ini beserta anggaran per kegiatannya?',function(){var jAng=db.anggaran.filter(function(a){return a.kunjunganId===x;}).length;db.kunjungan=db.kunjungan.filter(function(k){return k.id!==x;});db.anggaran=db.anggaran.filter(function(a){return a.kunjunganId!==x;});simpan();addLog('Data','Hapus kunjungan','Kunjungan '+(kHapus?labelKegiatan(kHapus):x)+' dihapus beserta '+jAng+' anggaran per kegiatan.',konteksKunjungan(kHapus));render();});}
 function simpanFollow(){
  var j=document.getElementById('fJudul').value.trim(); if(!j){pesan('Tindak lanjut wajib diisi');return;}
  if(!document.getElementById('fDeadline').value){pesan('Target tanggal kosong: pilih target selesai follow-up dulu.');return;}
@@ -325,12 +832,12 @@ function simpanFollow(){
  if(!kontak){pesan('Kontak/PIC kosong: isi kontak penanggung jawab follow-up.');return;}
  var baru={id:id(),judul:j,tempatId:document.getElementById('fTempat').value,pic:kontak,deadline:document.getElementById('fDeadline').value,status:document.getElementById('fStatus').value,prioritas:document.getElementById('fPrioritas').value,catatan:document.getElementById('fCatatan').value.trim(),fotoBukti:'',dibuatPada:hariIni()};
  var fotoEl=document.getElementById('fFoto'), berkas=fotoEl&&fotoEl.files?fotoEl.files[0]:null;
- function selesai(){db.follow.push(baru);simpan();render();pesan('Follow-up tersimpan.');}
+ function selesai(){db.follow.push(baru);simpan();var tFu=tempatById(baru.tempatId);addLog('Data','Tambah follow-up','Follow-up "'+baru.judul+'" untuk '+(tFu?tFu.nama:'-')+' (PIC '+baru.pic+', target '+tglIndo(baru.deadline)+', status '+baru.status+', prioritas '+baru.prioritas+(baru.fotoBukti?', dengan foto bukti':'')+') ditambahkan.',{tempat:tFu?tFu.nama:'',kegiatan:baru.judul});render();pesan('Follow-up tersimpan.');}
  if(berkas){kecilkanFoto(berkas,function(dataUrl){baru.fotoBukti=dataUrl||'';selesai();});}
  else selesai();
 }
 
-function ubahFollow(x,s){db.follow.forEach(function(f){if(f.id===x){f.status=s;if(s==='Selesai')f.selesaiPada=hariIni();}});simpan();render();}
+function ubahFollow(x,s){var fUbah=null,asal='';db.follow.forEach(function(f){if(f.id===x){fUbah=f;asal=f.status;f.status=s;if(s==='Selesai')f.selesaiPada=hariIni();}});simpan();if(fUbah){var tFu=tempatById(fUbah.tempatId);addLog('Data','Ubah status follow-up','Follow-up "'+fUbah.judul+'" di '+(tFu?tFu.nama:'-')+' berubah status '+asal+' → '+s+'.',{tempat:tFu?tFu.nama:'',kegiatan:fUbah.judul});}render();}
 function followLewatTarget(){return db.follow.filter(function(f){return f.status!=='Selesai'&&f.deadline&&f.deadline<hariIni();}).sort(function(a,b){return a.deadline<b.deadline?-1:1;});}
 function kecilkanFoto(berkas,cb){
  if(!berkas||!/^image\//.test(berkas.type)){pesan('Berkas foto bukti harus gambar.');cb('');return;}
@@ -350,16 +857,17 @@ function simpanFotoFollow(x,inp){
  var berkas=inp.files&&inp.files[0];inp.value='';if(!berkas)return;
  kecilkanFoto(berkas,function(dataUrl){
    if(!dataUrl)return;
-   db.follow.forEach(function(f){if(f.id===x)f.fotoBukti=dataUrl;});
+   var fFoto=null;db.follow.forEach(function(f){if(f.id===x){f.fotoBukti=dataUrl;fFoto=f;}});
    try{simpan();}catch(e){}
+   if(fFoto){var tFu=tempatById(fFoto.tempatId);addLog('Data','Tambah foto bukti follow-up','Foto bukti follow-up "'+fFoto.judul+'" di '+(tFu?tFu.nama:'-')+' tersimpan di perangkat ini.',{tempat:tFu?tFu.nama:'',kegiatan:fFoto.judul});}
    render();pesan('Foto bukti tersimpan di perangkat ini.');
  });
 }
-function hapusFotoFollow(x){db.follow.forEach(function(f){if(f.id===x)f.fotoBukti='';});simpan();render();}
-function hapusFollow(x){konfirmasiModal('Hapus follow-up ini?',function(){db.follow=db.follow.filter(function(f){return f.id!==x;});simpan();render();});}
+function hapusFotoFollow(x){var fFoto=null;db.follow.forEach(function(f){if(f.id===x){fFoto=f;f.fotoBukti='';}});simpan();if(fFoto){var tFu=tempatById(fFoto.tempatId);addLog('Data','Hapus foto bukti follow-up','Foto bukti follow-up "'+fFoto.judul+'" di '+(tFu?tFu.nama:'-')+' dihapus.',{tempat:tFu?tFu.nama:'',kegiatan:fFoto.judul});}render();}
+function hapusFollow(x){var fHapus=db.follow.filter(function(f){return f.id===x;})[0];konfirmasiModal('Hapus follow-up ini?',function(){db.follow=db.follow.filter(function(f){return f.id!==x;});simpan();if(fHapus){var tFu=tempatById(fHapus.tempatId);addLog('Data','Hapus follow-up','Follow-up "'+fHapus.judul+'" di '+(tFu?tFu.nama:'-')+' (target '+tglIndo(fHapus.deadline)+', status '+fHapus.status+') dihapus.',{tempat:tFu?tFu.nama:'',kegiatan:fHapus.judul});}render();});}
 function lihatFotoFollow(x){
- var f=db.follow.filter(function(v){return v.id===x;})[0];if(!f||!f.fotoBukti)return;
- bukaModal('<h2>Foto Bukti</h2><p><b>'+esc(f.judul)+'</b><br><span class="kecil">PIC '+esc(f.pic||'-')+' · target '+tglIndo(f.deadline)+' · '+esc(f.status)+'</span></p><img src="'+f.fotoBukti+'" alt="Foto bukti follow-up" style="width:100%;border-radius:12px"><div class="baris" style="margin-top:10px"><button class="btn2" onclick="tutupModal()">Tutup</button></div>');
+ var f=db.follow.filter(function(v){return v.id===x;})[0];if(!f||!fotoAman(f.fotoBukti))return;
+ bukaModal('<h2>Foto Bukti</h2><p><b>'+esc(f.judul)+'</b><br><span class="kecil">PIC '+esc(f.pic||'-')+' · target '+tglIndo(f.deadline)+' · '+esc(f.status)+'</span></p><img src="'+fotoAman(f.fotoBukti)+'" alt="Foto bukti follow-up" style="width:100%;border-radius:12px"><div class="baris" style="margin-top:10px"><button class="btn2" onclick="tutupModal()">Tutup</button></div>');
 }
 
 function headerLaporanHTML(){
@@ -395,9 +903,9 @@ function halLaporan(){
  return '<div class="card"><h2>Laporan</h2>'
  +'<div class="baris"><button class="'+(rencana?'btn2':'btn')+'" onclick="setModeLaporan(\'terpadu\')">📄 Laporan Terpadu</button>'
  +'<button class="'+(rencana?'btn':'btn2')+'" onclick="setModeLaporan(\'rencana\')">🗓️ Laporan Rencana Kunjungan</button></div>'
- +'<div class="baris" style="margin-top:10px"><div style="flex:1;min-width:130px"><label>Periode</label><select onchange="db.periodeACC=this.value;simpan();render()">'+['Q1','Q2','Q3','Q4'].map(function(q){return '<option'+(db.periodeACC===q?' selected':'')+'>'+q+'</option>';}).join('')+'</select></div>'
- +'<div style="flex:1;min-width:110px"><label>Tahun</label><input type="number" value="'+esc(db.tahunLaporan||new Date().getFullYear())+'" onchange="db.tahunLaporan=+this.value||new Date().getFullYear();simpan();render()"></div>'
- +'<div style="flex:1;min-width:160px"><label>PIC</label><input value="'+esc(db.pic||db.namaAgronomis||'')+'" onchange="db.pic=this.value;db.namaAgronomis=this.value;simpan();render()"></div></div>'
+ +'<div class="baris" style="margin-top:10px"><div style="flex:1;min-width:130px"><label>Periode</label><select onchange="ubahPeriodeLaporan(this.value)">'+['Q1','Q2','Q3','Q4'].map(function(q){return '<option'+(db.periodeACC===q?' selected':'')+'>'+q+'</option>';}).join('')+'</select></div>'
+ +'<div style="flex:1;min-width:110px"><label>Tahun</label><input type="number" value="'+esc(db.tahunLaporan||new Date().getFullYear())+'" onchange="ubahTahunLaporan(this.value)"></div>'
+ +'<div style="flex:1;min-width:160px"><label>PIC</label><input value="'+esc(db.pic||db.namaAgronomis||'')+'" onchange="ubahPicLaporan(this.value)"></div></div>'
  +(rencana?''
  :(list.length?'<h3>Pilih Kunjungan Terjadwal</h3><table><tr><th>Pilih</th><th>Tanggal</th><th>Tempat</th><th>Kegiatan</th><th>Status</th></tr>'+list.map(function(k){var t=tempatById(k.tempatId);return '<tr><td><input type="checkbox" style="width:auto" '+(k.dipilihACC!==false?'checked':'')+' onchange="pilihKunjunganACC(\''+k.id+'\',this.checked)"></td><td>'+tglIndo(k.tanggal)+'</td><td>'+esc(t?t.nama:'-')+'</td><td>'+esc(k.kegiatan)+'</td><td>'+chipStatus(k.status)+'</td></tr>';}).join('')+'</table>':'<p class="kecil">Belum ada kunjungan Terjadwal. Buat dulu di Rencana Kunjungan.</p>'))
  +(rencana
@@ -407,7 +915,10 @@ function halLaporan(){
     +'<div class="baris"><button class="btn2" onclick="unduhHTMLLaporan(\'terpadu\')">Unduh HTML Laporan Terpadu (untuk PDF)</button><button class="btn2" onclick="unduhWord()">Unduh Word Laporan Terpadu + Anggaran</button><button class="btn2" onclick="unduhExcel()">Unduh Excel CSV</button></div></div>')
  +'<div class="card">'+(rencana?rencanaKunjunganHTML():laporanTerpaduHTML())+'</div>';
 }
-function pilihKunjungan(x,v){db.kunjungan.forEach(function(k){if(k.id===x)k.dipilih=v;});simpan();render();}
+function ubahPeriodeLaporan(v){var asal=db.periodeACC||'Q1';db.periodeACC=v;simpan();addLog('Data','Ubah periode laporan','Periode laporan/arsip aktif diubah '+asal+' → '+v+' '+(db.tahunLaporan||'')+'.');render();}
+function ubahTahunLaporan(v){var asal=db.tahunLaporan||new Date().getFullYear();db.tahunLaporan=+v||new Date().getFullYear();simpan();addLog('Data','Ubah tahun laporan','Tahun laporan/arsip aktif diubah '+asal+' → '+db.tahunLaporan+' (periode '+(db.periodeACC||'Q1')+').');render();}
+function ubahPicLaporan(v){var asal=db.pic||db.namaAgronomis||'';db.pic=v;db.namaAgronomis=v;simpan();addLog('Data','Ubah PIC laporan','PIC laporan diubah "'+(asal||'-')+'" → "'+(v||'-')+'" untuk periode '+(db.periodeACC||'Q1')+' '+(db.tahunLaporan||'')+'.');render();}
+function pilihKunjungan(x,v){var kPilih=null;db.kunjungan.forEach(function(k){if(k.id===x){k.dipilih=v;kPilih=k;}});simpan();if(kPilih)addLog('Data',v?'Pilih kunjungan laporan':'Batal pilih kunjungan laporan','Kunjungan '+labelKegiatan(kPilih)+' '+(v?'dipilih':'dikeluarkan')+' dari laporan.',konteksKunjungan(kPilih));render();}
 
 /* ---------- Laporan Terpadu: kunjungan Terjadwal yang dipilih ---------- */
 function kunjunganACC(){
@@ -500,9 +1011,20 @@ function laporanTerpaduHTML(){
  +'<h2 style="color:#123f2e">Kolom ACC Atasan</h2><table border="1" cellspacing="0" cellpadding="10" style="width:100%;border-collapse:collapse"><tr><th>Disetujui</th><th>Catatan</th><th>Nama &amp; Tanda Tangan</th><th>Tanggal</th></tr><tr><td style="height:70px">☐ Ya &nbsp; ☐ Tidak</td><td></td><td></td><td></td></tr></table>';
 }
 function halLaporanACC(){modeLaporan='terpadu';return halLaporan();}
-function pilihKunjunganACC(x,v){db.kunjungan.forEach(function(k){if(k.id===x)k.dipilihACC=v;});simpan();render();}
+function pilihKunjunganACC(x,v){var kPilih=null;db.kunjungan.forEach(function(k){if(k.id===x){k.dipilihACC=v;kPilih=k;}});simpan();if(kPilih)addLog('Data',v?'Pilih kunjungan Laporan Terpadu':'Batal pilih kunjungan Laporan Terpadu','Kunjungan '+labelKegiatan(kPilih)+' '+(v?'dipilih':'dikeluarkan')+' dari Laporan Terpadu '+(db.periodeACC||'Q1')+' '+(db.tahunLaporan||'')+'.',konteksKunjungan(kPilih));render();}
 function unduhWordACC(){unduhWord();}
-function unduhBlob(nama,blob){var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=nama;document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(a.href);},800);}
+function catatUnduhan(nama){
+ var jenis='Ekspor',aksi='Export file',detail='File '+nama+' diunduh.';
+ if(/^Backup_/.test(nama)){jenis='Backup';aksi='Backup data';detail='Backup lengkap diunduh ('+nama+') — '+ringkasData(db)+'. Akun, sesi, dan log tidak ikut di file backup.';}
+ else if(/Log_Aktivitas/.test(nama)){jenis='Sistem';aksi='Log aktivitas diekspor';detail=eksporLogJumlah+' catatan diekspor ke '+nama+' (filter pengguna: '+logFilterUser+', jenis: '+logFilterJenis+(logSearch?', cari: "'+logSearch+'"':'')+').';}
+ else if(/^Paket_Laporan/.test(nama)){aksi='Export paket laporan ZIP';detail='Paket laporan ZIP diunduh ('+nama+') — PDF, Word, Excel database, CSV, HTML laporan, dan bukti nota terpilih.';}
+ else if(/^Laporan_/.test(nama)){aksi='Export laporan';detail='Laporan diunduh ('+nama+') — header Periode '+(db.periodeACC||'Q1')+' / Tahun '+(db.tahunLaporan||'')+' / PIC '+(db.pic||db.namaAgronomis||'-')+'.';}
+ else if(/^Database_/.test(nama)){aksi='Export database';detail='Database diunduh ('+nama+') — '+ringkasData(db)+'.';}
+ else if(/^(manifest\.webmanifest|sw\.js|icon\.svg)$/.test(nama)){jenis='Sistem';aksi='Export paket PWA';detail='File paket PWA '+nama+' diunduh untuk GitHub Pages (v'+VERSI+').';}
+ else if(/^Rencana_Kerja_Agronomis_v/.test(nama)){jenis='Sistem';aksi='Export satu HTML';detail='Satu file HTML program diunduh ('+nama+', v'+VERSI+'). Data, akun, sesi, dan log tidak ikut di file program.';}
+ addLog(jenis,aksi,detail);
+}
+function unduhBlob(nama,blob){var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=nama;document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(a.href);},800);catatUnduhan(nama);}
 function unduh(nama,isi,tipe){unduhBlob(nama,new Blob([isi],{type:tipe}));}
 function csvDari(baris){return '\ufeff'+baris.map(function(r){return r.map(function(c){return '"'+String(c==null?'':c).replace(/"/g,'""')+'"';}).join(';');}).join('\r\n');}
 function databaseKunjunganCSV(){
@@ -523,7 +1045,7 @@ function unduhExcel(){unduh('Database_Kunjungan_Agronomis.csv',databaseKunjungan
 /* ============================================================
    v1.3.0 LAPORAN & ANGGARAN
    Paket ZIP (PDF+Word+Excel+bukti nota) · Arsip per periode/tahun
-   Tanpa integrasi sistem lain, tanpa login.
+   Tanpa integrasi sistem lain. Login lokal + log menyusul di v1.4.0.
    ============================================================ */
 function tabelDatabaseHTML(judul,kolom,baris){
  return '<h2>'+esc(judul)+'</h2><table border="1" cellspacing="0" cellpadding="5">'
@@ -705,7 +1227,7 @@ function dataURLKeBytes(dataUrl){
 function paketLaporanFiles(){
  var dasar='Laporan_Terpadu_'+(db.periodeACC||'Q1')+'_'+(db.tahunLaporan||new Date().getFullYear());
  var dipilih=kunjunganACC();
- var nota=db.anggaran.filter(function(a){return a.buktiNota&&dipilih.some(function(k){return k.id===a.kunjunganId;});});
+ var nota=db.anggaran.filter(function(a){return fotoAman(a.buktiNota)&&dipilih.some(function(k){return k.id===a.kunjunganId;});});
  var files=[
   {nama:dasar+'.pdf',isi:buatPDFBytes(laporanPDFBaris())},
   {nama:dasar+'.doc',isi:'<html><head><meta charset="utf-8"></head><body>'+laporanTerpaduHTML()+'</body></html>'},
@@ -734,7 +1256,7 @@ function exportPaketLaporan(){
    var nama='Paket_Laporan_Terpadu_'+(db.periodeACC||'Q1')+'_'+(db.tahunLaporan||new Date().getFullYear())+'.zip';
    unduhBlob(nama,new Blob([buatZIPBytes(files)],{type:'application/zip'}));
    pesan('Paket ZIP terunduh: PDF + Word + Excel database + '+files.length+' file total.');
- }catch(e){pesan('Export paket ZIP gagal: '+(e&&e.message?e.message:e));}
+ }catch(e){addLog('Ekspor','Export paket laporan ZIP gagal','Export paket ZIP periode '+(db.periodeACC||'Q1')+' '+(db.tahunLaporan||'')+' gagal: '+(e&&e.message?e.message:e));pesan('Export paket ZIP gagal: '+(e&&e.message?e.message:e));}
 }
 /* ---------- Arsip per periode / tahun ---------- */
 function ringkasanArsipDari(data){
@@ -760,12 +1282,14 @@ function buatArsip(gantiId){
  var salinan=JSON.parse(JSON.stringify(db));salinan.arsip=[];
  var arsip={id:gantiId||id(),periode:db.periodeACC||'Q1',tahun:+db.tahunLaporan||new Date().getFullYear(),
   pic:db.pic||db.namaAgronomis||'',dibuatPada:new Date().toISOString(),
-  ringkasan:ringkasanArsipDari(salinan),data:salinan,laporanHTML:laporanTerpaduHTML()};
+  ringkasan:ringkasanArsipDari(salinan),data:salinan};
  var lama=db.arsip;
  db.arsip=gantiId?db.arsip.map(function(a){return a.id===gantiId?arsip:a;}):[arsip].concat(db.arsip);
  try{localStorage.setItem(KUNCI,JSON.stringify(db));}
  catch(e){db.arsip=lama;pesan('Arsip gagal disimpan: penyimpanan perangkat penuh (foto nota/bukti besar). Backup JSON dulu, lalu kurangi foto.');return;}
- simpan();render();
+ simpan();
+ addLog('Data',gantiId?'Ganti arsip periode':'Arsipkan periode','Arsip '+arsip.periode+' '+arsip.tahun+' (PIC '+(arsip.pic||'-')+') '+(gantiId?'diganti dengan data & laporan sekarang':'tersimpan')+' — '+arsip.ringkasan.terpilih+' kunjungan terpilih, rencana '+rp(arsip.ringkasan.anggaranRencana)+', realisasi '+rp(arsip.ringkasan.anggaranRealisasi)+'.');
+ render();
  pesan('Arsip '+arsip.periode+' '+arsip.tahun+' tersimpan. Lihat di menu Arsip Periode / Tahun.');
 }
 function arsipById(x){return (db.arsip||[]).filter(function(a){return a.id===x;})[0]||null;}
@@ -780,7 +1304,7 @@ function denganDataArsip(arsip,fn){
 }
 function lihatArsip(x){
  var a=arsipById(x);if(!a)return;
- var isi=a.laporanHTML||denganDataArsip(a,function(){return laporanTerpaduHTML();});
+ var isi=denganDataArsip(a,function(){return laporanTerpaduHTML();});
  var r=a.ringkasan||ringkasanArsipDari(a.data||{});
  var kotak=document.getElementById('modalKotak');if(kotak)kotak.style.maxWidth='min(920px,96vw)';
  bukaModal('<h2>Arsip '+esc(a.periode)+' '+esc(a.tahun)+(a.contoh?' (CONTOH)':'')+'</h2>'
@@ -797,18 +1321,18 @@ function exportPaketArsip(x){
    var files=denganDataArsip(a,function(){return paketLaporanFiles();});
    unduhBlob('Paket_Laporan_Terpadu_'+a.periode+'_'+a.tahun+'.zip',new Blob([buatZIPBytes(files)],{type:'application/zip'}));
    pesan('Paket ZIP arsip '+a.periode+' '+a.tahun+' terunduh ('+files.length+' file).');
- }catch(e){pesan('Export paket arsip gagal: '+(e&&e.message?e.message:e));}
+ }catch(e){addLog('Ekspor','Export paket arsip gagal','Export paket ZIP arsip '+a.periode+' '+a.tahun+' gagal: '+(e&&e.message?e.message:e));pesan('Export paket arsip gagal: '+(e&&e.message?e.message:e));}
 }
 function pulihkanArsip(x){
  var a=arsipById(x);if(!a)return;
  var data=JSON.parse(JSON.stringify(a.data||{}));
  data.arsip=db.arsip||[]; /* daftar arsip tidak ikut terhapus saat pulihkan */
- previewRestore(data,'Pulihkan arsip <b>'+esc(a.periode)+' '+esc(a.tahun)+'</b> (PIC '+esc(a.pic||'-')+', diarsipkan '+esc(new Date(a.dibuatPada).toLocaleString('id-ID'))+'). Daftar arsip periode lain tetap dipertahankan.');
+ previewRestore(data,'Pulihkan arsip <b>'+esc(a.periode)+' '+esc(a.tahun)+'</b> (PIC '+esc(a.pic||'-')+', diarsipkan '+esc(new Date(a.dibuatPada).toLocaleString('id-ID'))+'). Daftar arsip periode lain tetap dipertahankan.','arsip '+a.periode+' '+a.tahun+' (PIC '+(a.pic||'-')+')');
 }
 function hapusArsip(x){
  var a=arsipById(x);if(!a)return;
  konfirmasiModal('Hapus arsip '+a.periode+' '+a.tahun+'? Data aktif tidak berubah, hanya arsip ini yang hilang.',function(){
-   db.arsip=db.arsip.filter(function(v){return v.id!==x;});simpan();render();pesan('Arsip dihapus.');
+   db.arsip=db.arsip.filter(function(v){return v.id!==x;});simpan();addLog('Data','Hapus arsip','Arsip '+a.periode+' '+a.tahun+' (PIC '+(a.pic||'-')+') dihapus. Data aktif tidak berubah.');render();pesan('Arsip dihapus.');
  });
 }
 function halArsip(){
@@ -819,9 +1343,9 @@ function halArsip(){
  }).slice().sort(function(a,b){return (+b.tahun-+a.tahun)||String(a.periode).localeCompare(String(b.periode));});
  var h='<div class="card"><h2>📦 Arsip per Periode / Tahun</h2>'
  +'<p class="kecil">Arsip menyimpan laporan terpadu + salinan data pada saat diarsipkan, supaya rencana periode lama tidak tercampur periode baru. Arsip bisa dilihat, diexport jadi paket ZIP (PDF + Word + Excel), atau dipulihkan. Memulihkan arsip tidak menghapus daftar arsip lain.</p>'
- +'<div class="baris"><div style="flex:1;min-width:130px"><label>Periode aktif</label><select onchange="db.periodeACC=this.value;simpan();render()">'+['Q1','Q2','Q3','Q4'].map(function(q){return '<option'+(db.periodeACC===q?' selected':'')+'>'+q+'</option>';}).join('')+'</select></div>'
- +'<div style="flex:1;min-width:110px"><label>Tahun aktif</label><input type="number" value="'+esc(db.tahunLaporan||new Date().getFullYear())+'" onchange="db.tahunLaporan=+this.value||new Date().getFullYear();simpan();render()"></div>'
- +'<div style="flex:1;min-width:160px"><label>PIC</label><input value="'+esc(db.pic||db.namaAgronomis||'')+'" onchange="db.pic=this.value;db.namaAgronomis=this.value;simpan();render()"></div></div>'
+ +'<div class="baris"><div style="flex:1;min-width:130px"><label>Periode aktif</label><select onchange="ubahPeriodeLaporan(this.value)">'+['Q1','Q2','Q3','Q4'].map(function(q){return '<option'+(db.periodeACC===q?' selected':'')+'>'+q+'</option>';}).join('')+'</select></div>'
+ +'<div style="flex:1;min-width:110px"><label>Tahun aktif</label><input type="number" value="'+esc(db.tahunLaporan||new Date().getFullYear())+'" onchange="ubahTahunLaporan(this.value)"></div>'
+ +'<div style="flex:1;min-width:160px"><label>PIC</label><input value="'+esc(db.pic||db.namaAgronomis||'')+'" onchange="ubahPicLaporan(this.value)"></div></div>'
  +'<div class="baris"><button class="btn" onclick="arsipkanPeriodeIni()">🗄️ Arsipkan '+(db.periodeACC||'Q1')+' '+esc(db.tahunLaporan||'')+' Sekarang</button>'
  +'<button class="btn2" onclick="exportPaketLaporan()">📦 Export Paket ZIP Periode Aktif</button>'
  +'<button class="btn2" onclick="buka(\'laporan\')">Ke Laporan Terpadu</button></div>'
@@ -876,9 +1400,11 @@ function pindahUrutan(kid,arah){
  if(j<0||j>=hari.length)return;
  var tmp=hari[i];hari[i]=hari[j];hari[j]=tmp;
  hari.forEach(function(x,n){x.urutan=n+1;});
- simpan();render();
+ simpan();
+ addLog('Data','Ubah urutan rute','Urutan rute '+tglIndo(k.tanggal)+' diubah: '+hari.map(function(x,n){var tx=tempatById(x.tempatId);return (n+1)+'. '+(tx?tx.nama:'-');}).join(' → ')+'.',konteksKunjungan(k));
+ render();
 }
-function ubahJamRute(kid,v){db.kunjungan.forEach(function(k){if(k.id===kid)k.jam=v;});simpan();render();}
+function ubahJamRute(kid,v){var kJam=null,asal='';db.kunjungan.forEach(function(k){if(k.id===kid){kJam=k;asal=k.jam||'';k.jam=v;}});simpan();if(kJam)addLog('Data','Ubah jam rute','Jam mulai kunjungan '+labelKegiatan(kJam)+' diubah '+(asal||'-')+' → '+v+'.',konteksKunjungan(kJam));render();}
 function halRute(){
  if(!ruteTanggal)ruteTanggal=hariIni();
  var tanggalRencana=[...new Set(db.kunjungan.filter(function(k){return k.status==='Terjadwal'&&k.tanggal>=hariIni();}).map(function(k){return k.tanggal;}))].sort().slice(0,14);
@@ -949,12 +1475,16 @@ function simpanTargetKPI(){
  d.laporan=+document.getElementById('tkLaporan').value||0;
  d.anggaran=+document.getElementById('tkAnggaran').value||0;
  db.targetKPI=d.kunjungan||12;
- simpan();render();pesan('Target KPI bulanan tersimpan.');
+ simpan();
+ addLog('Data','Ubah target KPI','Target KPI bulanan diubah: kunjungan '+d.kunjungan+', repeat order '+d.repeatOrder+', prospek '+d.prospek+', laporan '+d.laporan+', anggaran '+rp(d.anggaran)+'.');
+ render();pesan('Target KPI bulanan tersimpan.');
 }
 function simpanLaporanSelesai(v){
  if(!db.laporanSelesai)db.laporanSelesai={};
  db.laporanSelesai[kpiTahun+'-'+String(kpiBulan).padStart(2,'0')]=+v||0;
- simpan();render();
+ simpan();
+ addLog('Data','Ubah laporan selesai KPI','Laporan selesai '+BLN[kpiBulan-1]+' '+kpiTahun+' diisi manual: '+(+v||0)+' laporan.');
+ render();
 }
 function kartuKPI(judul,real,target,satuan,ket){
  var pct=target?Math.round(real/target*100):0;
@@ -1029,7 +1559,7 @@ function halRiwayat(){
    peristiwa.push({tanggal:f.deadline||f.dibuatPada||'',urutan:3,html:'<b>📌 Follow-up: '+esc(f.judul)+'</b> <span class="chip '+(f.status==='Selesai'?'':(lewat?'merah':'kuning'))+'">'+esc(f.status)+(lewat?' · lewat target':'')+'</span>'
     +'<br><span class="kecil">target '+tglIndo(f.deadline)+' · PIC/kontak '+esc(f.pic||'-')+' · prioritas '+esc(f.prioritas||'-')+(f.dibuatPada?' · dibuat '+tglIndo(f.dibuatPada):'')+(f.selesaiPada?' · selesai '+tglIndo(f.selesaiPada):'')+'</span>'
     +(f.catatan?'<br>Catatan: '+esc(f.catatan):'')
-    +(f.fotoBukti?'<img class="fotoBukti" src="'+f.fotoBukti+'" alt="Foto bukti follow-up" onclick="lihatFotoFollow(\''+f.id+'\')">':'')});
+    +(fotoAman(f.fotoBukti)?'<img class="fotoBukti" src="'+fotoAman(f.fotoBukti)+'" alt="Foto bukti follow-up" onclick="lihatFotoFollow(\''+f.id+'\')">':'')});
  });
  peristiwa.sort(function(a,b){return a.tanggal<b.tanggal?1:(a.tanggal>b.tanggal?-1:b.urutan-a.urutan);});
  h+='<div class="card" style="margin-top:14px"><h2>Garis Waktu '+esc(t.nama)+' ('+peristiwa.length+' peristiwa)</h2>'
@@ -1255,9 +1785,12 @@ function halCuaca(){
  +'<p class="kecil">Sumber utama: BMKG, prakiraan 3 hari detail per 3 jam. Data terakhir tersimpan di perangkat untuk dibuka saat offline. Kalau BMKG tidak terjangkau dari file lokal, sistem memakai cadangan Open-Meteo dan melabelinya jelas.</p></div>';
 }
 function setWilayahCuaca(adm4,label,lat,lon){
+ var asalCuaca=db.desaCuaca||'';
  db.adm4Cuaca=adm4;db.desaCuaca=label;
  db.latCuaca=(lat==null?null:lat);db.lonCuaca=(lon==null?null:lon);
- simpan();cuacaError='';cuacaCobaUntuk=adm4;render();ambilCuacaBMKG(true);
+ simpan();
+ addLog('Data','Ubah wilayah cuaca','Wilayah prakiraan cuaca diubah "'+(asalCuaca||'-')+'" → "'+label+'" (kode '+adm4+').');
+ cuacaError='';cuacaCobaUntuk=adm4;render();ambilCuacaBMKG(true);
 }
 function pilihPresetCuaca(adm4){
  var p=presetCuacaByAdm4(adm4); if(!p)return;
@@ -1370,11 +1903,11 @@ function halAnggaran(){
      +'</td><td>'+rp(a.total)+'</td>'
      +'<td><input class="angkaKecil" type="number" min="0" value="'+(+a.realisasi||0)+'" onchange="ubahRealisasi(\''+a.id+'\',this.value)"><br><span class="kecil">'+rp(a.realisasi)+' · serapan '+(a.total?Math.round((+a.realisasi||0)/a.total*100):0)+'%</span></td>'
      +'<td>'+(selisih<0?'<span class="chip merah">'+rp(selisih)+' (lebih)</span>':'<b>'+rp(selisih)+'</b>')+'</td>'
-     +'<td>'+(a.buktiNota?'<img class="notaFoto" src="'+a.buktiNota+'" alt="Foto bukti nota" onclick="lihatBuktiNota(\''+a.id+'\')">':'<span class="kecil">Belum ada nota.</span>')
+     +'<td>'+(fotoAman(a.buktiNota)?'<img class="notaFoto" src="'+fotoAman(a.buktiNota)+'" alt="Foto bukti nota" onclick="lihatBuktiNota(\''+a.id+'\')">':'<span class="kecil">Belum ada nota.</span>')
      +'<label class="btn2" style="cursor:pointer;display:inline-block;margin-top:6px">📷 '+(a.buktiNota?'Ganti Nota':'Foto Nota')+'<input type="file" accept="image/*" style="display:none" onchange="simpanBuktiNota(\''+a.id+'\',this)"></label>'
      +(a.buktiNota?' <button class="btnMerah" onclick="hapusBuktiNota(\''+a.id+'\')">Hapus Nota</button>':'')
      +'</td><td><select onchange="pindahAnggaran(\''+a.id+'\',this.value)"><option value="">— pilih kegiatan —</option>'+opsiKunjungan(a.kunjunganId)+'</select></td>'
-     +'<td><button class="btnMerah" onclick="db.anggaran=db.anggaran.filter(function(x){return x.id!==\''+a.id+'\'});simpan();render()">Hapus</button></td></tr>';}).join('')
+     +'<td><button class="btnMerah" onclick="hapusAnggaran(\''+a.id+'\')">Hapus</button></td></tr>';}).join('')
    +'<tr><td><b>Subtotal kegiatan ini</b></td><td><b>'+rp(sub)+'</b></td><td><b>'+rp(subR)+'</b></td><td><b>'+rp(sub-subR)+'</b></td><td><b>'+g.items.filter(function(a){return a.buktiNota;}).length+'/'+g.items.length+' nota</b></td><td colspan="2"></td></tr></table>';
  }
  var filterCard='<div class="card" style="margin-bottom:14px"><h2>🔎 Filter Anggaran Kegiatan</h2>'
@@ -1411,36 +1944,42 @@ function halAnggaran(){
  +'<div class="card"><h2>Anggaran Perjalanan per Kegiatan</h2><div class="kecil">Tiap kegiatan punya subtotal rencana, realisasi, dan selisih sendiri. Laporan hanya mengambil anggaran kunjungan yang dipilih.</div>'
  +(grup.length?grup.map(tabelGrup).join(''):'<p class="kecil">'+(adaFilter?'Tidak ada anggaran untuk filter ini. Tambah anggaran untuk kegiatan tersebut di form sebelah.':'Belum ada anggaran.')+'</p>')+'</div></div>';
 }
-function ubahKeteranganKm(x,v){db.anggaran.forEach(function(a){if(a.id===x)a.keteranganKm=v.trim();});simpan();render();}
+function hapusAnggaran(x){var aHapus=anggaranById(x);if(!aHapus)return;var kHapus=kunjunganById(aHapus.kunjunganId);db.anggaran=db.anggaran.filter(function(a){return a.id!==x;});simpan();addLog('Data','Hapus anggaran','Anggaran '+labelAnggaranLog(aHapus)+' untuk '+(kHapus?labelKegiatan(kHapus):'kegiatan tidak terhubung')+' dihapus.',konteksAnggaran(aHapus));render();}
+function ubahKeteranganKm(x,v){var aUbah=null,asal='';db.anggaran.forEach(function(a){if(a.id===x){aUbah=a;asal=a.keteranganKm||'';a.keteranganKm=v.trim();}});simpan();if(aUbah)addLog('Data','Ubah keterangan km','Keterangan km anggaran '+labelAnggaranLog(aUbah)+' diubah "'+(asal||'-')+'" → "'+(aUbah.keteranganKm||'-')+'".',konteksAnggaran(aUbah));render();}
 function ubahRealisasi(x,v){
  var nilai=Math.max(0,+v||0);
- db.anggaran.forEach(function(a){if(a.id===x)a.realisasi=nilai;});
- simpan();render();pesan('Realisasi anggaran tersimpan: '+rp(nilai)+'.');
+ var aUbah=null,asal=0;
+ db.anggaran.forEach(function(a){if(a.id===x){aUbah=a;asal=+a.realisasi||0;a.realisasi=nilai;}});
+ simpan();
+ if(aUbah)addLog('Data','Ubah realisasi anggaran','Realisasi anggaran '+aUbah.kategori+' — '+aUbah.rincian+' diubah '+rp(asal)+' → '+rp(nilai)+' (rencana '+rp(aUbah.total)+', selisih '+rp((+aUbah.total||0)-nilai)+').',konteksAnggaran(aUbah));
+ render();pesan('Realisasi anggaran tersimpan: '+rp(nilai)+'.');
 }
-function ubahCatatanRealisasi(x,v){db.anggaran.forEach(function(a){if(a.id===x)a.catatanRealisasi=v.trim();});simpan();render();}
-function ubahTanggalRealisasi(x,v){db.anggaran.forEach(function(a){if(a.id===x)a.tanggalRealisasi=v;});simpan();render();}
+function ubahCatatanRealisasi(x,v){var aUbah=null,asal='';db.anggaran.forEach(function(a){if(a.id===x){aUbah=a;asal=a.catatanRealisasi||'';a.catatanRealisasi=v.trim();}});simpan();if(aUbah)addLog('Data','Ubah catatan realisasi','Catatan realisasi anggaran '+labelAnggaranLog(aUbah)+' diubah "'+(asal||'-')+'" → "'+(aUbah.catatanRealisasi||'-')+'".',konteksAnggaran(aUbah));render();}
+function ubahTanggalRealisasi(x,v){var aUbah=null,asal='';db.anggaran.forEach(function(a){if(a.id===x){aUbah=a;asal=a.tanggalRealisasi||'';a.tanggalRealisasi=v;}});simpan();if(aUbah)addLog('Data','Ubah tanggal realisasi','Tanggal realisasi anggaran '+labelAnggaranLog(aUbah)+' diubah '+(asal?tglIndo(asal):'-')+' → '+(v?tglIndo(v):'-')+'.',konteksAnggaran(aUbah));render();}
 function simpanBuktiNota(x,inp){
  var berkas=inp.files&&inp.files[0];inp.value='';if(!berkas)return;
  kecilkanFoto(berkas,function(dataUrl){
    if(!dataUrl)return;
-   db.anggaran.forEach(function(a){if(a.id===x)a.buktiNota=dataUrl;});
+   var aNota=null;db.anggaran.forEach(function(a){if(a.id===x){a.buktiNota=dataUrl;aNota=a;}});
    try{localStorage.setItem(KUNCI,JSON.stringify(db));}
-   catch(e){db.anggaran.forEach(function(a){if(a.id===x)a.buktiNota='';});pesan('Foto nota gagal disimpan: penyimpanan perangkat penuh. Backup JSON dulu, lalu kurangi foto.');render();return;}
-   simpan();render();pesan('Foto bukti nota tersimpan di perangkat ini.');
+   catch(e){db.anggaran.forEach(function(a){if(a.id===x)a.buktiNota='';});addLog('Data','Foto bukti nota gagal disimpan','Foto nota anggaran '+labelAnggaranLog(aNota)+' gagal disimpan: penyimpanan perangkat penuh.',konteksAnggaran(aNota));pesan('Foto nota gagal disimpan: penyimpanan perangkat penuh. Backup JSON dulu, lalu kurangi foto.');render();return;}
+   simpan();
+   if(aNota)addLog('Data','Tambah foto bukti nota','Foto bukti nota anggaran '+labelAnggaranLog(aNota)+' tersimpan di perangkat ini.',konteksAnggaran(aNota));
+   render();pesan('Foto bukti nota tersimpan di perangkat ini.');
  });
 }
-function hapusBuktiNota(x){db.anggaran.forEach(function(a){if(a.id===x)a.buktiNota='';});simpan();render();}
+function hapusBuktiNota(x){var aNota=null;db.anggaran.forEach(function(a){if(a.id===x){aNota=a;a.buktiNota='';}});simpan();if(aNota)addLog('Data','Hapus foto bukti nota','Foto bukti nota anggaran '+labelAnggaranLog(aNota)+' dihapus.',konteksAnggaran(aNota));render();}
 function lihatBuktiNota(x){
- var a=db.anggaran.filter(function(v){return v.id===x;})[0];if(!a||!a.buktiNota)return;
+ var a=db.anggaran.filter(function(v){return v.id===x;})[0];if(!a||!fotoAman(a.buktiNota))return;
  var k=kunjunganById(a.kunjunganId);
  bukaModal('<h2>Bukti Nota</h2><p><b>'+esc(a.kategori)+' — '+esc(a.rincian)+'</b><br><span class="kecil">'+esc(labelKegiatan(k))
   +'<br>rencana '+rp(a.total)+' · realisasi '+rp(a.realisasi)+' · selisih '+rp((+a.total||0)-(+a.realisasi||0))
   +(a.tanggalRealisasi?' · tanggal realisasi '+tglIndo(a.tanggalRealisasi):'')
   +(a.catatanRealisasi?'<br>Catatan: '+esc(a.catatanRealisasi):'')+'</span></p>'
-  +'<img src="'+a.buktiNota+'" alt="Foto bukti nota" style="width:100%;border-radius:12px">'
+  +'<img src="'+fotoAman(a.buktiNota)+'" alt="Foto bukti nota" style="width:100%;border-radius:12px">'
   +'<div class="baris" style="margin-top:10px"><button class="btn2" onclick="tutupModal()">Tutup</button></div>');
 }
-function pindahAnggaran(x,kunjunganId){if(!kunjunganId){pesan('Anggaran tanpa kegiatan tidak boleh: pilih kegiatan/kunjungan untuk anggaran ini.');render();return;}db.anggaran.forEach(function(a){if(a.id===x)a.kunjunganId=kunjunganId;});simpan();render();}
+function pindahAnggaran(x,kunjunganId){if(!kunjunganId){pesan('Anggaran tanpa kegiatan tidak boleh: pilih kegiatan/kunjungan untuk anggaran ini.');render();return;}var aPindah=null,kAsal=null;db.anggaran.forEach(function(a){if(a.id===x){aPindah=a;kAsal=kunjunganById(a.kunjunganId);a.kunjunganId=kunjunganId;}});simpan();if(aPindah){var kBaru=kunjunganById(kunjunganId);addLog('Data','Pindah anggaran kegiatan','Anggaran '+labelAnggaranLog(aPindah)+' dipindah dari '+(kAsal?labelKegiatan(kAsal):'belum terhubung')+' ke '+(kBaru?labelKegiatan(kBaru):kunjunganId)+'.',konteksAnggaran(aPindah));}render();}
 function labelAnggaran(){var k=document.getElementById('aKategori').value;var w=document.getElementById('aKeteranganWrap');if(w)w.style.display=(k==='Mobilisasi'?'':'none');document.getElementById('aLabelJumlah').textContent=k==='Mobilisasi'?'Total km':k==='Hotel/Penginapan'?'Jumlah malam':k==='Makan'?'Jumlah hari':'Jumlah';document.getElementById('aLabelHarga').textContent=k==='Mobilisasi'?'Harga bensin per km (Rp)':k==='Hotel/Penginapan'?'Tarif per malam (Rp)':k==='Makan'?'Tarif per hari (Rp)':'Harga satuan (Rp)';hitungAnggaran();}
 function hitungAnggaran(){document.getElementById('aTotal').textContent=rp((+document.getElementById('aJumlah').value||0)*(+document.getElementById('aHarga').value||0));}
 function simpanAnggaran(){
@@ -1456,7 +1995,7 @@ function simpanAnggaran(){
   catatanRealisasi:document.getElementById('aCatatanRealisasi').value.trim(),
   buktiNota:'',keteranganKm:(kat==='Mobilisasi'&&ketEl)?ketEl.value.trim():''};
  var fotoEl=document.getElementById('aBuktiNota'), berkas=fotoEl&&fotoEl.files?fotoEl.files[0]:null;
- function selesai(){db.anggaran.push(baru);simpan();render();pesan('Anggaran per kegiatan tersimpan.');}
+ function selesai(){db.anggaran.push(baru);simpan();var kAng=kunjunganById(baru.kunjunganId);addLog('Data','Tambah anggaran','Anggaran '+labelAnggaranLog(baru)+' untuk '+(kAng?labelKegiatan(kAng):'-')+' ditambahkan'+(baru.buktiNota?' dengan foto bukti nota':'')+(baru.keteranganKm?'. Keterangan km: '+baru.keteranganKm:'')+'.',konteksAnggaran(baru));render();pesan('Anggaran per kegiatan tersimpan.');}
  if(berkas){kecilkanFoto(berkas,function(dataUrl){baru.buktiNota=dataUrl||'';selesai();});}
  else selesai();
 }
@@ -1472,12 +2011,16 @@ function halKalender(){
 }
 
 function render(){
- renderNav();if(halaman==='dashboard')renderNotifikasi();else document.getElementById('notifikasi').innerHTML='';
- var peta={dashboard:halDashboard,master:halMaster,rencana:halRencana,laporan:halLaporan,laporanacc:halLaporanACC,rute:halRute,kpi:halKPI,riwayat:halRiwayat,cuaca:halCuaca,anggaran:halAnggaran,kalender:halKalender,arsip:halArsip,lainnya:halLainnya};
+ if(!penggunaAktif()){tampilLogin();return;}
+ document.body.classList.remove('belumLogin');
+ var gate=document.getElementById('loginGate');if(gate)gate.innerHTML='';
+ renderNav();renderProfilSidebar();
+ if(halaman==='dashboard')renderNotifikasi();else document.getElementById('notifikasi').innerHTML='';
+ var peta={dashboard:halDashboard,master:halMaster,rencana:halRencana,laporan:halLaporan,laporanacc:halLaporanACC,rute:halRute,kpi:halKPI,riwayat:halRiwayat,cuaca:halCuaca,anggaran:halAnggaran,kalender:halKalender,arsip:halArsip,infoLogin:halInfoLogin,logAktivitas:halLogAktivitas,kelolaPengguna:halKelolaPengguna,formPengguna:halFormPengguna,lainnya:halLainnya};
  document.getElementById('isi').innerHTML=(peta[halaman]||halDashboard)();
  if(halaman==='master')renderDaftarTempat();
 }
-function kosongkan(){konfirmasiModal('Kosongkan SEMUA data? Master, jadwal, follow-up, anggaran, arsip, dan snapshot lokal jadi nol. Backup dulu kalau masih perlu.',function(){db=kosong();try{localStorage.removeItem(KUNCI+'Snapshot');localStorage.removeItem(KUNCI+'CuacaBMKG');localStorage.setItem(KUNCI,JSON.stringify(db));localStorage.setItem(TANDA_KOSONG_TOTAL,new Date().toISOString());}catch(e){}render();pesan('Semua data dikosongkan, termasuk arsip & snapshot.');});}
+function kosongkan(){konfirmasiModal('Kosongkan SEMUA data? Master, jadwal, follow-up, anggaran, arsip, dan snapshot lokal jadi nol. Akun, sesi login, dan log aktivitas tidak ikut terhapus. Backup dulu kalau masih perlu.',function(){var sebelumReset=ringkasData(db);db=kosong();try{localStorage.removeItem(KUNCI+'Snapshot');localStorage.removeItem(KUNCI+'CuacaBMKG');localStorage.setItem(KUNCI,JSON.stringify(db));localStorage.setItem(TANDA_KOSONG_TOTAL,new Date().toISOString());}catch(e){}addLog('Sistem','Reset data','Semua data dikosongkan sampai kosong (0) — sebelumnya '+sebelumReset+', termasuk arsip & snapshot lokal. Akun, sesi login, dan log aktivitas tidak ikut terhapus.');render();pesan('Semua data dikosongkan, termasuk arsip & snapshot. Akun & log tetap ada.');});}
 /* backupJSON & terimaBackup: versi terpadu (checksum + preview) di modul prioritas 1-5 di bawah */
 
 /* ============================================================
@@ -1485,7 +2028,7 @@ function kosongkan(){konfirmasiModal('Kosongkan SEMUA data? Master, jadwal, foll
    1 Paket PWA siap GitHub Pages · 2 Checklist uji perangkat
    3 Backup terpadu · 4 Validasi ketat · 5 Dashboard agronomis
    ============================================================ */
-var toastTimer=null, modalCb=null, restoreCalon=null, snapshotSedang=false, statusPWA='';
+var toastTimer=null, modalCb=null, restoreCalon=null, restoreSumber='', snapshotSedang=false, statusPWA='';
 function pesan(m){var t=document.getElementById('toast');if(!t)return;t.textContent=m;t.style.display='block';clearTimeout(toastTimer);toastTimer=setTimeout(function(){t.style.display='none';},4200);}
 function bukaModal(html){document.getElementById('modalKotak').innerHTML=html;document.getElementById('modalOverlay').classList.add('buka');}
 function tutupModal(){document.getElementById('modalOverlay').classList.remove('buka');var k=document.getElementById('modalKotak');if(k)k.style.maxWidth='';modalCb=null;}
@@ -1586,8 +2129,10 @@ function buatSnapshot(manual){
  if(!db.tempat.length&&!db.kunjungan.length){if(manual)pesan('Data masih kosong, snapshot tidak dibuat.');return false;}
  var list=daftarSnapshot();
  var data=JSON.parse(JSON.stringify(db));
- list.unshift({dibuatPada:new Date().toISOString(),otomatis:!manual,checksum:checksumTeks(JSON.stringify(data)),data:data});
+ var snapBaru={dibuatPada:new Date().toISOString(),otomatis:!manual,checksum:checksumTeks(JSON.stringify(data)),data:data};
+ list.unshift(snapBaru);
  simpanDaftarSnapshot(list);
+ addLog('Backup',manual?'Snapshot lokal dibuat':'Snapshot otomatis dibuat','Snapshot '+(manual?'manual':'otomatis')+' tersimpan di perangkat ini — '+ringkasData(data)+', checksum '+snapBaru.checksum+'. Akun, sesi, dan log tidak ikut snapshot data.');
  if(manual){pesan('Snapshot lokal dibuat.');render();}
  return true;
 }
@@ -1603,16 +2148,22 @@ function snapshotOtomatis(){
 function ringkasData(d){
  return (d.tempat||[]).length+' tempat · '+(d.kunjungan||[]).length+' kunjungan · '+(d.follow||[]).length+' follow-up · '+(d.anggaran||[]).length+' anggaran · '+(d.arsip||[]).length+' arsip';
 }
-function previewRestore(data,info){
- restoreCalon=data;
- bukaModal('<h2>Preview Restore</h2><p>'+info+'</p><p><b>Isi backup:</b> '+ringkasData(data)+'</p><p class="kecil">Data sekarang: '+ringkasData(db)+'. Menerima restore mengganti data sekarang. Snapshot data sekarang dibuat dulu otomatis sebelum diganti.</p><div class="baris"><button class="btn" onclick="terimaRestore()">Terima Restore</button><button class="btn2" onclick="restoreCalon=null;tutupModal()">Batal</button></div>');
+function previewRestore(data,info,sumber){
+ restoreCalon=data;restoreSumber=sumber||'backup/snapshot/arsip';
+ bukaModal('<h2>Preview Restore</h2><p>'+info+'</p><p><b>Isi backup:</b> '+ringkasData(data)+'</p><p class="kecil">Data sekarang: '+ringkasData(db)+'. Menerima restore mengganti data sekarang. Snapshot data sekarang dibuat dulu otomatis sebelum diganti.</p><div class="baris"><button class="btn" onclick="terimaRestore()">Terima Restore</button><button class="btn2" onclick="batalRestore()">Batal</button></div>');
 }
+function batalRestore(){restoreCalon=null;restoreSumber='';tutupModal();}
 function terimaRestore(){
  if(!restoreCalon){tutupModal();return;}
+ var sumberRestore=restoreSumber||'backup/snapshot/arsip';
+ var sebelumRestore=ringkasData(db);
  buatSnapshot(false);
  db=Object.assign(kosong(),restoreCalon);delete db.hujanHarian;
  if(!db.ujiPerangkat)db.ujiPerangkat={};
- restoreCalon=null;tutupModal();simpan();render();pesan('Restore diterima. Data sekarang dari backup.');
+ if(Array.isArray(db.arsip))db.arsip.forEach(function(a){if(a)delete a.laporanHTML;});
+ restoreCalon=null;restoreSumber='';tutupModal();simpan();
+ addLog('Backup','Restore diterima','Data diganti dari '+sumberRestore+' — sekarang '+ringkasData(db)+' (sebelumnya '+sebelumRestore+'). Akun, sesi login, dan log aktivitas tidak ikut terganti.');
+ render();pesan('Restore diterima. Data sekarang dari backup.');
 }
 function terimaBackup(inp){
  var f=inp.files[0];inp.value='';if(!f)return;
@@ -1622,20 +2173,20 @@ function terimaBackup(inp){
      var d=JSON.parse(r.result);
      if(d&&d.format==='rencana-kerja-agronomis-backup'&&d.data){
        var cocok=checksumTeks(JSON.stringify(d.data))===d.checksum;
-       if(!cocok){pesan('Checksum backup TIDAK cocok, file mungkin rusak/diubah. Restore dibatalkan.');return;}
-       previewRestore(d.data,'Backup v'+esc(d.versi||'-')+' dibuat '+esc(new Date(d.dibuatPada).toLocaleString('id-ID'))+'.<br>Checksum <b>cocok</b> ('+esc(d.checksum)+').');
+       if(!cocok){addLog('Backup','Restore ditolak (checksum)','File backup "'+f.name+'" ditolak — checksum tidak cocok, file mungkin rusak/diubah. Data tidak berubah.');pesan('Checksum backup TIDAK cocok, file mungkin rusak/diubah. Restore dibatalkan.');return;}
+       previewRestore(d.data,'Backup v'+esc(d.versi||'-')+' dibuat '+esc(new Date(d.dibuatPada).toLocaleString('id-ID'))+'.<br>Checksum <b>cocok</b> ('+esc(d.checksum)+').','file backup "'+f.name+'" v'+(d.versi||'-'));
      }else if(d&&d.tempat&&d.kunjungan){
-       previewRestore(d,'Format backup lama (tanpa checksum). Periksa isi di bawah sebelum menerima.');
+       previewRestore(d,'Format backup lama (tanpa checksum). Periksa isi di bawah sebelum menerima.','file backup lama "'+f.name+'"');
      }else throw 0;
-   }catch(e){pesan('File backup tidak valid.');}
+   }catch(e){addLog('Backup','Restore ditolak (file tidak valid)','File "'+f.name+'" tidak valid sebagai backup Rencana Kerja Agronomis. Data tidak berubah.');pesan('File backup tidak valid.');}
  };
  r.readAsText(f);
 }
 function restoreSnapshot(i){
  var s=daftarSnapshot()[i];if(!s)return;
  var cocok=checksumTeks(JSON.stringify(s.data))===s.checksum;
- if(!cocok){pesan('Checksum snapshot tidak cocok, restore dibatalkan.');return;}
- previewRestore(s.data,'Snapshot '+(s.otomatis?'otomatis':'manual')+' '+esc(new Date(s.dibuatPada).toLocaleString('id-ID'))+'. Checksum <b>cocok</b>.');
+ if(!cocok){addLog('Backup','Restore snapshot ditolak (checksum)','Snapshot '+(s.otomatis?'otomatis':'manual')+' '+new Date(s.dibuatPada).toLocaleString('id-ID')+' ditolak — checksum tidak cocok. Data tidak berubah.');pesan('Checksum snapshot tidak cocok, restore dibatalkan.');return;}
+ previewRestore(s.data,'Snapshot '+(s.otomatis?'otomatis':'manual')+' '+esc(new Date(s.dibuatPada).toLocaleString('id-ID'))+'. Checksum <b>cocok</b>.','snapshot '+(s.otomatis?'otomatis':'manual')+' '+new Date(s.dibuatPada).toLocaleString('id-ID'));
 }
 
 /* ---------- 2. Checklist uji perangkat (tidak auto-lulus) ---------- */
@@ -1652,12 +2203,16 @@ var UJI_ITEMS=[
  ['paketZip','Export Paket Laporan ZIP','Di Laporan Terpadu tekan Export Paket ZIP, buka ZIP-nya: PDF, Word, Excel database, CSV, dan bukti nota ada di dalam.','laporan'],
  ['arsipPeriode','Arsip per Periode / Tahun','Di menu Arsip: arsipkan periode aktif, lihat laporan arsip, export paket ZIP arsip, dan coba Pulihkan (preview dulu).','arsip'],
  ['buktiNota','Bukti nota & realisasi anggaran','Di Anggaran: ubah realisasi per kegiatan, tambah foto nota dari kamera/galeri, selisih & serapan berubah dan tetap ada setelah aplikasi dibuka lagi.','anggaran'],
- ['pwa','Install PWA + Cek Update','Dari GitHub Pages: install ke layar utama, buka lagi, tekan Cek Update di Lainnya.','lainnya']
+ ['pwa','Install PWA + Cek Update','Dari GitHub Pages: install ke layar utama, buka lagi, tekan Cek Update di Lainnya.','lainnya'],
+ ['loginLog','Login, Info Login & Log Aktivitas','Keluar, coba login salah (tercatat tanpa password), login admin lagi, cek Info Login, tambah pengguna di Kelola Pengguna, lalu filter/export log. Refresh tetap masuk.','infoLogin']
 ];
 function simpanUji(kunci,field,nilai){
  if(!db.ujiPerangkat)db.ujiPerangkat={};
  if(!db.ujiPerangkat[kunci])db.ujiPerangkat[kunci]={status:'Belum diuji',catatan:''};
+ var asalUji=db.ujiPerangkat[kunci][field];
  db.ujiPerangkat[kunci][field]=nilai;simpan();
+ var itemUji=UJI_ITEMS.filter(function(it){return it[0]===kunci;})[0];
+ addLog('Sistem',field==='status'?'Ubah status checklist uji':'Ubah catatan checklist uji','Checklist "'+(itemUji?itemUji[1]:kunci)+'" '+(field==='status'?'berubah status '+(asalUji||'Belum diuji')+' → '+nilai:'catatannya diubah menjadi "'+(nilai||'-')+'"')+'.');
  if(field==='status')render();
 }
 function checklistHTML(){
@@ -1676,7 +2231,7 @@ function checklistHTML(){
 
 /* ---------- 1. Paket PWA siap GitHub Pages Authnaga ---------- */
 function manifestPWA(){
- return JSON.stringify({name:'Rencana Kerja Agronomis',short_name:'Rencana Kerja',description:'Master tempat, rencana kunjungan, follow-up, KPI, anggaran, laporan, dan prakiraan cuaca BMKG.',lang:'id',start_url:'./index.html',scope:'./',display:'standalone',orientation:'portrait',background_color:'#f7f2e3',theme_color:'#123f2e',icons:[{src:'icon-192.png',sizes:'192x192',type:'image/png',purpose:'any maskable'},{src:'icon-512.png',sizes:'512x512',type:'image/png',purpose:'any maskable'},{src:'icon.svg',sizes:'any',type:'image/svg+xml'}]},null,2);
+ return JSON.stringify({name:'Rencana Kerja Agronomis',short_name:'Rencana Kerja',description:'Login lokal, master tempat, rencana kunjungan, follow-up, KPI, anggaran, laporan, log aktivitas, dan prakiraan cuaca BMKG.',lang:'id',start_url:'./index.html',scope:'./',display:'standalone',orientation:'portrait',background_color:'#f7f2e3',theme_color:'#123f2e',icons:[{src:'icon-192.png',sizes:'192x192',type:'image/png',purpose:'any maskable'},{src:'icon-512.png',sizes:'512x512',type:'image/png',purpose:'any maskable'},{src:'icon.svg',sizes:'any',type:'image/svg+xml'}]},null,2);
 }
 function serviceWorkerPWA(){
  return "/* Rencana Kerja Agronomis v"+VERSI+" — service worker GitHub Pages */\n"
@@ -1711,14 +2266,15 @@ function cekUpdate(){
  pesan('Mengecek update…');
  var janjiSW=('serviceWorker' in navigator)?navigator.serviceWorker.getRegistration().then(function(r){if(r)return r.update();}):Promise.resolve();
  janjiSW.catch(function(){}).then(function(){
-   if(typeof fetch!=='function'){pesan('Cek update butuh internet/browser modern. Versi sekarang v'+VERSI+'.');return;}
+   if(typeof fetch!=='function'){addLog('Sistem','Cek update gagal','Cek update butuh internet/browser modern. Versi sekarang v'+VERSI+'.');pesan('Cek update butuh internet/browser modern. Versi sekarang v'+VERSI+'.');return;}
    fetch('index.html?cek='+Date.now(),{cache:'no-store'}).then(function(r){if(!r.ok)throw 0;return r.text();}).then(function(teks){
      var m=teks.match(/VERSI='([0-9.]+)'/);
-     if(!m){pesan('Versi di server tidak terbaca. Versi sekarang v'+VERSI+'.');return;}
+     if(!m){addLog('Sistem','Cek update gagal','Versi di server tidak terbaca. Versi sekarang v'+VERSI+'.');pesan('Versi di server tidak terbaca. Versi sekarang v'+VERSI+'.');return;}
      if(bandingVersi(m[1],VERSI)>0){
-       konfirmasiModal('Update v'+m[1]+' tersedia (sekarang v'+VERSI+'). Muat ulang sekarang? Data lokal tetap aman.',function(){location.reload();});
-     }else pesan('Sudah versi terbaru: v'+VERSI+'.');
-   }).catch(function(){pesan('Cek update gagal (offline / file lokal). Versi sekarang v'+VERSI+'. Di GitHub Pages cek ini jalan saat online.');});
+       addLog('Sistem','Update tersedia','Update v'+m[1]+' tersedia (sekarang v'+VERSI+').');
+       konfirmasiModal('Update v'+m[1]+' tersedia (sekarang v'+VERSI+'). Muat ulang sekarang? Data lokal, akun, sesi, dan log tetap aman.',function(){addLog('Sistem','Muat ulang untuk update','Memuat ulang untuk memakai update v'+m[1]+' dari v'+VERSI+'.');location.reload();});
+     }else{addLog('Sistem','Cek update','Sudah versi terbaru: v'+VERSI+'.');pesan('Sudah versi terbaru: v'+VERSI+'.');}
+   }).catch(function(){addLog('Sistem','Cek update gagal','Cek update gagal (offline / file lokal). Versi sekarang v'+VERSI+'.');pesan('Cek update gagal (offline / file lokal). Versi sekarang v'+VERSI+'. Di GitHub Pages cek ini jalan saat online.');});
  });
 }
 function installPWA(){
@@ -1728,7 +2284,7 @@ function daftarServiceWorker(){
  if(!('serviceWorker' in navigator)){statusPWA='Browser ini tidak mendukung service worker.';return;}
  if(location.protocol!=='https:'&&location.hostname!=='localhost'){statusPWA='Service worker aktif saat dibuka dari GitHub Pages (HTTPS). File lokal tetap jalan offline untuk data.';return;}
  var diGithub=/\.github\.io$/.test(location.hostname);
- navigator.serviceWorker.register(diGithub?'sw.js':'data:application/javascript;base64,LyogUmVuY2FuYSBLZXJqYSBBZ3Jvbm9taXMgdjEuMy4yIOKAlCBzZXJ2aWNlIHdvcmtlciAoYXNzZXRzLywgdW50dWsgR2l0SHViIFBhZ2VzIHVuZHVoIHN3LmpzIHJvb3QgZGFyaSBtZW51IExhaW5ueWEpICovCnZhciBDQUNIRT0ncmVuY2FuYS1rZXJqYS12MS4zLjInOwp2YXIgQVNFVD1bJy4uL2luZGV4Lmh0bWwnLCcuL21hbmlmZXN0LndlYm1hbmlmZXN0JywnLi9pY29uLnN2ZycsJy4vaWNvbi0xOTIucG5nJywnLi9pY29uLTUxMi5wbmcnXTsKc2VsZi5hZGRFdmVudExpc3RlbmVyKCdpbnN0YWxsJyxmdW5jdGlvbihlKXtlLndhaXRVbnRpbChjYWNoZXMub3BlbihDQUNIRSkudGhlbihmdW5jdGlvbihjKXtyZXR1cm4gYy5hZGRBbGwoQVNFVCk7fSkudGhlbihmdW5jdGlvbigpe3JldHVybiBzZWxmLnNraXBXYWl0aW5nKCk7fSkpO30pOwpzZWxmLmFkZEV2ZW50TGlzdGVuZXIoJ2FjdGl2YXRlJyxmdW5jdGlvbihlKXtlLndhaXRVbnRpbChjYWNoZXMua2V5cygpLnRoZW4oZnVuY3Rpb24oa3Mpe3JldHVybiBQcm9taXNlLmFsbChrcy5maWx0ZXIoZnVuY3Rpb24oayl7cmV0dXJuIGshPT1DQUNIRTt9KS5tYXAoZnVuY3Rpb24oayl7cmV0dXJuIGNhY2hlcy5kZWxldGUoayk7fSkpO30pLnRoZW4oZnVuY3Rpb24oKXtyZXR1cm4gc2VsZi5jbGllbnRzLmNsYWltKCk7fSkpO30pOwpzZWxmLmFkZEV2ZW50TGlzdGVuZXIoJ2ZldGNoJyxmdW5jdGlvbihlKXtpZihlLnJlcXVlc3QubWV0aG9kIT09J0dFVCcpcmV0dXJuO3ZhciB1PW5ldyBVUkwoZS5yZXF1ZXN0LnVybCk7aWYodS5vcmlnaW4hPT1sb2NhdGlvbi5vcmlnaW4pcmV0dXJuO2UucmVzcG9uZFdpdGgoZmV0Y2goZS5yZXF1ZXN0KS50aGVuKGZ1bmN0aW9uKHIpe3ZhciBzPXIuY2xvbmUoKTtjYWNoZXMub3BlbihDQUNIRSkudGhlbihmdW5jdGlvbihjKXtjLnB1dChlLnJlcXVlc3Qscyk7fSk7cmV0dXJuIHI7fSkuY2F0Y2goZnVuY3Rpb24oKXtyZXR1cm4gY2FjaGVzLm1hdGNoKGUucmVxdWVzdCx7aWdub3JlU2VhcmNoOnRydWV9KTt9KSk7fSk7Cg==').then(function(){
+ navigator.serviceWorker.register(diGithub?'sw.js':'data:application/javascript;base64,LyogUmVuY2FuYSBLZXJqYSBBZ3Jvbm9taXMgdjEuNC4wIOKAlCBzZXJ2aWNlIHdvcmtlciAoYXNzZXRzLywgdW50dWsgR2l0SHViIFBhZ2VzIHVuZHVoIHN3LmpzIHJvb3QgZGFyaSBtZW51IExhaW5ueWEpICovCnZhciBDQUNIRT0ncmVuY2FuYS1rZXJqYS12MS40LjAnOwp2YXIgQVNFVD1bJy4uL2luZGV4Lmh0bWwnLCcuL21hbmlmZXN0LndlYm1hbmlmZXN0JywnLi9pY29uLnN2ZycsJy4vaWNvbi0xOTIucG5nJywnLi9pY29uLTUxMi5wbmcnXTsKc2VsZi5hZGRFdmVudExpc3RlbmVyKCdpbnN0YWxsJyxmdW5jdGlvbihlKXtlLndhaXRVbnRpbChjYWNoZXMub3BlbihDQUNIRSkudGhlbihmdW5jdGlvbihjKXtyZXR1cm4gYy5hZGRBbGwoQVNFVCk7fSkudGhlbihmdW5jdGlvbigpe3JldHVybiBzZWxmLnNraXBXYWl0aW5nKCk7fSkpO30pOwpzZWxmLmFkZEV2ZW50TGlzdGVuZXIoJ2FjdGl2YXRlJyxmdW5jdGlvbihlKXtlLndhaXRVbnRpbChjYWNoZXMua2V5cygpLnRoZW4oZnVuY3Rpb24oa3Mpe3JldHVybiBQcm9taXNlLmFsbChrcy5maWx0ZXIoZnVuY3Rpb24oayl7cmV0dXJuIGshPT1DQUNIRTt9KS5tYXAoZnVuY3Rpb24oayl7cmV0dXJuIGNhY2hlcy5kZWxldGUoayk7fSkpO30pLnRoZW4oZnVuY3Rpb24oKXtyZXR1cm4gc2VsZi5jbGllbnRzLmNsYWltKCk7fSkpO30pOwpzZWxmLmFkZEV2ZW50TGlzdGVuZXIoJ2ZldGNoJyxmdW5jdGlvbihlKXtpZihlLnJlcXVlc3QubWV0aG9kIT09J0dFVCcpcmV0dXJuO3ZhciB1PW5ldyBVUkwoZS5yZXF1ZXN0LnVybCk7aWYodS5vcmlnaW4hPT1sb2NhdGlvbi5vcmlnaW4pcmV0dXJuO2UucmVzcG9uZFdpdGgoZmV0Y2goZS5yZXF1ZXN0KS50aGVuKGZ1bmN0aW9uKHIpe3ZhciBzPXIuY2xvbmUoKTtjYWNoZXMub3BlbihDQUNIRSkudGhlbihmdW5jdGlvbihjKXtjLnB1dChlLnJlcXVlc3Qscyk7fSk7cmV0dXJuIHI7fSkuY2F0Y2goZnVuY3Rpb24oKXtyZXR1cm4gY2FjaGVzLm1hdGNoKGUucmVxdWVzdCx7aWdub3JlU2VhcmNoOnRydWV9KTt9KSk7fSk7Cg==').then(function(){
    statusPWA='Service worker terdaftar'+(diGithub?' (sw.js di root repo)':'')+'. PWA siap install & update otomatis saat online.';
    if(halaman==='lainnya')render();
  }).catch(function(){
@@ -1742,16 +2298,24 @@ function halLainnya(){
  var snaps=daftarSnapshot();
  var masalah=validasiData();
  var lulus=UJI_ITEMS.filter(function(it){return db.ujiPerangkat&&db.ujiPerangkat[it[0]]&&db.ujiPerangkat[it[0]].status==='Lulus';}).length;
+ var uLogin=penggunaAktif();
  var h='<div class="grid2">';
+ h+='<div class="card"><h2>👤 Akun & Log</h2>'
+  +(uLogin?'<p><b>'+esc(uLogin.nama)+'</b> <span class="chip">'+esc(uLogin.jabatan)+'</span><br><span class="kecil">@'+esc(uLogin.username)+' · login terakhir '+esc(fmtWaktu(authStore.lastLogin[uLogin.username]))+' · '+logStore.length+' catatan log di perangkat ini</span></p>':'')
+  +'<div class="baris"><button class="btn" onclick="buka(\'infoLogin\')">Info Login</button>'
+  +(isAdmin()?'<button class="btn2" onclick="bukaKelolaPengguna()">Kelola Pengguna ('+authStore.users.length+' ID)</button>':'')
+  +'<button class="btn2" onclick="buka(\'logAktivitas\')">Log Aktivitas</button>'
+  +'<button class="btnKeluar" onclick="keluar()">Keluar</button></div>'
+  +'<p class="kecil">Login lokal di perangkat ini. Reset Kosongkan dan backup/restore data tidak menghapus akun, sesi, dan log.</p></div>';
  h+='<div class="card"><h2>📱 PWA & Versi</h2>'
  +'<p><b>Rencana Kerja Agronomis v'+VERSI+'</b><br><span class="kecil">'+esc(statusPWA||'Menyiapkan PWA…')+'</span></p>'
  +'<div class="baris"><button class="btn" onclick="cekUpdate()">Cek Update</button><button class="btn2" onclick="installPWA()">Install PWA</button><button class="btn2" onclick="eksporSatuHTML()">Ekspor Satu HTML</button></div>'
  +'<h3>Paket GitHub Pages (Authnaga)</h3>'
- +'<p class="kecil">Upload ke <b>root repo</b> rencana-kerja-agronomis: <b>index.html</b> (Ekspor Satu HTML di atas), <b>manifest.webmanifest</b>, <b>sw.js</b>, <b>icon.svg</b>, <b>icon-192.png</b>, <b>icon-512.png</b>. Lalu Settings → Pages → branch main. Data tetap lokal di HP, tanpa login, repo hanya program tanpa data contoh.</p>'
+ +'<p class="kecil">Upload ke <b>root repo</b> rencana-kerja-agronomis: <b>index.html</b> (Ekspor Satu HTML di atas), <b>manifest.webmanifest</b>, <b>sw.js</b>, <b>icon.svg</b>, <b>icon-192.png</b>, <b>icon-512.png</b>. Lalu Settings → Pages → branch main. Data, akun, sesi, dan log tetap lokal di HP, repo hanya program tanpa data contoh dan tanpa akun/password/log.</p>'
  +'<div class="baris"><button class="btn2" onclick="unduhPaketPWA(\'manifest\')">Unduh manifest.webmanifest</button><button class="btn2" onclick="unduhPaketPWA(\'sw\')">Unduh sw.js</button><button class="btn2" onclick="unduhPaketPWA(\'ikon\')">Unduh icon.svg</button></div>'
  +'</div>';
  h+='<div class="card"><h2>💾 Backup Terpadu</h2>'
- +'<p class="kecil">Backup JSON ber-checksum, snapshot lokal otomatis maks 1x/24 jam (maks 5), preview sebelum restore. '+(db.backupTerakhir?'Backup terakhir: '+esc(new Date(db.backupTerakhir).toLocaleString('id-ID'))+'.':'Belum pernah backup JSON.')+'</p>'
+ +'<p class="kecil">Backup JSON ber-checksum, snapshot lokal otomatis maks 1x/24 jam (maks 5), preview sebelum restore. File backup hanya data rencana kerja — akun, password, sesi, dan log tidak ikut. '+(db.backupTerakhir?'Backup terakhir: '+esc(new Date(db.backupTerakhir).toLocaleString('id-ID'))+'.':'Belum pernah backup JSON.')+'</p>'
  +(perluBackup()?'<div class="banner"><b>Pengingat:</b> sudah waktunya backup JSON.</div>':'')
  +'<div class="baris"><button class="btn" onclick="backupJSON()">Backup JSON (checksum)</button>'
  +'<label class="btn2" style="cursor:pointer">Terima Backup<input type="file" accept=".json" style="display:none" onchange="terimaBackup(this)"></label>'
@@ -1765,7 +2329,7 @@ function halLainnya(){
  h+='<div class="card"><h2>🔎 Validasi Data</h2>'
  +(masalah.length?'<div class="banner merahb"><b>'+masalah.length+' masalah ditemukan:</b><br>'+masalah.map(esc).join('<br>')+'</div>':'<p>✅ Tidak ada masalah: tidak ada jadwal dobel, tanggal kosong, anggaran tanpa kegiatan, kontak kosong, atau tempat dobel.</p>')
  +'<p class="kecil">Aturan yang dijaga saat input: tempat dobel ditolak, kontak kosong ditolak, jadwal dobel (tempat+tanggal+kegiatan sama) ditolak, tanggal kosong ditolak, anggaran tanpa kegiatan ditolak.</p>'
- +'<h3>Data</h3><p class="kecil">v1.3.2 mengosongkan data lama &amp; data contoh satu kali (termasuk arsip dan snapshot). Data baru yang kamu isi sesudahnya tersimpan normal. Reset mengosongkan semua data di perangkat ini.</p><div class="baris"><button class="btnMerah" onclick="kosongkan()">Reset Kosongkan</button></div>'
+ +'<h3>Data</h3><p class="kecil">v1.4.0 menambah login lokal, Info Login, Kelola Pengguna, dan Log Aktivitas sama AgroCore; data tetap real kosong seperti v1.3.2 (data lama &amp; data contoh dikosongkan satu kali, termasuk arsip dan snapshot). Data baru yang kamu isi sesudahnya tersimpan normal. Reset mengosongkan semua data rencana kerja di perangkat ini, tetapi akun, sesi login, dan log aktivitas tetap ada.</p><div class="baris"><button class="btnMerah" onclick="kosongkan()">Reset Kosongkan</button></div>'
  +'</div>';
  return h+'</div>';
 }
