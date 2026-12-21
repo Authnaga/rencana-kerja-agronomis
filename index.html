@@ -96,13 +96,13 @@ body.belumLogin #loginGate{display:flex;min-height:100vh;align-items:center;just
 <div id="loginGate" aria-live="polite"></div>
 <div class="layout" id="appLayout">
 <aside>
-<div class="logo">🌴 RENCANA<span> KERJA</span></div><div class="sub">Rencana Kerja Agronomis · v1.4.1</div>
+<div class="logo">🌴 RENCANA<span> KERJA</span></div><div class="sub">Rencana Kerja Agronomis · v1.4.2</div>
 <nav id="nav"></nav>
 <div id="profilSidebar"></div>
 <p class="kecil" style="margin-top:16px">Data, akun, sesi, dan log tersimpan di perangkat ini (offline). Mulai kosong — tambah tempat pertama di Master List Tempat.</p>
 </aside>
 <main>
-<div class="kepala"><div><h1>Rencana Kerja Agronomis<br><span>v1.4.1</span></h1>
+<div class="kepala"><div><h1>Rencana Kerja Agronomis<br><span>v1.4.2</span></h1>
 <div class="kecil" id="tglHariIni"></div></div>
 <div class="baris">
 <button class="btn2" onclick="backupJSON()">Backup JSON</button>
@@ -116,7 +116,7 @@ body.belumLogin #loginGate{display:flex;min-height:100vh;align-items:center;just
 
 <script>
 var KUNCI='kegiatanAgronomisV3';
-var VERSI='1.4.1';
+var VERSI='1.4.2';
 var MENU=[['dashboard','🏠 Dashboard'],['master','📋 Master List Tempat'],['rencana','🗓️ Rencana Kunjungan + Follow-up'],['rute','🗺️ Peta Rute Kunjungan'],['kpi','🎯 Target & Realisasi KPI'],['riwayat','↩️ Riwayat per Tempat'],['cuaca','🌦️ Prakiraan Cuaca'],['anggaran','💰 Anggaran Perjalanan'],['kalender','📅 Kalender Tahunan'],['laporan','📄 Laporan'],['arsip','📦 Arsip Periode / Tahun'],['infoLogin','👤 Info Login'],['logAktivitas','🧾 Log Aktivitas'],['lainnya','⚙️ Lainnya: PWA, Backup & Uji']];
 var BLN=['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
 var halaman='dashboard', editTempatId=null, prefillTempat='', filterWilayah='', filterAngKegiatan='', filterAngTempat='', modeLaporan='terpadu';
@@ -722,14 +722,17 @@ function halMaster(){
  var h='<div class="grid2"><div class="card"><h2>'+(t?'Edit Tempat':'Tambah Tempat')+'</h2>'
  +'<label>Nama perkebunan / KUD / lainnya</label><input id="mNama" value="'+esc(t?t.nama:'')+'" placeholder="Nama KUD / perkebunan">'
  +'<label>Jenis</label><select id="mJenis">'+['Perkebunan','KUD','Lainnya'].map(function(j){return '<option'+(t&&t.jenis===j?' selected':'')+'>'+j+'</option>';}).join('')+'</select>'
- +'<label>Wilayah / arah rute</label><input id="mWilayah" value="'+esc(t?t.wilayah:'')+'" placeholder="cth: Wilayah Barat">'
+ +'<label>Wilayah / arah rute</label><input id="mWilayah" value="'+esc(t?t.wilayah:'')+'" placeholder="cth: Surantih (nama desa = cuaca otomatis)">'
  +'<label>PIC / kontak person</label><input id="mPic" value="'+esc(t?t.pic:'')+'">'
  +'<label>No. HP / WA PIC</label><input id="mKontak" value="'+esc(t?t.kontak:'')+'">'
  +'<label>Prioritas</label><select id="mPrioritas">'+['Tinggi','Sedang','Rendah'].map(function(j){return '<option'+(t&&t.prioritas===j?' selected':'')+'>'+j+'</option>';}).join('')+'</select>'
  +'<label>Status order</label><select id="mStatus">'+['Repeat Order','Order Sekali','Prospek','Belum Order'].map(function(j){return '<option'+(t&&t.statusOrder===j?' selected':'')+'>'+j+'</option>';}).join('')+'</select>'
  +'<label>Link Google Maps (kosong=otomatis)</label><input id="mGmaps" value="'+esc(t?t.gmaps:'')+'" placeholder="https://maps.google.com/...">'
  +'<label>Koordinat GPS (untuk jarak & rute antar tempat)</label><div class="baris"><input id="mLat" placeholder="Latitude, cth -1.0168" value="'+esc(t?t.lat:'')+'" style="flex:1"><input id="mLng" placeholder="Longitude, cth 101.5066" value="'+esc(t?t.lng:'')+'" style="flex:1"></div>'
- +'<label>Desa cuaca tempat ini (untuk cuaca di kartu kunjungan)</label><select id="mDesaCuaca"><option value="">— ikut wilayah cuaca utama —</option>'+PRESET_CUACA.map(function(pr){return '<option value="'+pr.adm4+'"'+(t&&t.adm4Cuaca===pr.adm4?' selected':'')+'>'+esc(pr.nama+', '+pr.prov)+'</option>';}).join('')+'</select>'
+ +'<label>Desa cuaca tempat ini (untuk cuaca di kartu kunjungan)</label><select id="mDesaCuaca" onchange="ubahPresetDesaTempat()"><option value="">— otomatis dari kolom Wilayah / ikut wilayah utama —</option>'+PRESET_CUACA.map(function(pr){return '<option value="'+pr.adm4+'"'+(t&&t.adm4Cuaca===pr.adm4?' selected':'')+'>'+esc(pr.nama+', '+pr.prov)+'</option>';}).join('')+'</select>'
+ +'<input type="hidden" id="mAdm4Cuaca" value="'+esc(t?t.adm4Cuaca||'':'')+'"><input type="hidden" id="mDesaCuacaLabel" value="'+esc(t?t.desaCuaca||'':'')+'"><input type="hidden" id="mDesaCuacaManual" value="0">'
+ +'<p class="kecil" id="mDesaCuacaStatus">'+(t&&t.desaCuaca?'Desa cuaca terpilih: <b>'+esc(t.desaCuaca)+'</b>':'Biarkan pilihan di atas: saat Simpan, sistem mencari nama desa dari kolom Wilayah (cth Surantih) dan memakainya otomatis. Kalau tidak ketemu persis, cuaca ikut wilayah utama.')+'</p>'
+ +'<div class="baris"><button class="btn2" onclick="cariDesaCuacaTempat()">Cari Desa Cuaca dari Wilayah</button></div><div id="mHasilDesaCuaca"></div>'
  +'<div class="baris"><button class="btn" onclick="simpanTempat()">'+(t?'Simpan Perubahan':'+ Tambah Tempat')+'</button>'+(t?'<button class="btn2" onclick="editTempatId=null;render()">Batal</button>':'')+'</div></div>';
  var wil=[...new Set(db.tempat.map(function(x){return x.wilayah;}).filter(Boolean))];
  h+='<div class="card"><h2>Master List ('+db.tempat.length+' tempat)</h2><label>Filter Wilayah</label><select onchange="filterWilayah=this.value;renderDaftarTempat()"><option value="">Semua Wilayah</option>'+wil.map(function(w){return '<option'+(filterWilayah===w?' selected':'')+'>'+esc(w)+'</option>';}).join('')+'</select><input id="cariTempat" placeholder="Cari nama / wilayah / kontak..." oninput="renderDaftarTempat()"><div id="daftarTempat"></div></div></div>';
@@ -740,9 +743,51 @@ function renderDaftarTempat(){
  var list=db.tempat.filter(function(t){return (!filterWilayah||t.wilayah===filterWilayah)&&(t.nama+' '+t.wilayah+' '+(t.kontak||t.pic||'')+' '+t.jenis).toLowerCase().indexOf(q)>=0;});
  document.getElementById('daftarTempat').innerHTML=list.length?'<table><tr><th>Tempat</th><th>Terakhir</th><th>Aksi</th></tr>'+list.map(function(t){
   var akhir=terakhirDikunjungi(t.id);
-  return '<tr><td><b>'+esc(t.nama)+'</b><br><span class="kecil">'+esc(t.jenis)+' · '+esc(t.wilayah||'-')+' · PIC '+esc(t.pic||'-')+' · '+esc(t.statusOrder||'-')+'</span></td><td>'+(akhir?tglIndo(akhir)+'<br><span class="kecil">'+hariLalu(akhir)+' hari lalu</span>':'<span class="chip merah">belum pernah</span>')+'</td>'
+  return '<tr><td><b>'+esc(t.nama)+'</b><br><span class="kecil">'+esc(t.jenis)+' · '+esc(t.wilayah||'-')+' · PIC '+esc(t.pic||'-')+' · '+esc(t.statusOrder||'-')+'</span><br><span class="kecil">Cuaca: '+esc(t.desaCuaca||'ikut wilayah utama')+'</span></td><td>'+(akhir?tglIndo(akhir)+'<br><span class="kecil">'+hariLalu(akhir)+' hari lalu</span>':'<span class="chip merah">belum pernah</span>')+'</td>'
   +'<td><a class="btn2" target="_blank" href="'+esc(gmapsLink(t))+'">📍 GMaps</a> <button class="btn2" onclick="bukaRiwayat(\''+t.id+'\')">Riwayat</button> <button class="btn2" onclick="jadwalkan(\''+t.id+'\')">Jadwalkan</button> <button class="btn2" onclick="editTempatId=\''+t.id+'\';render()">Edit</button> <button class="btnMerah" onclick="hapusTempat(\''+t.id+'\')">Hapus</button></td></tr>';
  }).join('')+'</table>':'<p class="kecil">Tidak ada tempat yang cocok.</p>';
+}
+var hasilDesaTempat=[];
+function namaDesaDariWilayah(w){
+ var teks=String(w||'').trim();
+ if(/^wilayah\s/i.test(teks))return ''; /* "Wilayah Barat" = arah rute, bukan nama desa */
+ return teks.split(',')[0].trim();
+}
+function desaOtomatisDariHasil(hasil,query){
+ var q=String(query||'').toLowerCase();
+ var desa=(hasil||[]).filter(function(v){return v.level==='village';});
+ var persis=desa.filter(function(v){return String(v.name||'').toLowerCase()===q;});
+ return {desa:desa,persis:persis,pilihan:persis.length===1?persis[0]:null};
+}
+function labelDesaHasil(v){return v.full_path||v.name||'';}
+function setDesaCuacaTempat(adm4,label,manual){
+ document.getElementById('mAdm4Cuaca').value=adm4||'';
+ document.getElementById('mDesaCuacaLabel').value=label||'';
+ document.getElementById('mDesaCuacaManual').value=manual?'1':'0';
+ var sel=document.getElementById('mDesaCuaca');
+ sel.value=presetCuacaByAdm4(adm4)?adm4:'';
+ document.getElementById('mDesaCuacaStatus').innerHTML=label?'Desa cuaca terpilih: <b>'+esc(label)+'</b>':'Biarkan pilihan di atas: saat Simpan, sistem mencari nama desa dari kolom Wilayah (cth Surantih) dan memakainya otomatis. Kalau tidak ketemu persis, cuaca ikut wilayah utama.';
+}
+function ubahPresetDesaTempat(){
+ var v=document.getElementById('mDesaCuaca').value, pr=presetCuacaByAdm4(v);
+ setDesaCuacaTempat(v,pr?pr.nama+', '+pr.prov:'',true);
+}
+function pilihHasilDesaTempat(i){
+ var v=hasilDesaTempat[i]; if(!v)return;
+ setDesaCuacaTempat(v.code,labelDesaHasil(v),true);
+ document.getElementById('mHasilDesaCuaca').innerHTML='<p class="kecil">Dipilih: <b>'+esc(labelDesaHasil(v))+'</b>. Tekan Simpan untuk menyimpan tempat ini.</p>';
+}
+function cariDesaCuacaTempat(){
+ var query=namaDesaDariWilayah(document.getElementById('mWilayah').value);
+ var kotak=document.getElementById('mHasilDesaCuaca');
+ if(!query){pesan('Isi kolom Wilayah dengan nama desa dulu, cth: Surantih');return;}
+ kotak.innerHTML='<p class="kecil">Mencari desa "'+esc(query)+'"…</p>';
+ fetchJSONTimeout('https://bmkg-api.dhanypedia.com/v1/wilayah/search?q='+encodeURIComponent(query),12000)
+  .then(function(json){
+   hasilDesaTempat=((json&&json.data)||[]).filter(function(v){return v.level==='village';}).slice(0,10);
+   kotak.innerHTML=hasilDesaTempat.length?'<p class="kecil">Ketuk desa yang dimaksud:</p>'+hasilDesaTempat.map(function(v,i){return '<div class="baris"><button class="btn2" onclick="pilihHasilDesaTempat('+i+')">'+esc(labelDesaHasil(v))+'</button></div>';}).join(''):'<p class="kecil">Desa "'+esc(query)+'" tidak ketemu. Periksa ejaannya, atau pilih dari daftar di atas.</p>';
+  })
+  .catch(function(){kotak.innerHTML='<p class="kecil">Pencarian desa gagal (internet / layanan pencarian). Pilih dari daftar di atas, itu tetap bisa.</p>';});
 }
 function simpanTempat(){
  var nama=document.getElementById('mNama').value.trim(); if(!nama){pesan('Nama tempat wajib diisi');return;}
@@ -750,13 +795,33 @@ function simpanTempat(){
  if(!picV&&!kontakV){pesan('Kontak kosong: isi PIC atau No. HP/WA PIC dulu.');return;}
  var dobel=db.tempat.some(function(t){return t.id!==editTempatId&&t.nama.trim().toLowerCase()===nama.toLowerCase();});
  if(dobel){pesan('Tempat dobel: "'+nama+'" sudah ada di Master List. Edit tempat yang sudah ada, jangan tambah lagi.');return;}
- var o={nama:nama,jenis:document.getElementById('mJenis').value,wilayah:document.getElementById('mWilayah').value.trim(),pic:document.getElementById('mPic').value.trim(),kontak:document.getElementById('mKontak').value.trim(),prioritas:document.getElementById('mPrioritas').value,statusOrder:document.getElementById('mStatus').value,gmaps:document.getElementById('mGmaps').value.trim(),lat:document.getElementById('mLat').value.trim(),lng:document.getElementById('mLng').value.trim(),adm4Cuaca:document.getElementById('mDesaCuaca').value,desaCuaca:(function(){var pr=presetCuacaByAdm4(document.getElementById('mDesaCuaca').value);return pr?pr.nama+', '+pr.prov:'';})()};
+ var tLama=editTempatId?tempatById(editTempatId):null;
+ var adm4Lama=tLama?tLama.adm4Cuaca||'':'', wilayahLama=tLama?tLama.wilayah||'':'';
+ var manual=document.getElementById('mDesaCuacaManual').value==='1';
+ var o={nama:nama,jenis:document.getElementById('mJenis').value,wilayah:document.getElementById('mWilayah').value.trim(),pic:picV,kontak:kontakV,prioritas:document.getElementById('mPrioritas').value,statusOrder:document.getElementById('mStatus').value,gmaps:document.getElementById('mGmaps').value.trim(),lat:document.getElementById('mLat').value.trim(),lng:document.getElementById('mLng').value.trim(),adm4Cuaca:document.getElementById('mAdm4Cuaca').value,desaCuaca:document.getElementById('mDesaCuacaLabel').value};
  var modeTempat=editTempatId?'Edit tempat':'Tambah tempat';
- if(editTempatId){var t=tempatById(editTempatId);for(var k in o)t[k]=o[k];editTempatId=null;}
- else{o.id=id();db.tempat.push(o);}
- simpan();
- addLog('Data',modeTempat,'Tempat "'+o.nama+'" ('+o.jenis+(o.wilayah?', '+o.wilayah:'')+', status order '+(o.statusOrder||'-')+') '+(modeTempat==='Edit tempat'?'diubah':'ditambahkan')+' di Master List.',{tempat:o.nama});
- render();
+ function lanjut(catatan){
+  if(editTempatId){var t=tempatById(editTempatId);for(var k in o)t[k]=o[k];
+   if(o.adm4Cuaca!==adm4Lama)db.kunjungan.forEach(function(kj){if(kj.tempatId===t.id&&kj.adm4Cuaca===adm4Lama){kj.adm4Cuaca='';kj.desaCuaca='';}});
+   editTempatId=null;}
+  else{o.id=id();db.tempat.push(o);}
+  simpan();
+  addLog('Data',modeTempat,'Tempat "'+o.nama+'" ('+o.jenis+(o.wilayah?', '+o.wilayah:'')+', status order '+(o.statusOrder||'-')+(o.desaCuaca?', desa cuaca '+o.desaCuaca:'')+') '+(modeTempat==='Edit tempat'?'diubah':'ditambahkan')+' di Master List.',{tempat:o.nama});
+  render();
+  if(catatan)pesan(catatan);
+ }
+ var query=namaDesaDariWilayah(o.wilayah);
+ var perluCari=!!query&&!manual&&(!o.adm4Cuaca||(!!tLama&&o.wilayah!==wilayahLama&&o.adm4Cuaca===adm4Lama));
+ if(!perluCari){lanjut(o.desaCuaca?'Desa cuaca: '+o.desaCuaca:'');return;}
+ pesan('Mencari desa cuaca "'+query+'"…');
+ fetchJSONTimeout('https://bmkg-api.dhanypedia.com/v1/wilayah/search?q='+encodeURIComponent(query),12000)
+  .then(function(json){
+   var r=desaOtomatisDariHasil((json&&json.data)||[],query);
+   if(r.pilihan){o.adm4Cuaca=r.pilihan.code;o.desaCuaca=labelDesaHasil(r.pilihan);lanjut('Desa cuaca otomatis: '+o.desaCuaca);return;}
+   o.adm4Cuaca='';o.desaCuaca='';
+   lanjut(r.persis.length>1?'Ada '+r.persis.length+' desa bernama "'+query+'". Tempat tersimpan, cuaca ikut wilayah utama dulu — Edit tempat ini lalu tekan Cari Desa Cuaca untuk memilih yang benar.':'Desa "'+query+'" tidak ketemu persis. Tempat tersimpan, cuaca ikut wilayah utama dulu — Edit tempat ini lalu tekan Cari Desa Cuaca.');
+  })
+  .catch(function(){o.adm4Cuaca='';o.desaCuaca='';lanjut('Pencarian desa cuaca gagal (internet). Tempat tersimpan, cuaca ikut wilayah utama dulu — Edit lagi saat online supaya otomatis.');});
 }
 function hapusTempat(x){var tHapus=tempatById(x);konfirmasiModal('Hapus tempat ini beserta jadwal & follow-up-nya?',function(){var jKunj=db.kunjungan.filter(function(k){return k.tempatId===x;}).length,jFu=db.follow.filter(function(f){return f.tempatId===x;}).length;db.tempat=db.tempat.filter(function(t){return t.id!==x;});db.kunjungan=db.kunjungan.filter(function(k){return k.tempatId!==x;});db.follow=db.follow.filter(function(f){return f.tempatId!==x;});simpan();addLog('Data','Hapus tempat','Tempat "'+(tHapus?tHapus.nama:x)+'" dihapus beserta '+jKunj+' kunjungan dan '+jFu+' follow-up.',{tempat:tHapus?tHapus.nama:''});render();});}
 function jadwalkan(x){prefillTempat=x;buka('rencana');}
@@ -815,7 +880,7 @@ function simpanKunjungan(){
  var jadwalDobel=db.kunjungan.some(function(k){return k.tempatId===tempatIdV&&k.tanggal===tgl&&String(k.kegiatan||'').trim().toLowerCase()===keg.toLowerCase()&&k.status!=='Batal';});
  if(jadwalDobel){pesan('Jadwal dobel: tempat, tanggal, dan kegiatan yang sama sudah terjadwal.');return;}
  var adm4Pilih=document.getElementById('rDesaCuaca').value, prCuaca=presetCuacaByAdm4(adm4Pilih), tpK=tempatById(tempatIdV);
- var kunjBaru={id:id(),tempatId:tempatIdV,tanggal:tgl,jam:document.getElementById('rJam').value||'08:00',urutan:+document.getElementById('rUrutan').value||1,durasiMenit:+document.getElementById('rDurasi').value||120,kegiatan:keg,status:'Terjadwal',temuan:'',rekomendasi:'',dipilih:true,dipilihACC:true,adm4Cuaca:adm4Pilih||(tpK?tpK.adm4Cuaca||'':''),desaCuaca:prCuaca?prCuaca.nama+', '+prCuaca.prov:(tpK?tpK.desaCuaca||'':''),dibuatPada:hariIni()};
+ var kunjBaru={id:id(),tempatId:tempatIdV,tanggal:tgl,jam:document.getElementById('rJam').value||'08:00',urutan:+document.getElementById('rUrutan').value||1,durasiMenit:+document.getElementById('rDurasi').value||120,kegiatan:keg,status:'Terjadwal',temuan:'',rekomendasi:'',dipilih:true,dipilihACC:true,adm4Cuaca:adm4Pilih||'',desaCuaca:prCuaca?prCuaca.nama+', '+prCuaca.prov:'',dibuatPada:hariIni()};
  db.kunjungan.push(kunjBaru);
  simpan();
  addLog('Data','Tambah rencana kunjungan','Kunjungan '+tglIndo(tgl)+' '+(kunjBaru.jam||'')+' ke '+(tpK?tpK.nama:'-')+' — '+keg+' dijadwalkan.',konteksKunjungan(kunjBaru));
@@ -2345,7 +2410,7 @@ function halLainnya(){
  h+='<div class="card"><h2>🔎 Validasi Data</h2>'
  +(masalah.length?'<div class="banner merahb"><b>'+masalah.length+' masalah ditemukan:</b><br>'+masalah.map(esc).join('<br>')+'</div>':'<p>✅ Tidak ada masalah: tidak ada jadwal dobel, tanggal kosong, anggaran tanpa kegiatan, kontak kosong, atau tempat dobel.</p>')
  +'<p class="kecil">Aturan yang dijaga saat input: tempat dobel ditolak, kontak kosong ditolak, jadwal dobel (tempat+tanggal+kegiatan sama) ditolak, tanggal kosong ditolak, anggaran tanpa kegiatan ditolak.</p>'
- +'<h3>Data</h3><p class="kecil">v1.4.1 memperbaiki target KPI supaya tersimpan terpisah per bulan dan tahun. v1.4.0 menambah login lokal, Info Login, Kelola Pengguna, dan Log Aktivitas sama AgroCore; data tetap real kosong seperti v1.3.2 (data lama &amp; data contoh dikosongkan satu kali, termasuk arsip dan snapshot). Data baru yang kamu isi sesudahnya tersimpan normal. Reset mengosongkan semua data rencana kerja di perangkat ini, tetapi akun, sesi login, dan log aktivitas tetap ada.</p><div class="baris"><button class="btnMerah" onclick="kosongkan()">Reset Kosongkan</button></div>'
+ +'<h3>Data</h3><p class="kecil">v1.4.2 membuat desa cuaca tempat otomatis mengikuti kolom Wilayah: isi nama desa (cth Surantih), saat Simpan sistem mencari desa itu dan memakainya untuk cuaca kartu kunjungan; kalau ada beberapa desa bernama sama, pilih lewat tombol Cari Desa Cuaca. v1.4.1 memperbaiki target KPI supaya tersimpan terpisah per bulan dan tahun. v1.4.0 menambah login lokal, Info Login, Kelola Pengguna, dan Log Aktivitas sama AgroCore; data tetap real kosong seperti v1.3.2 (data lama &amp; data contoh dikosongkan satu kali, termasuk arsip dan snapshot). Data baru yang kamu isi sesudahnya tersimpan normal. Reset mengosongkan semua data rencana kerja di perangkat ini, tetapi akun, sesi login, dan log aktivitas tetap ada.</p><div class="baris"><button class="btnMerah" onclick="kosongkan()">Reset Kosongkan</button></div>'
  +'</div>';
  return h+'</div>';
 }
