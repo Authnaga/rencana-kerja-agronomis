@@ -96,13 +96,13 @@ body.belumLogin #loginGate{display:flex;min-height:100vh;align-items:center;just
 <div id="loginGate" aria-live="polite"></div>
 <div class="layout" id="appLayout">
 <aside>
-<div class="logo">🌴 RENCANA<span> KERJA</span></div><div class="sub">Rencana Kerja Agronomis · v1.5.6</div>
+<div class="logo">🌴 RENCANA<span> KERJA</span></div><div class="sub">Rencana Kerja Agronomis · v1.5.7</div>
 <nav id="nav"></nav>
 <div id="profilSidebar"></div>
 <p class="kecil" style="margin-top:16px">Data, akun, sesi, dan log tersimpan di perangkat ini (offline). Mulai kosong — tambah tempat pertama di Master List Tempat.</p>
 </aside>
 <main>
-<div class="kepala"><div><h1>Rencana Kerja Agronomis<br><span>v1.5.6</span></h1>
+<div class="kepala"><div><h1>Rencana Kerja Agronomis<br><span>v1.5.7</span></h1>
 <div class="kecil" id="tglHariIni"></div></div>
 <div class="baris">
 <button class="btn2" onclick="backupJSON()">Backup JSON</button>
@@ -116,7 +116,7 @@ body.belumLogin #loginGate{display:flex;min-height:100vh;align-items:center;just
 
 <script>
 var KUNCI='kegiatanAgronomisV3';
-var VERSI='1.5.6';
+var VERSI='1.5.7';
 var MENU=[['dashboard','🏠 Dashboard'],['master','📋 Master List Tempat'],['rencana','🗓️ Rencana Kunjungan + Follow-up'],['rute','🗺️ Peta Rute Kunjungan'],['kpi','🎯 Target & Realisasi KPI'],['riwayat','↩️ Riwayat per Tempat'],['cuaca','🌦️ Prakiraan Cuaca'],['mobilisasi','🚗 Mobilisasi & Jarak Perjalanan'],['kalender','📅 Kalender Tahunan'],['laporan','📄 Laporan'],['arsip','📦 Arsip Periode / Tahun'],['infoLogin','👤 Info Login'],['logAktivitas','🧾 Log Aktivitas'],['lainnya','⚙️ Lainnya: PWA, Backup & Uji']];
 var BLN=['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
 var halaman='dashboard', editTempatId=null, prefillTempat='', filterWilayah='', pilihanCustomer={}, pkWilayah='', pkStatusRencana='belum', pkMinOrder=0, pkCari='', lapWilayah='', lapMinOrder=0, lapCari='', modeLaporan='terpadu', fuFilterStatus='semua';
@@ -1113,6 +1113,8 @@ function buka(h){
  halaman=h;render();
 }
 function chipStatus(s){var k=s==='Selesai'?'':(s==='Terjadwal'?'emas':(s==='Batal'?'merah':'kuning'));return '<span class="chip '+k+'">'+esc(s)+'</span>';}
+function tempatTerjadwal(){var ada={},hasil=[];db.kunjungan.filter(function(k){return k.status==='Terjadwal';}).sort(function(a,b){var ba=bulanKunjungan(a),bb=bulanKunjungan(b);if(ba!==bb)return ba<bb?-1:1;return totalOrderTempat(tempatById(b.tempatId))-totalOrderTempat(tempatById(a.tempatId));}).forEach(function(k){if(!ada[k.tempatId]){ada[k.tempatId]=k;hasil.push(k);}});return hasil;}
+function opsiTempatTerjadwal(sel){var list=tempatTerjadwal();if(!list.length)return '<option value="">Belum ada customer yang dijadwalkan</option>';return list.map(function(k){var t=tempatById(k.tempatId);return '<option value="'+k.tempatId+'"'+(k.tempatId===sel?' selected':'')+'>'+esc(t?t.nama:'-')+' ('+esc(kategoriKunjungan(k))+' · '+(k.tanggal?esc(tglIndo(k.tanggal)):esc(labelBulanKunci(bulanKunjungan(k))))+' · Total Order '+totalOrderTempat(t)+')</option>';}).join('');}
 function opsiTempat(sel){return db.tempat.slice().sort(function(a,b){var d=totalOrderTempat(b)-totalOrderTempat(a);return d!==0?d:String(a.nama).localeCompare(String(b.nama));}).map(function(t){return '<option value="'+t.id+'"'+(t.id===sel?' selected':'')+'>'+esc(t.nama)+' ('+esc(t.jenis)+' · Total Order '+totalOrderTempat(t)+')</option>';}).join('');}
 
 function halDashboard(){
@@ -1316,10 +1318,11 @@ function halRencana(){
  +'<h3>Flow Audit Atasan</h3><p class="kecil">Output rencana kunjungan (Laporan Rencana Kunjungan) diaudit atasan: tanggal, kontak, dan kategori kegiatan diisi di template, lalu file-nya diimpor kembali ke sistem.</p>'
  +tombolAuditHTML()+'</div>';
 
+ var terjadwalFu=tempatTerjadwal(); var selFu=terjadwalFu.length?terjadwalFu[0].tempatId:'';
  var h=picker+'<div class="card" style="margin-top:14px"><h2>Follow-up Kegiatan</h2><p class="kecil">Follow-up muncul otomatis setelah customer dipilih/direncanakan (dari Pilih Customer di atas atau Impor Hasil Audit), satu per rencana, tidak dobel. Alur statusnya: Dijadwalkan → Sudah Dihubungi → Sudah Follow Up → Menunggu Respons → Selesai, atau Batal. Follow-up manual tetap bisa ditambah di bawah.</p>'
- +'<h3>Tambah Follow-up</h3><label>Tempat</label><select id="fTempat" onchange="document.getElementById(\'fKontak\').value=kontakDari(this.value)">'+opsiTempat(sel)+'</select>'
+  +'<h3>Tambah Follow-up</h3><p class="kecil">Pilihan tempat hanya customer yang sudah dijadwalkan, bukan semua Master List.</p><label>Tempat (sudah dijadwalkan)</label><select id="fTempat" onchange="document.getElementById(\'fKontak\').value=kontakDari(this.value)">'+opsiTempatTerjadwal(selFu)+'</select>'
  +'<label>Tindak lanjut</label><input id="fJudul" placeholder="cth: Sanitasi pokok Ganoderma">'
- +'<label>Kontak / PIC penanggung jawab (otomatis Master List, bisa diubah)</label><input id="fKontak" value="'+esc(kontakDari(sel))+'">'
+  +'<label>Kontak / PIC penanggung jawab (otomatis Master List, bisa diubah)</label><input id="fKontak" value="'+esc(selFu?kontakDari(selFu):'')+'">'
  +'<div class="baris"><div style="flex:1;min-width:140px"><label>Target selesai</label><input type="date" id="fDeadline" value="'+hariIni()+'"></div>'
  +'<div style="flex:1;min-width:120px"><label>Status</label><select id="fStatus">'+opsiStatusFollow('Dijadwalkan')+'</select></div>'
  +'<div style="flex:1;min-width:120px"><label>Prioritas</label><select id="fPrioritas"><option>Biasa</option><option>Mendesak</option></select></div></div>'
