@@ -96,13 +96,13 @@ body.belumLogin #loginGate{display:flex;min-height:100vh;align-items:center;just
 <div id="loginGate" aria-live="polite"></div>
 <div class="layout" id="appLayout">
 <aside>
-<div class="logo">🌴 RENCANA<span> KERJA</span></div><div class="sub">Rencana Kerja Agronomis · v1.4.0</div>
+<div class="logo">🌴 RENCANA<span> KERJA</span></div><div class="sub">Rencana Kerja Agronomis · v1.4.1</div>
 <nav id="nav"></nav>
 <div id="profilSidebar"></div>
 <p class="kecil" style="margin-top:16px">Data, akun, sesi, dan log tersimpan di perangkat ini (offline). Mulai kosong — tambah tempat pertama di Master List Tempat.</p>
 </aside>
 <main>
-<div class="kepala"><div><h1>Rencana Kerja Agronomis<br><span>v1.4.0</span></h1>
+<div class="kepala"><div><h1>Rencana Kerja Agronomis<br><span>v1.4.1</span></h1>
 <div class="kecil" id="tglHariIni"></div></div>
 <div class="baris">
 <button class="btn2" onclick="backupJSON()">Backup JSON</button>
@@ -116,7 +116,7 @@ body.belumLogin #loginGate{display:flex;min-height:100vh;align-items:center;just
 
 <script>
 var KUNCI='kegiatanAgronomisV3';
-var VERSI='1.4.0';
+var VERSI='1.4.1';
 var MENU=[['dashboard','🏠 Dashboard'],['master','📋 Master List Tempat'],['rencana','🗓️ Rencana Kunjungan + Follow-up'],['rute','🗺️ Peta Rute Kunjungan'],['kpi','🎯 Target & Realisasi KPI'],['riwayat','↩️ Riwayat per Tempat'],['cuaca','🌦️ Prakiraan Cuaca'],['anggaran','💰 Anggaran Perjalanan'],['kalender','📅 Kalender Tahunan'],['laporan','📄 Laporan'],['arsip','📦 Arsip Periode / Tahun'],['infoLogin','👤 Info Login'],['logAktivitas','🧾 Log Aktivitas'],['lainnya','⚙️ Lainnya: PWA, Backup & Uji']];
 var BLN=['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
 var halaman='dashboard', editTempatId=null, prefillTempat='', filterWilayah='', filterAngKegiatan='', filterAngTempat='', modeLaporan='terpadu';
@@ -160,7 +160,7 @@ function anggaranKegiatan(kunjunganId){return db.anggaran.filter(function(a){ret
 function opsiKunjungan(sel){return db.kunjungan.slice().sort(function(a,b){return a.tanggal<b.tanggal?-1:1;}).map(function(k){return '<option value="'+k.id+'"'+(k.id===sel?' selected':'')+'>'+esc(labelKegiatan(k))+'</option>';}).join('');}
 function kontakDari(x){var t=tempatById(x);return t?(t.kontak||t.pic||''):'';}
 function renderNotifikasi(){var sel=[];for(var i=0;i<30;i++){var d=new Date();d.setDate(d.getDate()+i);var tgl=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');var ks=db.kunjungan.filter(function(k){return k.tanggal===tgl&&k.status==='Terjadwal';});sel.push('<div class="hari'+(ks.length?' ada':'')+'"><b>'+tgl.slice(8)+' '+BLN[+tgl.slice(5,7)-1]+'</b>'+ks.map(function(k){var t=tempatById(k.tempatId);return '<br>'+esc(t?t.nama:'-');}).join('')+'</div>');}var belum=peringatanList();document.getElementById('notifikasi').innerHTML='<div class="notif"><h2>🔔 Notifikasi — Jadwal 30 Hari ke Depan</h2><div class="kal30">'+sel.join('')+'</div><p>'+(belum.length?'<b>'+belum.length+' tempat belum/lama tidak dikunjungi:</b> '+belum.map(function(p){return esc(p.tempat.nama);}).join(', '):(!db.tempat.length?'Belum ada tempat — tambah dulu di Master List Tempat.':'Semua tempat sudah dikunjungi.'))+'</p></div>';}
-function kosong(){return {tempat:[],kunjungan:[],follow:[],anggaran:[],targetKPI:12,targetKPIDetail:{kunjungan:12,repeatOrder:6,prospek:4,laporan:4,anggaran:5000000},laporanSelesai:{},namaAgronomis:'',pic:'',periodeACC:'Q1',tahunLaporan:new Date().getFullYear(),ujiPerangkat:{},backupTerakhir:'',arsip:[],adm4Cuaca:'13.10.02.2009',desaCuaca:'Sikabau — Pulau Punjung, Dharmasraya, Sumatera Barat',latCuaca:-1.0168,lonCuaca:101.5066};}
+function kosong(){return {tempat:[],kunjungan:[],follow:[],anggaran:[],targetKPI:12,targetKPIDetail:{kunjungan:12,repeatOrder:6,prospek:4,laporan:4,anggaran:5000000},targetKPIBulanan:{},laporanSelesai:{},namaAgronomis:'',pic:'',periodeACC:'Q1',tahunLaporan:new Date().getFullYear(),ujiPerangkat:{},backupTerakhir:'',arsip:[],adm4Cuaca:'13.10.02.2009',desaCuaca:'Sikabau — Pulau Punjung, Dharmasraya, Sumatera Barat',latCuaca:-1.0168,lonCuaca:101.5066};}
 /* Migrasi v1.3.2 — kosong total sekali jalan: data fiktif & data lama
    (data utama termasuk arsip di dalamnya, snapshot lokal, cache cuaca,
    dan kunci lama kegiatanAgronomis*) dihapus satu kali, lalu ditandai.
@@ -183,6 +183,7 @@ if(perluKosongTotal){
 }
 delete db.hujanHarian;
 if(!db.targetKPIDetail)db.targetKPIDetail={kunjungan:db.targetKPI||12,repeatOrder:6,prospek:4,laporan:4,anggaran:5000000};
+if(!db.targetKPIBulanan||typeof db.targetKPIBulanan!=='object'||Array.isArray(db.targetKPIBulanan))db.targetKPIBulanan={};
 if(!db.laporanSelesai)db.laporanSelesai={};
 db.tempat.forEach(function(t){if(t.adm4Cuaca==null)t.adm4Cuaca='';if(t.desaCuaca==null)t.desaCuaca='';});
 db.kunjungan.forEach(function(k,i){if(!k.jam)k.jam='08:00';if(k.urutan==null)k.urutan=i+1;if(!k.durasiMenit)k.durasiMenit=120;if(k.adm4Cuaca==null)k.adm4Cuaca='';if(k.desaCuaca==null)k.desaCuaca='';});
@@ -702,14 +703,15 @@ function halDashboard(){
  var selesai=db.kunjungan.filter(function(k){return k.status==='Selesai';});
  var terjadwal=db.kunjungan.filter(function(k){return k.status==='Terjadwal';});
  var fu=followTerbuka(), mendesak=fu.filter(function(f){return f.prioritas==='Mendesak'||f.deadline<hariIni();}).length;
- var targetThn=db.targetKPI*12, capai=targetThn?Math.round(selesai.length/targetThn*100):0;
+ var selesaiThn=selesai.filter(function(k){return +String(k.tanggal).slice(0,4)===th;});
+ var targetThn=jumlahTargetKPI([1,2,3,4,5,6,7,8,9,10,11,12],th).kunjungan, capai=targetThn?Math.round(selesaiThn.length/targetThn*100):0;
  var per=peringatanList();
  var dekat=terjadwal.slice().sort(function(a,b){return a.tanggal<b.tanggal?-1:1;}).slice(0,6);
  var h=(db.tempat.length?'':'<div class="banner"><b>Belum ada data.</b> Mulai dari Master List Tempat: tambah tempat pertama, lalu buat rencana kunjungan. <button class="btn2" onclick="buka(\'master\')">+ Tambah Tempat</button></div>')+dashboardAgronomisHTML()+'<div class="grid">'
  +'<div class="card">Total Tempat Perkebunan / KUD<div class="kpi">'+db.tempat.length+'</div><div class="kecil">'+db.tempat.filter(function(t){return t.jenis==='KUD';}).length+' KUD · '+db.tempat.filter(function(t){return t.jenis==='Perkebunan';}).length+' perkebunan</div></div>'
  +'<div class="card">Rencana Kunjungan '+th+'<div class="kpi">'+db.kunjungan.length+'</div><div class="kecil">Realisasi '+selesai.length+' selesai · '+terjadwal.length+' terjadwal</div><div class="bar"><i style="width:'+(db.kunjungan.length?Math.round(selesai.length/db.kunjungan.length*100):0)+'%"></i></div></div>'
  +'<div class="card">Follow-up Terbuka<div class="kpi">'+fu.length+'</div><div class="kecil"><span class="chip merah">'+mendesak+' mendesak / lewat deadline</span></div></div>'
- +'<div class="card">Capaian KPI Agronomis<div class="kpi">'+capai+'%</div><div class="kecil">dari target '+targetThn+' kunjungan/tahun ('+db.targetKPI+'/bulan)</div><div class="bar"><i style="width:'+Math.min(100,capai)+'%"></i></div></div></div>';
+ +'<div class="card">Capaian KPI Agronomis<div class="kpi">'+capai+'%</div><div class="kecil">dari target '+targetThn+' kunjungan tahun ini (jumlah target Jan–Des '+th+')</div><div class="bar"><i style="width:'+Math.min(100,capai)+'%"></i></div></div></div>';
  h+='<div class="grid2" style="margin-top:14px"><div class="card"><h2>Rencana Terdekat</h2>'+(dekat.length?'<table><tr><th>Tanggal</th><th>Tempat</th><th>Kegiatan</th><th>Status</th></tr>'+dekat.map(function(k){var t=tempatById(k.tempatId);return '<tr><td>'+tglIndo(k.tanggal)+'<br><span class="kecil">'+esc(k.jam||'')+'</span></td><td>'+esc(t?t.nama:'-')+'</td><td>'+esc(k.kegiatan)+cuacaKunjunganHTML(k)+'</td><td>'+chipStatus(k.status)+'</td></tr>';}).join('')+'</table>':'<p class="kecil">Belum ada jadwal. Tambah tempat di Master List, lalu buat rencana kunjungan.</p>')+'</div>';
  h+='<div class="card"><h2>🔔 Belum Dikunjungi ('+per.length+')</h2>'+(per.length?per.slice(0,5).map(function(p){return '<p><b>'+esc(p.tempat.nama)+'</b> <span class="chip '+(p.tingkat==='Kritis'?'merah':'kuning')+'">'+p.tingkat+'</span><br><span class="kecil">'+esc(p.alasan)+(p.adaRencana?' · sudah ada jadwal':'')+'</span> <button class="btn2" onclick="jadwalkan(\''+p.tempat.id+'\')">Jadwalkan</button></p>';}).join(''):'<p class="kecil">Tidak ada. Semua tempat sudah dikunjungi.</p>')+'</div></div>';
  h+='<div class="card" style="margin-top:14px"><h2>Alur Sistem</h2><p>Master List Tempat → Rencana Kunjungan → Peta Rute → Kunjungan &amp; Temuan → Follow-up PIC → Laporan Terpadu + Paket ZIP → Arsip Periode → KPI &amp; Riwayat. Semua angka di halaman ini dihitung dari data yang kamu isi, bukan angka contoh tetap.</p></div>';
@@ -930,10 +932,10 @@ function bulanPeriode(periode){
  return q||[1,2,3];
 }
 function kpiPeriode(){
- var bulan=bulanPeriode(db.periodeACC), tahun=+db.tahunLaporan||new Date().getFullYear(), d=targetDetail();
+ var bulan=bulanPeriode(db.periodeACC), tahun=+db.tahunLaporan||new Date().getFullYear();
  var agg={kunjungan:0,repeatOrder:0,prospek:0,laporan:0,anggaranRencana:0,anggaranRealisasi:0};
  bulan.forEach(function(b){var r=realisasiKPI(b,tahun);for(var k in agg)agg[k]+=r[k]||0;});
- return {bulan:bulan,tahun:tahun,real:agg,target:{kunjungan:d.kunjungan*3,repeatOrder:d.repeatOrder*3,prospek:d.prospek*3,laporan:d.laporan*3,anggaran:d.anggaran*3}};
+ return {bulan:bulan,tahun:tahun,real:agg,target:jumlahTargetKPI(bulan,tahun)};
 }
 function persenCapaian(real,target){return target?Math.round(real/target*100)+'%':'-';}
 function kpiPeriodeHTML(){
@@ -1060,9 +1062,9 @@ function databaseExcelHTML(){
  var fu=db.follow.map(function(f){var t=tempatById(f.tempatId);return [f.judul,t?t.nama:'',f.pic||'',f.deadline,f.status,f.prioritas||'',f.catatan||'',f.fotoBukti?'Ada':'Belum ada'];});
  var ang=db.anggaran.map(function(a){var k=kunjunganById(a.kunjunganId),t=k?tempatById(k.tempatId):null;
   return [k?k.tanggal:'',t?t.nama:'',k?k.kegiatan:'',a.kategori,a.rincian,a.jumlah,a.harga,a.total,+a.realisasi||0,(+a.total||0)-(+a.realisasi||0),a.buktiNota?'Ada':'Belum ada',a.catatanRealisasi||'',a.tanggalRealisasi||'',a.keteranganKm||''];});
- var tahun=+db.tahunLaporan||new Date().getFullYear(), d=targetDetail();
- var kpi=BLN.map(function(b,i){var r=realisasiKPI(i+1,tahun);
-  return [b+' '+tahun,r.kunjungan+'/'+d.kunjungan,r.repeatOrder+'/'+d.repeatOrder,r.prospek+'/'+d.prospek,r.laporan+'/'+d.laporan,r.anggaranRencana,r.anggaranRealisasi,r.anggaranRencana-r.anggaranRealisasi];});
+ var tahun=+db.tahunLaporan||new Date().getFullYear();
+ var kpi=BLN.map(function(b,i){var r=realisasiKPI(i+1,tahun),td=targetDetail(i+1,tahun);
+  return [b+' '+tahun,r.kunjungan+'/'+td.kunjungan,r.repeatOrder+'/'+td.repeatOrder,r.prospek+'/'+td.prospek,r.laporan+'/'+td.laporan,r.anggaranRencana,r.anggaranRealisasi,r.anggaranRencana-r.anggaranRealisasi];});
  return '<html><head><meta charset="utf-8"></head><body>'
  +'<h1>Database Rencana Kerja Agronomis</h1>'+headerLaporanHTML()
  +tabelDatabaseHTML('Master List Tempat',['Tempat','Jenis','Wilayah','PIC','Kontak','Status Order','Prioritas','Terakhir Dikunjungi'],master)
@@ -1449,9 +1451,20 @@ function halRute(){
  return h;
 }
 
-function targetDetail(){
+function kunciTargetKPI(bulan,tahun){return tahun+'-'+String(bulan).padStart(2,'0');}
+function targetDetail(bulan,tahun){
  if(!db.targetKPIDetail)db.targetKPIDetail={kunjungan:db.targetKPI||12,repeatOrder:6,prospek:4,laporan:4,anggaran:5000000};
- return db.targetKPIDetail;
+ if(!db.targetKPIBulanan||typeof db.targetKPIBulanan!=='object'||Array.isArray(db.targetKPIBulanan))db.targetKPIBulanan={};
+ var dasar=db.targetKPIDetail;
+ var d={kunjungan:+dasar.kunjungan||0,repeatOrder:+dasar.repeatOrder||0,prospek:+dasar.prospek||0,laporan:+dasar.laporan||0,anggaran:+dasar.anggaran||0};
+ var tersimpan=(bulan&&tahun)?db.targetKPIBulanan[kunciTargetKPI(bulan,tahun)]:null;
+ if(tersimpan){['kunjungan','repeatOrder','prospek','laporan','anggaran'].forEach(function(f){if(tersimpan[f]!=null)d[f]=+tersimpan[f]||0;});}
+ return d;
+}
+function jumlahTargetKPI(daftarBulan,tahun){
+ var total={kunjungan:0,repeatOrder:0,prospek:0,laporan:0,anggaran:0};
+ daftarBulan.forEach(function(b){var d=targetDetail(b,tahun);['kunjungan','repeatOrder','prospek','laporan','anggaran'].forEach(function(f){total[f]+=d[f]||0;});});
+ return total;
 }
 function realisasiKPI(bulan,tahun){
  var selesai=db.kunjungan.filter(function(k){return k.status==='Selesai'&&+String(k.tanggal).slice(0,4)===tahun&&+String(k.tanggal).slice(5,7)===bulan;});
@@ -1468,16 +1481,18 @@ function realisasiKPI(bulan,tahun){
   anggaranRencana:totalAnggaran(ang),anggaranRealisasi:ang.reduce(function(s,a){return s+(+a.realisasi||0);},0)};
 }
 function simpanTargetKPI(){
- var d=targetDetail();
- d.kunjungan=+document.getElementById('tkKunjungan').value||0;
- d.repeatOrder=+document.getElementById('tkRepeat').value||0;
- d.prospek=+document.getElementById('tkProspek').value||0;
- d.laporan=+document.getElementById('tkLaporan').value||0;
- d.anggaran=+document.getElementById('tkAnggaran').value||0;
- db.targetKPI=d.kunjungan||12;
+ var d={kunjungan:+document.getElementById('tkKunjungan').value||0,
+  repeatOrder:+document.getElementById('tkRepeat').value||0,
+  prospek:+document.getElementById('tkProspek').value||0,
+  laporan:+document.getElementById('tkLaporan').value||0,
+  anggaran:+document.getElementById('tkAnggaran').value||0};
+ if(!db.targetKPIBulanan||typeof db.targetKPIBulanan!=='object'||Array.isArray(db.targetKPIBulanan))db.targetKPIBulanan={};
+ db.targetKPIBulanan[kunciTargetKPI(kpiBulan,kpiTahun)]={kunjungan:d.kunjungan,repeatOrder:d.repeatOrder,prospek:d.prospek,laporan:d.laporan,anggaran:d.anggaran};
+ db.targetKPIDetail={kunjungan:d.kunjungan,repeatOrder:d.repeatOrder,prospek:d.prospek,laporan:d.laporan,anggaran:d.anggaran};
+ db.targetKPI=d.kunjungan;
  simpan();
- addLog('Data','Ubah target KPI','Target KPI bulanan diubah: kunjungan '+d.kunjungan+', repeat order '+d.repeatOrder+', prospek '+d.prospek+', laporan '+d.laporan+', anggaran '+rp(d.anggaran)+'.');
- render();pesan('Target KPI bulanan tersimpan.');
+ addLog('Data','Ubah target KPI','Target KPI '+BLN[kpiBulan-1]+' '+kpiTahun+' diubah: kunjungan '+d.kunjungan+', repeat order '+d.repeatOrder+', prospek '+d.prospek+', laporan '+d.laporan+', anggaran '+rp(d.anggaran)+'. Bulan lain tidak berubah.');
+ render();pesan('Target KPI '+BLN[kpiBulan-1]+' '+kpiTahun+' tersimpan. Bulan lain tidak berubah.');
 }
 function simpanLaporanSelesai(v){
  if(!db.laporanSelesai)db.laporanSelesai={};
@@ -1494,21 +1509,21 @@ function kartuKPI(judul,real,target,satuan,ket){
  +'<div class="bar"><i style="width:'+Math.min(100,pct)+'%"></i></div></div>';
 }
 function halKPI(){
- var d=targetDetail(), r=realisasiKPI(kpiBulan,kpiTahun);
+ var d=targetDetail(kpiBulan,kpiTahun), r=realisasiKPI(kpiBulan,kpiTahun);
  var pctAng=d.anggaran?Math.round(r.anggaranRealisasi/d.anggaran*100):0;
  var serapan=r.anggaranRencana?Math.round(r.anggaranRealisasi/r.anggaranRencana*100):0;
  var h='<div class="card"><h2>🎯 Target & Realisasi KPI — '+BLN[kpiBulan-1]+' '+kpiTahun+'</h2>'
  +'<div class="baris"><div style="flex:1;min-width:140px"><label>Bulan</label><select onchange="kpiBulan=+this.value;render()">'+BLN.map(function(b,i){return '<option value="'+(i+1)+'"'+(kpiBulan===i+1?' selected':'')+'>'+b+'</option>';}).join('')+'</select></div>'
  +'<div style="flex:1;min-width:110px"><label>Tahun</label><input type="number" value="'+kpiTahun+'" onchange="kpiTahun=+this.value||new Date().getFullYear();render()"></div>'
  +'<div style="flex:1;min-width:170px"><label>Laporan selesai bulan ini (isi manual)</label><input type="number" min="0" value="'+r.laporan+'" onchange="simpanLaporanSelesai(this.value)"></div></div>'
- +'<h3>Target per Bulan</h3><div class="baris">'
+ +'<h3>Target per Bulan — '+BLN[kpiBulan-1]+' '+kpiTahun+'</h3><div class="baris">'
  +'<div style="flex:1;min-width:120px"><label>Kunjungan</label><input id="tkKunjungan" type="number" min="0" value="'+d.kunjungan+'"></div>'
  +'<div style="flex:1;min-width:120px"><label>Repeat Order (tempat)</label><input id="tkRepeat" type="number" min="0" value="'+d.repeatOrder+'"></div>'
  +'<div style="flex:1;min-width:120px"><label>Prospek (tempat)</label><input id="tkProspek" type="number" min="0" value="'+d.prospek+'"></div>'
  +'<div style="flex:1;min-width:120px"><label>Laporan selesai</label><input id="tkLaporan" type="number" min="0" value="'+d.laporan+'"></div>'
  +'<div style="flex:1;min-width:160px"><label>Anggaran (Rp)</label><input id="tkAnggaran" type="number" min="0" step="100000" value="'+d.anggaran+'"></div>'
  +'<button class="btn" style="align-self:flex-end" onclick="simpanTargetKPI()">Simpan Target</button></div>'
- +'<p class="kecil">Realisasi kunjungan = kunjungan berstatus Selesai. Repeat Order / Prospek = jumlah tempat berstatus itu yang dikunjungi selesai bulan ini. Laporan selesai diisi manual. Anggaran = realisasi anggaran per kegiatan pada kunjungan bulan ini.</p></div>';
+ +'<p class="kecil">Target disimpan terpisah untuk bulan dan tahun yang dipilih; bulan lain tidak ikut berubah. Bulan yang belum pernah diset memakai target terakhir yang disimpan sebagai nilai awal. Realisasi kunjungan = kunjungan berstatus Selesai. Repeat Order / Prospek = jumlah tempat berstatus itu yang dikunjungi selesai bulan ini. Laporan selesai diisi manual. Anggaran = realisasi anggaran per kegiatan pada kunjungan bulan ini.</p></div>';
  h+='<div class="grid" style="margin-top:14px">'
  +kartuKPI('Kunjungan Selesai',r.kunjungan,d.kunjungan,'kunjungan','')
  +kartuKPI('Repeat Order Terkunjungi',r.repeatOrder,d.repeatOrder,'tempat','dari '+db.tempat.filter(function(t){return t.statusOrder==='Repeat Order';}).length+' tempat Repeat Order di Master List')
@@ -1520,8 +1535,8 @@ function halKPI(){
  +'</div>';
  h+='<div class="card" style="margin-top:14px"><h2>Rekap 12 Bulan '+kpiTahun+' (realisasi / target)</h2>'
  +'<table><tr><th>Bulan</th><th>Kunjungan</th><th>Repeat Order</th><th>Prospek</th><th>Laporan</th><th>Anggaran Realisasi</th></tr>'
- +BLN.map(function(b,i){var x=realisasiKPI(i+1,kpiTahun);
-   return '<tr'+(i+1===kpiBulan?' style="background:#eef6f1"':'')+'><td><b>'+b+'</b></td><td>'+x.kunjungan+'/'+d.kunjungan+'</td><td>'+x.repeatOrder+'/'+d.repeatOrder+'</td><td>'+x.prospek+'/'+d.prospek+'</td><td>'+x.laporan+'/'+d.laporan+'</td><td>'+rp(x.anggaranRealisasi)+'<br><span class="kecil">rencana '+rp(x.anggaranRencana)+'</span></td></tr>';
+ +BLN.map(function(b,i){var x=realisasiKPI(i+1,kpiTahun),td=targetDetail(i+1,kpiTahun);
+   return '<tr'+(i+1===kpiBulan?' style="background:#eef6f1"':'')+'><td><b>'+b+'</b></td><td>'+x.kunjungan+'/'+td.kunjungan+'</td><td>'+x.repeatOrder+'/'+td.repeatOrder+'</td><td>'+x.prospek+'/'+td.prospek+'</td><td>'+x.laporan+'/'+td.laporan+'</td><td>'+rp(x.anggaranRealisasi)+'<br><span class="kecil">rencana '+rp(x.anggaranRencana)+'</span></td></tr>';
  }).join('')+'</table></div>';
  return h;
 }
@@ -2079,7 +2094,8 @@ function dashboardAgronomisHTML(){
  var lewat=db.follow.filter(function(f){return f.status!=='Selesai'&&f.deadline&&f.deadline<hariIni();});
  var now=new Date(), bln=now.getMonth()+1, thn=now.getFullYear();
  var kpiBulan=db.kunjungan.filter(function(k){return k.status==='Selesai'&&+String(k.tanggal).slice(0,4)===thn&&+String(k.tanggal).slice(5,7)===bln;}).length;
- var kpiPct=db.targetKPI?Math.round(kpiBulan/db.targetKPI*100):0;
+ var targetBulanIni=targetDetail(bln,thn).kunjungan;
+ var kpiPct=targetBulanIni?Math.round(kpiBulan/targetBulanIni*100):0;
  var totRencana=totalAnggaran(db.anggaran);
  var totRealisasi=db.anggaran.reduce(function(s,a){return s+(+a.realisasi||0);},0);
  var angPct=totRencana?Math.round(totRealisasi/totRencana*100):0;
@@ -2092,7 +2108,7 @@ function dashboardAgronomisHTML(){
  +'<div class="card">Kunjungan Minggu Ini<div class="kpi">'+mingguIni.length+'</div><div class="kecil">'+tglIndo(mg.awal)+' – '+tglIndo(mg.akhir)+' · '+mingguIni.filter(function(k){return k.status==='Selesai';}).length+' selesai, '+mingguIni.filter(function(k){return k.status==='Terjadwal';}).length+' terjadwal</div></div>'
  +'<div class="card">Belum Dikunjungi<div class="kpi">'+belum.length+'</div><div class="kecil">tempat belum / lama tidak dikunjungi</div></div>'
  +'<div class="card">Follow-up Lewat Target<div class="kpi">'+lewat.length+'</div><div class="kecil">'+(lewat.length?esc(lewat[0].judul)+' · deadline '+tglIndo(lewat[0].deadline):'tidak ada yang lewat deadline')+'</div></div>'
- +'<div class="card">KPI Bulan Ini ('+BLN[bln-1]+')<div class="kpi">'+kpiBulan+'/'+db.targetKPI+'</div><div class="kecil">capaian '+kpiPct+'%</div><div class="bar"><i style="width:'+Math.min(100,kpiPct)+'%"></i></div></div>'
+ +'<div class="card">KPI Bulan Ini ('+BLN[bln-1]+')<div class="kpi">'+kpiBulan+'/'+targetBulanIni+'</div><div class="kecil">capaian '+kpiPct+'%</div><div class="bar"><i style="width:'+Math.min(100,kpiPct)+'%"></i></div></div>'
  +'<div class="card">Anggaran Terpakai<div class="kpi">'+angPct+'%</div><div class="kecil">realisasi '+rp(totRealisasi)+' dari rencana '+rp(totRencana)+'</div><div class="bar"><i style="width:'+Math.min(100,angPct)+'%"></i></div></div>'
  +'</div><div style="height:14px"></div>';
  return h;
@@ -2329,7 +2345,7 @@ function halLainnya(){
  h+='<div class="card"><h2>🔎 Validasi Data</h2>'
  +(masalah.length?'<div class="banner merahb"><b>'+masalah.length+' masalah ditemukan:</b><br>'+masalah.map(esc).join('<br>')+'</div>':'<p>✅ Tidak ada masalah: tidak ada jadwal dobel, tanggal kosong, anggaran tanpa kegiatan, kontak kosong, atau tempat dobel.</p>')
  +'<p class="kecil">Aturan yang dijaga saat input: tempat dobel ditolak, kontak kosong ditolak, jadwal dobel (tempat+tanggal+kegiatan sama) ditolak, tanggal kosong ditolak, anggaran tanpa kegiatan ditolak.</p>'
- +'<h3>Data</h3><p class="kecil">v1.4.0 menambah login lokal, Info Login, Kelola Pengguna, dan Log Aktivitas sama AgroCore; data tetap real kosong seperti v1.3.2 (data lama &amp; data contoh dikosongkan satu kali, termasuk arsip dan snapshot). Data baru yang kamu isi sesudahnya tersimpan normal. Reset mengosongkan semua data rencana kerja di perangkat ini, tetapi akun, sesi login, dan log aktivitas tetap ada.</p><div class="baris"><button class="btnMerah" onclick="kosongkan()">Reset Kosongkan</button></div>'
+ +'<h3>Data</h3><p class="kecil">v1.4.1 memperbaiki target KPI supaya tersimpan terpisah per bulan dan tahun. v1.4.0 menambah login lokal, Info Login, Kelola Pengguna, dan Log Aktivitas sama AgroCore; data tetap real kosong seperti v1.3.2 (data lama &amp; data contoh dikosongkan satu kali, termasuk arsip dan snapshot). Data baru yang kamu isi sesudahnya tersimpan normal. Reset mengosongkan semua data rencana kerja di perangkat ini, tetapi akun, sesi login, dan log aktivitas tetap ada.</p><div class="baris"><button class="btnMerah" onclick="kosongkan()">Reset Kosongkan</button></div>'
  +'</div>';
  return h+'</div>';
 }
