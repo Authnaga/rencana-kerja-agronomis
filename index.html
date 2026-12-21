@@ -96,13 +96,13 @@ body.belumLogin #loginGate{display:flex;min-height:100vh;align-items:center;just
 <div id="loginGate" aria-live="polite"></div>
 <div class="layout" id="appLayout">
 <aside>
-<div class="logo">🌴 RENCANA<span> KERJA</span></div><div class="sub">Rencana Kerja Agronomis · v1.5.8</div>
+<div class="logo">🌴 RENCANA<span> KERJA</span></div><div class="sub">Rencana Kerja Agronomis · v1.5.9</div>
 <nav id="nav"></nav>
 <div id="profilSidebar"></div>
 <p class="kecil" style="margin-top:16px">Data, akun, sesi, dan log tersimpan di perangkat ini (offline). Mulai kosong — tambah tempat pertama di Master List Tempat.</p>
 </aside>
 <main>
-<div class="kepala"><div><h1>Rencana Kerja Agronomis<br><span>v1.5.8</span></h1>
+<div class="kepala"><div><h1>Rencana Kerja Agronomis<br><span>v1.5.9</span></h1>
 <div class="kecil" id="tglHariIni"></div></div>
 <div class="baris">
 <button class="btn2" onclick="backupJSON()">Backup JSON</button>
@@ -116,7 +116,7 @@ body.belumLogin #loginGate{display:flex;min-height:100vh;align-items:center;just
 
 <script>
 var KUNCI='kegiatanAgronomisV3';
-var VERSI='1.5.8';
+var VERSI='1.5.9';
 var MENU=[['dashboard','🏠 Dashboard'],['master','📋 Master List Tempat'],['rencana','🗓️ Rencana Kunjungan + Follow-up'],['rute','🗺️ Peta Rute Kunjungan'],['kpi','🎯 Target & Realisasi KPI'],['riwayat','↩️ Riwayat per Tempat'],['cuaca','🌦️ Prakiraan Cuaca'],['mobilisasi','🚗 Mobilisasi & Jarak Perjalanan'],['kalender','📅 Kalender Tahunan'],['laporan','📄 Laporan'],['arsip','📦 Arsip Periode / Tahun'],['infoLogin','👤 Info Login'],['logAktivitas','🧾 Log Aktivitas'],['lainnya','⚙️ Lainnya: PWA, Backup & Uji']];
 var BLN=['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
 var halaman='dashboard', editTempatId=null, prefillTempat='', filterWilayah='', pilihanCustomer={}, pkWilayah='', pkStatusRencana='belum', pkMinOrder=0, pkCari='', lapWilayah='', lapMinOrder=0, lapCari='', modeLaporan='terpadu', fuFilterStatus='semua';
@@ -1639,14 +1639,14 @@ function belumDikunjungiHTML(){
 }
 function followTerpilihHTML(dipilih){
  var ids={};dipilih.forEach(function(k){ids[k.tempatId]=1;});
- var fu=db.follow.filter(function(f){return ids[f.tempatId]&&followMasihTerbuka(f);})
+ var fu=db.follow.filter(function(f){return ids[f.tempatId];})
   .sort(function(a,b){var d=urutanStatusFollow(a)-urutanStatusFollow(b);return d||(String(a.deadline)<String(b.deadline)?-1:1);});
  var baris=fu.length?fu.map(function(f){
    var t=tempatById(f.tempatId), kFu=f.kunjunganId?kunjunganById(f.kunjunganId):null, lewat=f.deadline&&f.deadline<hariIni();
-   return '<tr><td>'+esc(f.judul)+(kFu?'<br><span class="kecil">'+esc(kategoriKunjungan(kFu))+' · '+labelJadwalKunjungan(kFu)+'</span>':'')+'</td><td>'+esc(t?t.nama:'-')+'</td><td>'+esc(f.pic||'-')+'</td><td>'+tglIndo(f.deadline)+(lewat?' (lewat target)':'')+'</td><td>'+esc(statusFollow(f))+'</td></tr>';
- }).join(''):'<tr><td colspan="5">Tidak ada follow-up terbuka untuk tempat kunjungan terpilih.</td></tr>';
- return '<h2 style="color:#123f2e">Follow-up Terbuka Tempat Terpilih ('+fu.length+')</h2>'
- +'<table border="1" cellspacing="0" cellpadding="6" style="width:100%;border-collapse:collapse"><tr><th>Tindak Lanjut</th><th>Tempat</th><th>PIC / Kontak</th><th>Target</th><th>Status</th></tr>'+baris+'</table>';
+   return '<tr><td>'+esc(f.judul)+(kFu?'<br><span class="kecil">'+esc(kategoriKunjungan(kFu))+' · '+labelJadwalKunjungan(kFu)+'</span>':'')+'</td><td>'+esc(t?t.nama:'-')+'</td><td>'+esc(f.pic||'-')+'</td><td>'+tglIndo(f.deadline)+(lewat&&followMasihTerbuka(f)?' (lewat target)':'')+'</td><td>'+esc(statusFollow(f))+'</td><td>'+esc(f.catatan||'')+'</td></tr>';
+ }).join(''):'<tr><td colspan="6">Tidak ada follow-up untuk tempat kunjungan terpilih.</td></tr>';
+ return '<h2 style="color:#123f2e">Follow-up Tempat Terpilih ('+fu.length+')</h2>'
+ +'<table border="1" cellspacing="0" cellpadding="6" style="width:100%;border-collapse:collapse"><tr><th>Tindak Lanjut</th><th>Tempat</th><th>PIC / Kontak</th><th>Target</th><th>Status</th><th>Catatan</th></tr>'+baris+'</table>';
 }
 function laporanTerpaduHTML(){
  var dipilih=kunjunganACC();
