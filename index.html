@@ -96,13 +96,13 @@ body.belumLogin #loginGate{display:flex;min-height:100vh;align-items:center;just
 <div id="loginGate" aria-live="polite"></div>
 <div class="layout" id="appLayout">
 <aside>
-<div class="logo">🌴 RENCANA<span> KERJA</span></div><div class="sub">Rencana Kerja Agronomis · v1.4.2</div>
+<div class="logo">🌴 RENCANA<span> KERJA</span></div><div class="sub">Rencana Kerja Agronomis · v1.4.3</div>
 <nav id="nav"></nav>
 <div id="profilSidebar"></div>
 <p class="kecil" style="margin-top:16px">Data, akun, sesi, dan log tersimpan di perangkat ini (offline). Mulai kosong — tambah tempat pertama di Master List Tempat.</p>
 </aside>
 <main>
-<div class="kepala"><div><h1>Rencana Kerja Agronomis<br><span>v1.4.2</span></h1>
+<div class="kepala"><div><h1>Rencana Kerja Agronomis<br><span>v1.4.3</span></h1>
 <div class="kecil" id="tglHariIni"></div></div>
 <div class="baris">
 <button class="btn2" onclick="backupJSON()">Backup JSON</button>
@@ -116,7 +116,7 @@ body.belumLogin #loginGate{display:flex;min-height:100vh;align-items:center;just
 
 <script>
 var KUNCI='kegiatanAgronomisV3';
-var VERSI='1.4.2';
+var VERSI='1.4.3';
 var MENU=[['dashboard','🏠 Dashboard'],['master','📋 Master List Tempat'],['rencana','🗓️ Rencana Kunjungan + Follow-up'],['rute','🗺️ Peta Rute Kunjungan'],['kpi','🎯 Target & Realisasi KPI'],['riwayat','↩️ Riwayat per Tempat'],['cuaca','🌦️ Prakiraan Cuaca'],['anggaran','💰 Anggaran Perjalanan'],['kalender','📅 Kalender Tahunan'],['laporan','📄 Laporan'],['arsip','📦 Arsip Periode / Tahun'],['infoLogin','👤 Info Login'],['logAktivitas','🧾 Log Aktivitas'],['lainnya','⚙️ Lainnya: PWA, Backup & Uji']];
 var BLN=['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
 var halaman='dashboard', editTempatId=null, prefillTempat='', filterWilayah='', filterAngKegiatan='', filterAngTempat='', modeLaporan='terpadu';
@@ -129,12 +129,12 @@ function totalKm(list){return list.reduce(function(s,k){return s+mobilisasiKegia
 function keteranganKmHTML(list){
  var baris=[];
  list.forEach(function(k){var t=tempatById(k.tempatId);mobilisasiKegiatan(k.id).forEach(function(a){
-   baris.push('<li><b>'+tglIndo(k.tanggal)+' — '+esc(t?t.nama:'-')+' — '+esc(k.kegiatan)+': '+(+a.jumlah||0)+' km</b>'+(a.keteranganKm?' — '+esc(a.keteranganKm):' — <i>keterangan km belum diisi (isi di Anggaran Perjalanan)</i>')+'</li>');});});
+   baris.push('<li><b>'+labelJadwalKunjungan(k)+' — '+esc(t?t.nama:'-')+' — '+esc(k.kegiatan)+': '+(+a.jumlah||0)+' km</b>'+(a.keteranganKm?' — '+esc(a.keteranganKm):' — <i>keterangan km belum diisi (isi di Anggaran Perjalanan)</i>')+'</li>');});});
  return '<p><b>Keterangan km (diisi manual di Anggaran):</b> 1x perjalanan bisa 2 kunjungan tempat, tulis km ke mana saja.</p>'+(baris.length?'<ul>'+baris.join('')+'</ul>':'<p>Belum ada anggaran Mobilisasi untuk kunjungan terpilih, total km 0. Isi total km + keterangan km di Anggaran Perjalanan.</p>');
 }
 function ruteHTML(list){
  var perTanggal={};
- list.forEach(function(k){(perTanggal[k.tanggal]=perTanggal[k.tanggal]||[]).push(k);});
+ list.forEach(function(k){if(!k.tanggal)return;(perTanggal[k.tanggal]=perTanggal[k.tanggal]||[]).push(k);});
  var rincian=Object.keys(perTanggal).sort().map(function(tgl){
    var hari=urutRute(perTanggal[tgl]);
    var totalJalan=0,totalMenit=0,adaLeg=false;
@@ -150,16 +150,16 @@ function ruteHTML(list){
    +'<br><a href="'+esc(linkRuteGMaps(hari))+'">Rute Google Maps '+tglIndo(tgl)+'</a></p>';
  }).join('');
  return '<h2 style="color:#123f2e">Peta Rute &amp; Total Km</h2><p>Total km terpilih (dari anggaran Mobilisasi per kegiatan): <b>'+totalKm(list)+' km</b>.</p>'
- +(rincian||'<p>Belum ada kunjungan terpilih.</p>')+keteranganKmHTML(list);
+ +(rincian||'<p>Belum ada kunjungan terpilih yang tanggalnya sudah ditentukan. Rencana per bulan masuk rute setelah tanggalnya ditentukan.</p>')+keteranganKmHTML(list);
 }
 
 function totalAnggaran(list){return (list||db.anggaran).reduce(function(s,a){return s+ +a.total;},0);}
 function kunjunganById(x){for(var i=0;i<db.kunjungan.length;i++)if(db.kunjungan[i].id===x)return db.kunjungan[i];return null;}
-function labelKegiatan(k){if(!k)return 'Belum terhubung ke kegiatan';var t=tempatById(k.tempatId);return tglIndo(k.tanggal)+' — '+(t?t.nama:'-')+' — '+k.kegiatan;}
+function labelKegiatan(k){if(!k)return 'Belum terhubung ke kegiatan';var t=tempatById(k.tempatId);return labelJadwalKunjungan(k)+' — '+(t?t.nama:'-')+' — '+k.kegiatan;}
 function anggaranKegiatan(kunjunganId){return db.anggaran.filter(function(a){return a.kunjunganId===kunjunganId;});}
-function opsiKunjungan(sel){return db.kunjungan.slice().sort(function(a,b){return a.tanggal<b.tanggal?-1:1;}).map(function(k){return '<option value="'+k.id+'"'+(k.id===sel?' selected':'')+'>'+esc(labelKegiatan(k))+'</option>';}).join('');}
+function opsiKunjungan(sel){return db.kunjungan.slice().sort(urutKunjungan).map(function(k){return '<option value="'+k.id+'"'+(k.id===sel?' selected':'')+'>'+esc(labelKegiatan(k))+'</option>';}).join('');}
 function kontakDari(x){var t=tempatById(x);return t?(t.kontak||t.pic||''):'';}
-function renderNotifikasi(){var sel=[];for(var i=0;i<30;i++){var d=new Date();d.setDate(d.getDate()+i);var tgl=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');var ks=db.kunjungan.filter(function(k){return k.tanggal===tgl&&k.status==='Terjadwal';});sel.push('<div class="hari'+(ks.length?' ada':'')+'"><b>'+tgl.slice(8)+' '+BLN[+tgl.slice(5,7)-1]+'</b>'+ks.map(function(k){var t=tempatById(k.tempatId);return '<br>'+esc(t?t.nama:'-');}).join('')+'</div>');}var belum=peringatanList();document.getElementById('notifikasi').innerHTML='<div class="notif"><h2>🔔 Notifikasi — Jadwal 30 Hari ke Depan</h2><div class="kal30">'+sel.join('')+'</div><p>'+(belum.length?'<b>'+belum.length+' tempat belum/lama tidak dikunjungi:</b> '+belum.map(function(p){return esc(p.tempat.nama);}).join(', '):(!db.tempat.length?'Belum ada tempat — tambah dulu di Master List Tempat.':'Semua tempat sudah dikunjungi.'))+'</p></div>';}
+function renderNotifikasi(){var sel=[];for(var i=0;i<30;i++){var d=new Date();d.setDate(d.getDate()+i);var tgl=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');var ks=db.kunjungan.filter(function(k){return k.tanggal===tgl&&k.status==='Terjadwal';});sel.push('<div class="hari'+(ks.length?' ada':'')+'"><b>'+tgl.slice(8)+' '+BLN[+tgl.slice(5,7)-1]+'</b>'+ks.map(function(k){var t=tempatById(k.tempatId);return '<br>'+esc(t?t.nama:'-');}).join('')+'</div>');}var belum=peringatanList();var bulanIni=hariIni().slice(0,7);var tanpaTanggal=db.kunjungan.filter(function(k){return k.status==='Terjadwal'&&!k.tanggal&&(k.bulanRencana||'')===bulanIni;});document.getElementById('notifikasi').innerHTML='<div class="notif"><h2>🔔 Notifikasi — Jadwal 30 Hari ke Depan</h2><div class="kal30">'+sel.join('')+'</div><p>'+(belum.length?'<b>'+belum.length+' tempat belum/lama tidak dikunjungi:</b> '+belum.map(function(p){return esc(p.tempat.nama);}).join(', '):(!db.tempat.length?'Belum ada tempat — tambah dulu di Master List Tempat.':'Semua tempat sudah dikunjungi.'))+(tanpaTanggal.length?'<p><b>'+tanpaTanggal.length+' rencana '+labelBulanKunci(bulanIni)+' tanggalnya belum ditentukan:</b> '+tanpaTanggal.map(function(k){var t=tempatById(k.tempatId);return esc(t?t.nama:'-');}).join(', ')+'</p>':'')+'</p></div>';}
 function kosong(){return {tempat:[],kunjungan:[],follow:[],anggaran:[],targetKPI:12,targetKPIDetail:{kunjungan:12,repeatOrder:6,prospek:4,laporan:4,anggaran:5000000},targetKPIBulanan:{},laporanSelesai:{},namaAgronomis:'',pic:'',periodeACC:'Q1',tahunLaporan:new Date().getFullYear(),ujiPerangkat:{},backupTerakhir:'',arsip:[],adm4Cuaca:'13.10.02.2009',desaCuaca:'Sikabau — Pulau Punjung, Dharmasraya, Sumatera Barat',latCuaca:-1.0168,lonCuaca:101.5066};}
 /* Migrasi v1.3.2 — kosong total sekali jalan: data fiktif & data lama
    (data utama termasuk arsip di dalamnya, snapshot lokal, cache cuaca,
@@ -186,7 +186,7 @@ if(!db.targetKPIDetail)db.targetKPIDetail={kunjungan:db.targetKPI||12,repeatOrde
 if(!db.targetKPIBulanan||typeof db.targetKPIBulanan!=='object'||Array.isArray(db.targetKPIBulanan))db.targetKPIBulanan={};
 if(!db.laporanSelesai)db.laporanSelesai={};
 db.tempat.forEach(function(t){if(t.adm4Cuaca==null)t.adm4Cuaca='';if(t.desaCuaca==null)t.desaCuaca='';});
-db.kunjungan.forEach(function(k,i){if(!k.jam)k.jam='08:00';if(k.urutan==null)k.urutan=i+1;if(!k.durasiMenit)k.durasiMenit=120;if(k.adm4Cuaca==null)k.adm4Cuaca='';if(k.desaCuaca==null)k.desaCuaca='';});
+db.kunjungan.forEach(function(k,i){if(!k.jam)k.jam='08:00';if(k.urutan==null)k.urutan=i+1;if(!k.durasiMenit)k.durasiMenit=120;if(k.adm4Cuaca==null)k.adm4Cuaca='';if(k.desaCuaca==null)k.desaCuaca='';if(k.bulanRencana==null)k.bulanRencana=k.tanggal?k.tanggal.slice(0,7):'';});
 db.follow.forEach(function(f){if(f.catatan==null)f.catatan='';if(f.fotoBukti==null)f.fotoBukti='';if(f.dibuatPada==null)f.dibuatPada='';});
 if(!db.arsip)db.arsip=[];db.arsip.forEach(function(a){if(a)delete a.laporanHTML;});
 db.anggaran.forEach(function(a){if(a.buktiNota==null)a.buktiNota='';if(a.catatanRealisasi==null)a.catatanRealisasi='';if(a.tanggalRealisasi==null)a.tanggalRealisasi='';if(a.realisasi==null)a.realisasi=0;});if(!db.ujiPerangkat)db.ujiPerangkat={};if(db.backupTerakhir==null)db.backupTerakhir='';if(!db.tahunLaporan)db.tahunLaporan=new Date().getFullYear();if(db.pic==null)db.pic=db.namaAgronomis||'';if(!db.adm4Cuaca||db.adm4Cuaca==='31.71.03.1001'){db.adm4Cuaca='13.10.02.2009';db.desaCuaca='Sikabau — Pulau Punjung, Dharmasraya, Sumatera Barat';db.latCuaca=-1.0168;db.lonCuaca=101.5066;}
@@ -196,6 +196,13 @@ function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){retur
 function fotoAman(v){return /^data:image\/(jpeg|png|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(String(v||''))?String(v):'';}
 function rp(n){return 'Rp'+Number(n||0).toLocaleString('id-ID');}
 function tglIndo(s){if(!s)return '-';var p=s.split('-');return p[2]+' '+BLN[+p[1]-1]+' '+p[0];}
+var BLN_PANJANG=['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+function bulanKunjungan(k){return k.tanggal?k.tanggal.slice(0,7):(k.bulanRencana||'');}
+function labelBulanKunci(bk){if(!bk)return '-';var p=bk.split('-');return (BLN_PANJANG[+p[1]-1]||p[1])+' '+p[0];}
+function labelJadwalKunjungan(k){return k.tanggal?tglIndo(k.tanggal):labelBulanKunci(bulanKunjungan(k))+' · tanggal belum ditentukan';}
+function kunciUrutKunjungan(k){return k.tanggal||((k.bulanRencana||'9999-12')+'-99');}
+function urutKunjungan(a,b){var x=kunciUrutKunjungan(a),y=kunciUrutKunjungan(b);return x<y?-1:(x>y?1:0);}
+function kunjunganDalamPeriode(k){var bk=bulanKunjungan(k);if(!bk)return false;var p=bk.split('-');return +p[0]===(+db.tahunLaporan||new Date().getFullYear())&&bulanPeriode(db.periodeACC).indexOf(+p[1])>=0;}
 function hariLalu(s){if(!s)return null;return Math.floor((new Date(new Date().toDateString())-new Date(s))/86400000);}
 function tempatById(x){for(var i=0;i<db.tempat.length;i++)if(db.tempat[i].id===x)return db.tempat[i];return null;}
 function kunjunganTempat(x){return db.kunjungan.filter(function(k){return k.tempatId===x;});}
@@ -205,7 +212,7 @@ function peringatanList(){
  var out=[];
  db.tempat.forEach(function(t){
    var akhir=terakhirDikunjungi(t.id), h=hariLalu(akhir), frek=90;
-   var adaRencana=db.kunjungan.some(function(k){return k.tempatId===t.id&&k.status==='Terjadwal'&&k.tanggal>=hariIni();});
+   var adaRencana=db.kunjungan.some(function(k){return k.tempatId===t.id&&k.status==='Terjadwal'&&(k.tanggal?k.tanggal>=hariIni():(k.bulanRencana||'')>=hariIni().slice(0,7));});
    if(!akhir)out.push({tempat:t,alasan:'Belum pernah dikunjungi',tingkat:'Kritis',hari:null,adaRencana:adaRencana});
    else if(h>frek)out.push({tempat:t,alasan:'Terakhir '+h+' hari lalu',tingkat:h>frek*1.5?'Kritis':'Perlu Segera',hari:h,adaRencana:adaRencana});
  });
@@ -305,7 +312,7 @@ function konteksTempat(tempatId){
 function konteksKunjungan(k){
  if(!k)return {};
  var t=tempatById(k.tempatId);
- return {tempat:t?t.nama:'',kegiatan:(k.tanggal?tglIndo(k.tanggal)+' — ':'')+(k.kegiatan||'')};
+ return {tempat:t?t.nama:'',kegiatan:labelJadwalKunjungan(k)+' — '+(k.kegiatan||'')};
 }
 function anggaranById(x){
  for(var i=0;i<db.anggaran.length;i++)if(db.anggaran[i].id===x)return db.anggaran[i];
@@ -706,13 +713,13 @@ function halDashboard(){
  var selesaiThn=selesai.filter(function(k){return +String(k.tanggal).slice(0,4)===th;});
  var targetThn=jumlahTargetKPI([1,2,3,4,5,6,7,8,9,10,11,12],th).kunjungan, capai=targetThn?Math.round(selesaiThn.length/targetThn*100):0;
  var per=peringatanList();
- var dekat=terjadwal.slice().sort(function(a,b){return a.tanggal<b.tanggal?-1:1;}).slice(0,6);
+ var dekat=terjadwal.slice().sort(urutKunjungan).slice(0,6);
  var h=(db.tempat.length?'':'<div class="banner"><b>Belum ada data.</b> Mulai dari Master List Tempat: tambah tempat pertama, lalu buat rencana kunjungan. <button class="btn2" onclick="buka(\'master\')">+ Tambah Tempat</button></div>')+dashboardAgronomisHTML()+'<div class="grid">'
  +'<div class="card">Total Tempat Perkebunan / KUD<div class="kpi">'+db.tempat.length+'</div><div class="kecil">'+db.tempat.filter(function(t){return t.jenis==='KUD';}).length+' KUD · '+db.tempat.filter(function(t){return t.jenis==='Perkebunan';}).length+' perkebunan</div></div>'
  +'<div class="card">Rencana Kunjungan '+th+'<div class="kpi">'+db.kunjungan.length+'</div><div class="kecil">Realisasi '+selesai.length+' selesai · '+terjadwal.length+' terjadwal</div><div class="bar"><i style="width:'+(db.kunjungan.length?Math.round(selesai.length/db.kunjungan.length*100):0)+'%"></i></div></div>'
  +'<div class="card">Follow-up Terbuka<div class="kpi">'+fu.length+'</div><div class="kecil"><span class="chip merah">'+mendesak+' mendesak / lewat deadline</span></div></div>'
  +'<div class="card">Capaian KPI Agronomis<div class="kpi">'+capai+'%</div><div class="kecil">dari target '+targetThn+' kunjungan tahun ini (jumlah target Jan–Des '+th+')</div><div class="bar"><i style="width:'+Math.min(100,capai)+'%"></i></div></div></div>';
- h+='<div class="grid2" style="margin-top:14px"><div class="card"><h2>Rencana Terdekat</h2>'+(dekat.length?'<table><tr><th>Tanggal</th><th>Tempat</th><th>Kegiatan</th><th>Status</th></tr>'+dekat.map(function(k){var t=tempatById(k.tempatId);return '<tr><td>'+tglIndo(k.tanggal)+'<br><span class="kecil">'+esc(k.jam||'')+'</span></td><td>'+esc(t?t.nama:'-')+'</td><td>'+esc(k.kegiatan)+cuacaKunjunganHTML(k)+'</td><td>'+chipStatus(k.status)+'</td></tr>';}).join('')+'</table>':'<p class="kecil">Belum ada jadwal. Tambah tempat di Master List, lalu buat rencana kunjungan.</p>')+'</div>';
+ h+='<div class="grid2" style="margin-top:14px"><div class="card"><h2>Rencana Terdekat</h2>'+(dekat.length?'<table><tr><th>Tanggal</th><th>Tempat</th><th>Kegiatan</th><th>Status</th></tr>'+dekat.map(function(k){var t=tempatById(k.tempatId);return '<tr><td>'+labelJadwalKunjungan(k)+(k.tanggal?'<br><span class="kecil">'+esc(k.jam||'')+'</span>':'')+'</td><td>'+esc(t?t.nama:'-')+'</td><td>'+esc(k.kegiatan)+cuacaKunjunganHTML(k)+'</td><td>'+chipStatus(k.status)+'</td></tr>';}).join('')+'</table>':'<p class="kecil">Belum ada jadwal. Tambah tempat di Master List, lalu buat rencana kunjungan.</p>')+'</div>';
  h+='<div class="card"><h2>🔔 Belum Dikunjungi ('+per.length+')</h2>'+(per.length?per.slice(0,5).map(function(p){return '<p><b>'+esc(p.tempat.nama)+'</b> <span class="chip '+(p.tingkat==='Kritis'?'merah':'kuning')+'">'+p.tingkat+'</span><br><span class="kecil">'+esc(p.alasan)+(p.adaRencana?' · sudah ada jadwal':'')+'</span> <button class="btn2" onclick="jadwalkan(\''+p.tempat.id+'\')">Jadwalkan</button></p>';}).join(''):'<p class="kecil">Tidak ada. Semua tempat sudah dikunjungi.</p>')+'</div></div>';
  h+='<div class="card" style="margin-top:14px"><h2>Alur Sistem</h2><p>Master List Tempat → Rencana Kunjungan → Peta Rute → Kunjungan &amp; Temuan → Follow-up PIC → Laporan Terpadu + Paket ZIP → Arsip Periode → KPI &amp; Riwayat. Semua angka di halaman ini dihitung dari data yang kamu isi, bukan angka contoh tetap.</p></div>';
  return h;
@@ -832,8 +839,10 @@ function halRencana(){
  var h='<div class="grid2"><div class="card"><h2>Buat Rencana Kunjungan</h2>'
  +'<label>Tempat</label><select id="rTempat" onchange="document.getElementById(\'rKontak\').value=kontakDari(this.value)">'+opsiTempat(sel)+'</select>'
  +'<label>Kontak yang dihubungi (otomatis Master List)</label><input id="rKontak" readonly value="'+esc(kontakDari(sel))+'">'
- +'<p class="kecil">Pilih tempat, tanggal, kegiatan, lalu Jadwalkan. Masuk notifikasi 30 hari & kalender.</p>'
- +'<label>Tanggal</label><input type="date" id="rTanggal" value="'+hariIni()+'">'
+ +'<p class="kecil">Pilih tempat, bulan, kegiatan, lalu Jadwalkan. Tanggal boleh dikosongkan kalau baru rencana per bulan — nanti ditentukan menyusul. Yang sudah bertanggal masuk notifikasi 30 hari & kalender.</p>'
+ +'<div class="baris"><div style="flex:1;min-width:140px"><label>Bulan rencana</label><select id="rBulan">'+BLN_PANJANG.map(function(b,i){return '<option value="'+(i+1)+'"'+(i===new Date().getMonth()?' selected':'')+'>'+b+'</option>';}).join('')+'</select></div>'
+ +'<div style="flex:1;min-width:100px"><label>Tahun</label><input type="number" id="rTahun" value="'+new Date().getFullYear()+'"></div>'
+ +'<div style="flex:1;min-width:140px"><label>Tanggal (kosong = belum ditentukan)</label><input type="number" id="rTanggalHari" min="1" max="31" placeholder="cth: 12"></div></div>'
  +'<div class="baris"><div style="flex:1;min-width:120px"><label>Jam mulai</label><input type="time" id="rJam" value="08:00"></div>'
  +'<div style="flex:1;min-width:120px"><label>Urutan rute hari itu</label><input type="number" id="rUrutan" min="1" value="1"></div>'
  +'<div style="flex:1;min-width:140px"><label>Estimasi durasi (menit)</label><input type="number" id="rDurasi" min="15" step="15" value="120"></div></div>'
@@ -851,11 +860,11 @@ function halRencana(){
  +'<button class="btn" onclick="simpanFollow()">+ Follow-up</button></div>';
  var lewatFu=followLewatTarget();
  var bannerLewat=lewatFu.length?'<div class="banner merahb"><b>⏰ Pengingat: '+lewatFu.length+' follow-up lewat target.</b><br>'+lewatFu.map(function(f){var t=tempatById(f.tempatId);return esc(f.judul)+' — '+esc(t?t.nama:'-')+' · target '+tglIndo(f.deadline)+' ('+Math.abs(hariLalu(f.deadline))+' hari lewat) · PIC '+esc(f.pic||'-');}).join('<br>')+'</div>':'';
- var list=db.kunjungan.slice().sort(function(a,b){return a.tanggal<b.tanggal?1:-1;});
+ var list=db.kunjungan.slice().sort(function(a,b){return urutKunjungan(b,a);});
  h+='<div class="card"><h2>Jadwal & Hasil Kunjungan ('+list.length+')</h2>'+bannerLewat+(list.length?'<table><tr><th>Tanggal / Tempat</th><th>Kegiatan</th><th>Status</th><th>Aksi</th></tr>'+list.map(function(k){
    var t=tempatById(k.tempatId), fu=db.follow.filter(function(f){return f.tempatId===k.tempatId&&f.status!=='Selesai';}).length;
-   return '<tr><td>'+tglIndo(k.tanggal)+' '+esc(k.jam||'')+'<br><b>'+esc(t?t.nama:'-')+'</b><br><span class="kecil">Urutan rute '+(k.urutan||'-')+' · ±'+(k.durasiMenit||120)+' menit</span>'+(fu?'<br><span class="chip kuning">'+fu+' follow-up terbuka</span>':'')+'</td><td>'+esc(k.kegiatan)+(k.temuan?'<br><span class="kecil">Temuan: '+esc(k.temuan)+'</span>':'')+(k.rekomendasi?'<br><span class="kecil">Rekomendasi: '+esc(k.rekomendasi)+'</span>':'')+cuacaKunjunganHTML(k)+'</td><td>'+chipStatus(k.status)+'</td>'
-   +'<td>'+(k.status==='Terjadwal'?'<button class="btn2" onclick="selesaikan(\''+k.id+'\')">Selesai + Temuan</button> <button class="btnMerah" onclick="hapusKunjungan(\''+k.id+'\')">Batal/Hapus</button>':'<button class="btnMerah" onclick="hapusKunjungan(\''+k.id+'\')">Hapus</button>')+'</td></tr>';
+   return '<tr><td>'+labelJadwalKunjungan(k)+(k.tanggal?' '+esc(k.jam||''):'')+'<br><b>'+esc(t?t.nama:'-')+'</b>'+(k.tanggal?'<br><span class="kecil">Urutan rute '+(k.urutan||'-')+' · ±'+(k.durasiMenit||120)+' menit</span>':'<br><span class="chip kuning">tanggal belum ditentukan</span>')+''+(fu?'<br><span class="chip kuning">'+fu+' follow-up terbuka</span>':'')+'</td><td>'+esc(k.kegiatan)+(k.temuan?'<br><span class="kecil">Temuan: '+esc(k.temuan)+'</span>':'')+(k.rekomendasi?'<br><span class="kecil">Rekomendasi: '+esc(k.rekomendasi)+'</span>':'')+cuacaKunjunganHTML(k)+'</td><td>'+chipStatus(k.status)+'</td>'
+   +'<td>'+(k.status==='Terjadwal'?(k.tanggal?'<button class="btn2" onclick="selesaikan(\''+k.id+'\')">Selesai + Temuan</button>':'<button class="btn2" onclick="tentukanTanggal(\''+k.id+'\')">Tentukan Tanggal</button>')+' <button class="btnMerah" onclick="hapusKunjungan(\''+k.id+'\')">Batal/Hapus</button>':'<button class="btnMerah" onclick="hapusKunjungan(\''+k.id+'\')">Hapus</button>')+'</td></tr>';
  }).join('')+'</table>':'<p class="kecil">Belum ada kunjungan.</p>');
  var fu2=db.follow.slice().sort(function(a,b){return a.deadline<b.deadline?-1:1;});
  h+='<h3>Follow-up ('+fu2.length+')</h3>'+(fu2.length?fu2.map(function(f){
@@ -872,22 +881,55 @@ function halRencana(){
  return h;
 }
 function simpanKunjungan(){
- var keg=document.getElementById('rKegiatan').value.trim(), tgl=document.getElementById('rTanggal').value;
- if(!tgl){pesan('Tanggal kosong: pilih tanggal kunjungan dulu.');return;}
+ var keg=document.getElementById('rKegiatan').value.trim();
+ var bulan=+document.getElementById('rBulan').value, tahun=+document.getElementById('rTahun').value;
+ var hariRaw=document.getElementById('rTanggalHari').value.trim(), hari=hariRaw?+hariRaw:0;
+ if(!tahun||tahun<2020||tahun>2100){pesan('Tahun rencana tidak masuk akal: periksa kolom Tahun.');return;}
+ var maksHari=new Date(tahun,bulan,0).getDate();
+ if(hariRaw&&(!hari||hari<1||hari>maksHari)){pesan('Tanggal tidak ada: '+BLN_PANJANG[bulan-1]+' '+tahun+' hanya sampai tanggal '+maksHari+'. Kosongkan tanggal kalau belum ditentukan.');return;}
  if(!keg){pesan('Kegiatan wajib diisi.');return;}
  var tempatIdV=document.getElementById('rTempat').value;
  if(!kontakDari(tempatIdV)){pesan('Kontak kosong: tempat ini belum punya PIC/kontak di Master List. Isi dulu di Master List.');return;}
- var jadwalDobel=db.kunjungan.some(function(k){return k.tempatId===tempatIdV&&k.tanggal===tgl&&String(k.kegiatan||'').trim().toLowerCase()===keg.toLowerCase()&&k.status!=='Batal';});
- if(jadwalDobel){pesan('Jadwal dobel: tempat, tanggal, dan kegiatan yang sama sudah terjadwal.');return;}
+ var bulanRencana=tahun+'-'+String(bulan).padStart(2,'0');
+ var tgl=hari?bulanRencana+'-'+String(hari).padStart(2,'0'):'';
+ var jadwalDobel=db.kunjungan.some(function(k){return k.tempatId===tempatIdV&&String(k.kegiatan||'').trim().toLowerCase()===keg.toLowerCase()&&k.status!=='Batal'&&(tgl?k.tanggal===tgl:(!k.tanggal&&bulanKunjungan(k)===bulanRencana));});
+ if(jadwalDobel){pesan('Jadwal dobel: tempat, '+(tgl?'tanggal':'bulan')+', dan kegiatan yang sama sudah ada.');return;}
  var adm4Pilih=document.getElementById('rDesaCuaca').value, prCuaca=presetCuacaByAdm4(adm4Pilih), tpK=tempatById(tempatIdV);
- var kunjBaru={id:id(),tempatId:tempatIdV,tanggal:tgl,jam:document.getElementById('rJam').value||'08:00',urutan:+document.getElementById('rUrutan').value||1,durasiMenit:+document.getElementById('rDurasi').value||120,kegiatan:keg,status:'Terjadwal',temuan:'',rekomendasi:'',dipilih:true,dipilihACC:true,adm4Cuaca:adm4Pilih||'',desaCuaca:prCuaca?prCuaca.nama+', '+prCuaca.prov:'',dibuatPada:hariIni()};
+ var kunjBaru={id:id(),tempatId:tempatIdV,tanggal:tgl,bulanRencana:bulanRencana,jam:document.getElementById('rJam').value||'08:00',urutan:+document.getElementById('rUrutan').value||1,durasiMenit:+document.getElementById('rDurasi').value||120,kegiatan:keg,status:'Terjadwal',temuan:'',rekomendasi:'',dipilih:true,dipilihACC:true,adm4Cuaca:adm4Pilih||'',desaCuaca:prCuaca?prCuaca.nama+', '+prCuaca.prov:'',dibuatPada:hariIni()};
  db.kunjungan.push(kunjBaru);
  simpan();
- addLog('Data','Tambah rencana kunjungan','Kunjungan '+tglIndo(tgl)+' '+(kunjBaru.jam||'')+' ke '+(tpK?tpK.nama:'-')+' — '+keg+' dijadwalkan.',konteksKunjungan(kunjBaru));
+ addLog('Data','Tambah rencana kunjungan','Kunjungan '+labelJadwalKunjungan(kunjBaru)+(tgl?' '+(kunjBaru.jam||''):'')+' ke '+(tpK?tpK.nama:'-')+' — '+keg+' dijadwalkan.',konteksKunjungan(kunjBaru));
  render();
+ pesan(tgl?'Jadwal tersimpan: '+tglIndo(tgl)+'.':'Rencana '+labelBulanKunci(bulanRencana)+' tersimpan, tanggal belum ditentukan.');
+}
+function tentukanTanggal(x){
+ var k=kunjunganById(x); if(!k)return;
+ var t=tempatById(k.tempatId);
+ bukaModal('<h2>Tentukan Tanggal</h2><p><b>'+esc(t?t.nama:'-')+'</b> — '+esc(k.kegiatan)+'<br><span class="kecil">Rencana '+labelBulanKunci(bulanKunjungan(k))+', tanggal belum ditentukan.</span></p>'
+ +'<label>Tanggal kunjungan</label><input type="date" id="tTanggal" value="'+(bulanKunjungan(k)?bulanKunjungan(k)+'-01':'')+'">'
+ +'<div class="baris"><div style="flex:1;min-width:120px"><label>Jam mulai</label><input type="time" id="tJam" value="'+esc(k.jam||'08:00')+'"></div>'
+ +'<div style="flex:1;min-width:120px"><label>Urutan rute hari itu</label><input type="number" id="tUrutan" min="1" value="'+(k.urutan||1)+'"></div>'
+ +'<div style="flex:1;min-width:140px"><label>Estimasi durasi (menit)</label><input type="number" id="tDurasi" min="15" step="15" value="'+(k.durasiMenit||120)+'"></div></div>'
+ +'<div class="baris"><button class="btn" onclick="simpanTanggalKunjungan(\''+x+'\')">Simpan Tanggal</button><button class="btn2" onclick="tutupModal()">Batal</button></div>');
+}
+function simpanTanggalKunjungan(x){
+ var k=kunjunganById(x); if(!k){tutupModal();return;}
+ var tgl=document.getElementById('tTanggal').value;
+ if(!tgl){pesan('Tanggal kosong: pilih tanggal kunjungan dulu.');return;}
+ var dobel=db.kunjungan.some(function(v){return v.id!==x&&v.tempatId===k.tempatId&&v.tanggal===tgl&&String(v.kegiatan||'').trim().toLowerCase()===String(k.kegiatan||'').trim().toLowerCase()&&v.status!=='Batal';});
+ if(dobel){pesan('Jadwal dobel: tempat, tanggal, dan kegiatan yang sama sudah ada.');return;}
+ var asal=labelJadwalKunjungan(k);
+ k.tanggal=tgl;k.bulanRencana=tgl.slice(0,7);
+ k.jam=document.getElementById('tJam').value||'08:00';
+ k.urutan=+document.getElementById('tUrutan').value||1;
+ k.durasiMenit=+document.getElementById('tDurasi').value||120;
+ tutupModal();simpan();
+ addLog('Data','Tentukan tanggal kunjungan','Tanggal kunjungan '+labelKegiatan(k)+' ditentukan dari '+asal+' menjadi '+tglIndo(tgl)+' '+(k.jam||'')+'.',konteksKunjungan(k));
+ render();pesan('Tanggal ditentukan: '+tglIndo(tgl)+'.');
 }
 function selesaikan(x){
  var k=db.kunjungan.filter(function(v){return v.id===x;})[0]; if(!k)return;
+ if(!k.tanggal){pesan('Tanggal belum ditentukan: tentukan tanggal kunjungan dulu sebelum ditandai Selesai.');tentukanTanggal(x);return;}
  bukaModal('<h2>Selesai + Temuan</h2><label>Temuan kunjungan (boleh kosong)</label><textarea id="sTemuan" rows="3">'+esc(k.temuan||'')+'</textarea><label>Rekomendasi (boleh kosong)</label><textarea id="sRekom" rows="3">'+esc(k.rekomendasi||'')+'</textarea><div class="baris"><button class="btn" onclick="simpanSelesai(\''+x+'\')">Simpan Selesai</button><button class="btn2" onclick="tutupModal()">Batal</button></div>');
 }
 function simpanSelesai(x){var k=db.kunjungan.filter(function(v){return v.id===x;})[0];if(!k){tutupModal();return;}k.status='Selesai';k.temuan=document.getElementById('sTemuan').value.trim();k.rekomendasi=document.getElementById('sRekom').value.trim();tutupModal();simpan();addLog('Data','Kunjungan selesai','Kunjungan '+labelKegiatan(k)+' ditandai Selesai.'+(k.temuan?' Temuan: '+k.temuan+'.':'')+(k.rekomendasi?' Rekomendasi: '+k.rekomendasi+'.':''),konteksKunjungan(k));render();pesan('Kunjungan ditandai Selesai.');}
@@ -942,18 +984,30 @@ function headerLaporanHTML(){
 }
 /* ---------- Rencana Kunjungan (dari Master List, tanggal/kegiatan/status kosong) ---------- */
 function rencanaKunjunganHTML(){
- var daftar=db.tempat.slice().sort(function(a,b){
+ var periode=db.periodeACC||'Q1', tahun=+db.tahunLaporan||new Date().getFullYear();
+ var bulan=bulanPeriode(periode);
+ var rencana=db.kunjungan.filter(function(k){return k.status==='Terjadwal'&&kunjunganDalamPeriode(k);}).sort(urutKunjungan);
+ var adaRencana={};rencana.forEach(function(k){adaRencana[k.tempatId]=1;});
+ var tanpaRencana=db.tempat.filter(function(t){return !adaRencana[t.id];}).slice().sort(function(a,b){
    var w=String(a.wilayah||'').localeCompare(String(b.wilayah||''));
    return w!==0?w:String(a.nama||'').localeCompare(String(b.nama||''));
  });
- var tabel='<table border="1" cellspacing="0" cellpadding="6" style="width:100%;border-collapse:collapse"><tr><th>Tanggal</th><th>Tempat</th><th>Wilayah</th><th>Kegiatan</th><th>Kontak</th><th>Status Order</th><th>Status</th></tr>'
- +(daftar.length?daftar.map(function(t){
+ var tabel='<table border="1" cellspacing="0" cellpadding="6" style="width:100%;border-collapse:collapse"><tr><th>Bulan</th><th>Tanggal</th><th>Tempat</th><th>Wilayah</th><th>Kegiatan</th><th>Kontak</th><th>Status Order</th><th>Status</th></tr>'
+ +(rencana.length?rencana.map(function(k){
+   var t=tempatById(k.tempatId);
+   return '<tr><td>'+esc(labelBulanKunci(bulanKunjungan(k)))+'</td><td>'+(k.tanggal?esc(tglIndo(k.tanggal)):'Belum ditentukan')+'</td><td>'+esc(t?t.nama:'-')+'</td><td>'+esc(t?t.wilayah||'-':'-')+'</td><td>'+esc(k.kegiatan)+'</td><td>'+esc(t?(t.kontak||t.pic||'-'):'-')+'</td><td>'+esc(t?t.statusOrder||'-':'-')+'</td><td>'+esc(k.status)+'</td></tr>';
+ }).join(''):'<tr><td colspan="8">Belum ada rencana kunjungan Terjadwal pada periode ini. Buat rencana per bulan di menu Rencana Kunjungan, tanggal boleh menyusul.</td></tr>')
+ +'</table>';
+ var tabelKosong='<table border="1" cellspacing="0" cellpadding="6" style="width:100%;border-collapse:collapse"><tr><th>Tanggal</th><th>Tempat</th><th>Wilayah</th><th>Kegiatan</th><th>Kontak</th><th>Status Order</th><th>Status</th></tr>'
+ +(tanpaRencana.length?tanpaRencana.map(function(t){
    return '<tr><td style="height:34px"></td><td>'+esc(t.nama)+'</td><td>'+esc(t.wilayah||'-')+'</td><td></td><td>'+esc(t.kontak||t.pic||'-')+'</td><td>'+esc(t.statusOrder||'-')+'</td><td></td></tr>';
- }).join(''):'<tr><td colspan="7">Belum ada tempat di Master List. Tambahkan dulu di Master List Tempat.</td></tr>')
+ }).join(''):'<tr><td colspan="7">'+(db.tempat.length?'Semua tempat sudah punya rencana pada periode ini.':'Belum ada tempat di Master List. Tambahkan dulu di Master List Tempat.')+'</td></tr>')
  +'</table>';
  return '<h1 style="color:#123f2e">Laporan Rencana Kunjungan</h1>'
  +headerLaporanHTML()
- +'<h2 style="color:#123f2e">Tabel Rencana Kunjungan ('+daftar.length+' tempat)</h2>'+tabel;
+ +'<p>Periode '+esc(periode)+' '+tahun+' ('+bulan.map(function(b){return BLN_PANJANG[b-1];}).join(', ')+'). Rencana yang baru ditentukan bulannya tampil dengan tanggal "Belum ditentukan".</p>'
+ +'<h2 style="color:#123f2e">Rencana Kunjungan Periode Ini ('+rencana.length+' rencana)</h2>'+tabel
+ +'<h2 style="color:#123f2e">Tempat Belum Ada Rencana Periode Ini ('+tanpaRencana.length+' tempat)</h2>'+tabelKosong;
 }
 function unduhHTMLLaporan(mode){
  var isi=(mode==='rencana')?rencanaKunjunganHTML():laporanTerpaduHTML();
@@ -966,7 +1020,7 @@ function unduhWordRencana(){unduh('Laporan_Rencana_Kunjungan.doc','<html><head><
 function setModeLaporan(m){modeLaporan=m;render();}
 function halLaporan(){
  var rencana=(modeLaporan==='rencana');
- var list=db.kunjungan.filter(function(k){return k.status==='Terjadwal';}).sort(function(a,b){return a.tanggal<b.tanggal?-1:1;});
+ var list=db.kunjungan.filter(function(k){return k.status==='Terjadwal';}).sort(urutKunjungan);
  return '<div class="card"><h2>Laporan</h2>'
  +'<div class="baris"><button class="'+(rencana?'btn2':'btn')+'" onclick="setModeLaporan(\'terpadu\')">📄 Laporan Terpadu</button>'
  +'<button class="'+(rencana?'btn':'btn2')+'" onclick="setModeLaporan(\'rencana\')">🗓️ Laporan Rencana Kunjungan</button></div>'
@@ -974,7 +1028,7 @@ function halLaporan(){
  +'<div style="flex:1;min-width:110px"><label>Tahun</label><input type="number" value="'+esc(db.tahunLaporan||new Date().getFullYear())+'" onchange="ubahTahunLaporan(this.value)"></div>'
  +'<div style="flex:1;min-width:160px"><label>PIC</label><input value="'+esc(db.pic||db.namaAgronomis||'')+'" onchange="ubahPicLaporan(this.value)"></div></div>'
  +(rencana?''
- :(list.length?'<h3>Pilih Kunjungan Terjadwal</h3><table><tr><th>Pilih</th><th>Tanggal</th><th>Tempat</th><th>Kegiatan</th><th>Status</th></tr>'+list.map(function(k){var t=tempatById(k.tempatId);return '<tr><td><input type="checkbox" style="width:auto" '+(k.dipilihACC!==false?'checked':'')+' onchange="pilihKunjunganACC(\''+k.id+'\',this.checked)"></td><td>'+tglIndo(k.tanggal)+'</td><td>'+esc(t?t.nama:'-')+'</td><td>'+esc(k.kegiatan)+'</td><td>'+chipStatus(k.status)+'</td></tr>';}).join('')+'</table>':'<p class="kecil">Belum ada kunjungan Terjadwal. Buat dulu di Rencana Kunjungan.</p>'))
+ :(list.length?'<h3>Pilih Kunjungan Terjadwal</h3><table><tr><th>Pilih</th><th>Tanggal</th><th>Tempat</th><th>Kegiatan</th><th>Status</th></tr>'+list.map(function(k){var t=tempatById(k.tempatId);return '<tr><td><input type="checkbox" style="width:auto" '+(k.dipilihACC!==false?'checked':'')+' onchange="pilihKunjunganACC(\''+k.id+'\',this.checked)"></td><td>'+labelJadwalKunjungan(k)+'</td><td>'+esc(t?t.nama:'-')+'</td><td>'+esc(k.kegiatan)+'</td><td>'+chipStatus(k.status)+'</td></tr>';}).join('')+'</table>':'<p class="kecil">Belum ada kunjungan Terjadwal. Buat dulu di Rencana Kunjungan.</p>'))
  +(rencana
    ?'<div class="baris" style="margin-top:10px"><button class="btn" onclick="unduhHTMLLaporan(\'rencana\')">Unduh HTML Laporan Rencana Kunjungan (untuk PDF)</button><button class="btn2" onclick="unduhWordRencana()">Unduh Word Laporan Rencana Kunjungan</button></div></div>'
     :'<div class="baris" style="margin-top:10px"><button class="btn" onclick="exportPaketLaporan()">📦 Export Paket Laporan ZIP (PDF + Word + Excel)</button><button class="btn2" onclick="arsipkanPeriodeIni()">🗄️ Arsipkan Periode Ini</button><button class="btn2" onclick="buka(\'arsip\')">Lihat Arsip</button></div>'
@@ -990,7 +1044,7 @@ function pilihKunjungan(x,v){var kPilih=null;db.kunjungan.forEach(function(k){if
 /* ---------- Laporan Terpadu: kunjungan Terjadwal yang dipilih ---------- */
 function kunjunganACC(){
  return db.kunjungan.filter(function(k){return k.status==='Terjadwal'&&k.dipilihACC!==false;})
-  .sort(function(a,b){return a.tanggal<b.tanggal?-1:1;});
+  .sort(urutKunjungan);
 }
 function bulanPeriode(periode){
  var q={'Q1':[1,2,3],'Q2':[4,5,6],'Q3':[7,8,9],'Q4':[10,11,12]}[periode||'Q1'];
@@ -1019,7 +1073,7 @@ function kpiPeriodeHTML(){
 function cuacaTerpilihHTML(dipilih){
  var baris=dipilih.length?dipilih.map(function(k){
    var t=tempatById(k.tempatId), teks=cuacaKunjunganTeks(k);
-   return '<tr><td>'+tglIndo(k.tanggal)+'</td><td>'+esc(t?t.nama:'-')+'</td><td>'+esc(labelDesaKunjungan(k))+'</td><td>'+(teks?esc(teks):'Belum diambil / di luar jangkauan 3 hari BMKG. Ambil di kartu kunjungan saat tanggalnya masuk 3 hari.')+'</td></tr>';
+   return '<tr><td>'+labelJadwalKunjungan(k)+'</td><td>'+esc(t?t.nama:'-')+'</td><td>'+esc(labelDesaKunjungan(k))+'</td><td>'+(k.tanggal?(teks?esc(teks):'Belum diambil / di luar jangkauan 3 hari BMKG. Ambil di kartu kunjungan saat tanggalnya masuk 3 hari.'):'Tanggal belum ditentukan — cuaca tampil setelah tanggal pasti.')+'</td></tr>';
  }).join(''):'<tr><td colspan="4">Belum ada kunjungan Terjadwal yang dipilih.</td></tr>';
  return '<h2 style="color:#123f2e">Cuaca BMKG Kunjungan Terpilih</h2>'
  +'<table border="1" cellspacing="0" cellpadding="6" style="width:100%;border-collapse:collapse"><tr><th>Tanggal</th><th>Tempat</th><th>Desa Cuaca</th><th>Prakiraan</th></tr>'+baris+'</table>';
@@ -1047,7 +1101,7 @@ function laporanTerpaduHTML(){
  var dipilih=kunjunganACC();
  var tabel='<table border="1" cellspacing="0" cellpadding="6" style="width:100%;border-collapse:collapse"><tr><th>Tanggal / Jam</th><th>Tempat</th><th>Wilayah</th><th>Kegiatan</th><th>Kontak</th><th>Status Order</th><th>Status</th><th>Cuaca</th></tr>'
  +(dipilih.length?dipilih.map(function(k){var t=tempatById(k.tempatId);var c=cuacaKunjunganTeks(k);
-   return '<tr><td>'+tglIndo(k.tanggal)+'<br>'+esc(k.jam||'')+' · urutan '+(k.urutan||'-')+'</td><td>'+esc(t?t.nama:'-')+'</td><td>'+esc(t?t.wilayah:'-')+'</td><td>'+esc(k.kegiatan)+'</td><td>'+esc(t?(t.kontak||t.pic):'-')+'</td><td>'+esc(t?t.statusOrder:'-')+'</td><td>'+esc(k.status)+'</td><td>'+(c?esc(c):'-')+'</td></tr>';}).join('')
+   return '<tr><td>'+labelJadwalKunjungan(k)+(k.tanggal?'<br>'+esc(k.jam||'')+' · urutan '+(k.urutan||'-'):'')+'</td><td>'+esc(t?t.nama:'-')+'</td><td>'+esc(t?t.wilayah:'-')+'</td><td>'+esc(k.kegiatan)+'</td><td>'+esc(t?(t.kontak||t.pic):'-')+'</td><td>'+esc(t?t.statusOrder:'-')+'</td><td>'+esc(k.status)+'</td><td>'+(c?esc(c):'-')+'</td></tr>';}).join('')
   :'<tr><td colspan="8">Belum ada kunjungan Terjadwal yang dipilih.</td></tr>')+'</table>';
  var angTerpilih=db.anggaran.filter(function(a){return dipilih.some(function(k){return k.id===a.kunjunganId;});});
  var totRencana=totalAnggaran(angTerpilih);
@@ -1055,7 +1109,7 @@ function laporanTerpaduHTML(){
  var ang='<table border="1" cellspacing="0" cellpadding="6" style="width:100%;border-collapse:collapse"><tr><th>Kategori</th><th>Rincian</th><th>Rencana</th><th>Realisasi / Aktual</th><th>Selisih (Rencana−Aktual)</th><th>Bukti Nota</th></tr>'
  +(dipilih.length?dipilih.map(function(k){var items=anggaranKegiatan(k.id);var t=tempatById(k.tempatId);
    var subR=totalAnggaran(items), subA=items.reduce(function(x,a){return x+(+a.realisasi||0);},0);
-   return '<tr><td colspan="6" style="background:#eef3ec"><b>'+tglIndo(k.tanggal)+' — '+esc(t?t.nama:'-')+' — '+esc(k.kegiatan)+'</b></td></tr>'
+   return '<tr><td colspan="6" style="background:#eef3ec"><b>'+labelJadwalKunjungan(k)+' — '+esc(t?t.nama:'-')+' — '+esc(k.kegiatan)+'</b></td></tr>'
    +(items.length?items.map(function(a){return '<tr><td>'+esc(a.kategori)+'</td><td>'+esc(a.rincian)
      +(a.keteranganKm?'<br><i>Keterangan km: '+esc(a.keteranganKm)+'</i>':'')
      +(a.catatanRealisasi?'<br><i>Catatan realisasi: '+esc(a.catatanRealisasi)+'</i>':'')
@@ -1095,9 +1149,9 @@ function unduhBlob(nama,blob){var a=document.createElement('a');a.href=URL.creat
 function unduh(nama,isi,tipe){unduhBlob(nama,new Blob([isi],{type:tipe}));}
 function csvDari(baris){return '\ufeff'+baris.map(function(r){return r.map(function(c){return '"'+String(c==null?'':c).replace(/"/g,'""')+'"';}).join(';');}).join('\r\n');}
 function databaseKunjunganCSV(){
- var baris=[['Tanggal','Jam','Tempat','Jenis','Wilayah','Kegiatan','Kontak','Status Order','Status','Dipilih Laporan Terpadu','Temuan','Rekomendasi','Cuaca']];
- db.kunjungan.slice().sort(function(a,b){return String(a.tanggal)<String(b.tanggal)?-1:1;}).forEach(function(k){var t=tempatById(k.tempatId);
-  baris.push([k.tanggal,k.jam||'',t?t.nama:'',t?t.jenis:'',t?t.wilayah||'':'',k.kegiatan,t?(t.kontak||t.pic||''):'',t?t.statusOrder||'':'',k.status,(k.status==='Terjadwal'&&k.dipilihACC!==false)?'Ya':'Tidak',k.temuan||'',k.rekomendasi||'',cuacaKunjunganTeks(k)]);});
+ var baris=[['Tanggal','Bulan Rencana','Jam','Tempat','Jenis','Wilayah','Kegiatan','Kontak','Status Order','Status','Dipilih Laporan Terpadu','Temuan','Rekomendasi','Cuaca']];
+ db.kunjungan.slice().sort(urutKunjungan).forEach(function(k){var t=tempatById(k.tempatId);
+  baris.push([k.tanggal||'Belum ditentukan',bulanKunjungan(k),k.jam||'',t?t.nama:'',t?t.jenis:'',t?t.wilayah||'':'',k.kegiatan,t?(t.kontak||t.pic||''):'',t?t.statusOrder||'':'',k.status,(k.status==='Terjadwal'&&k.dipilihACC!==false)?'Ya':'Tidak',k.temuan||'',k.rekomendasi||'',cuacaKunjunganTeks(k)]);});
  return csvDari(baris);
 }
 function databaseAnggaranCSV(){
@@ -1122,8 +1176,8 @@ function tabelDatabaseHTML(judul,kolom,baris){
 }
 function databaseExcelHTML(){
  var master=db.tempat.map(function(t){return [t.nama,t.jenis,t.wilayah||'',t.pic||'',t.kontak||'',t.statusOrder||'',t.prioritas||'',terakhirDikunjungi(t.id)||'Belum pernah'];});
- var kunj=db.kunjungan.slice().sort(function(a,b){return String(a.tanggal)<String(b.tanggal)?-1:1;}).map(function(k){var t=tempatById(k.tempatId);
-  return [k.tanggal,k.jam||'',t?t.nama:'',t?t.jenis:'',t?t.wilayah||'':'',k.kegiatan,t?(t.kontak||t.pic||''):'',t?t.statusOrder||'':'',k.status,(k.status==='Terjadwal'&&k.dipilihACC!==false)?'Ya':'Tidak',k.temuan||'',k.rekomendasi||''];});
+ var kunj=db.kunjungan.slice().sort(urutKunjungan).map(function(k){var t=tempatById(k.tempatId);
+  return [k.tanggal||'Belum ditentukan',bulanKunjungan(k),k.jam||'',t?t.nama:'',t?t.jenis:'',t?t.wilayah||'':'',k.kegiatan,t?(t.kontak||t.pic||''):'',t?t.statusOrder||'':'',k.status,(k.status==='Terjadwal'&&k.dipilihACC!==false)?'Ya':'Tidak',k.temuan||'',k.rekomendasi||''];});
  var fu=db.follow.map(function(f){var t=tempatById(f.tempatId);return [f.judul,t?t.nama:'',f.pic||'',f.deadline,f.status,f.prioritas||'',f.catatan||'',f.fotoBukti?'Ada':'Belum ada'];});
  var ang=db.anggaran.map(function(a){var k=kunjunganById(a.kunjunganId),t=k?tempatById(k.tempatId):null;
   return [k?k.tanggal:'',t?t.nama:'',k?k.kegiatan:'',a.kategori,a.rincian,a.jumlah,a.harga,a.total,+a.realisasi||0,(+a.total||0)-(+a.realisasi||0),a.buktiNota?'Ada':'Belum ada',a.catatanRealisasi||'',a.tanggalRealisasi||'',a.keteranganKm||''];});
@@ -1133,7 +1187,7 @@ function databaseExcelHTML(){
  return '<html><head><meta charset="utf-8"></head><body>'
  +'<h1>Database Rencana Kerja Agronomis</h1>'+headerLaporanHTML()
  +tabelDatabaseHTML('Master List Tempat',['Tempat','Jenis','Wilayah','PIC','Kontak','Status Order','Prioritas','Terakhir Dikunjungi'],master)
- +tabelDatabaseHTML('Kunjungan',['Tanggal','Jam','Tempat','Jenis','Wilayah','Kegiatan','Kontak','Status Order','Status','Dipilih Laporan','Temuan','Rekomendasi'],kunj)
+ +tabelDatabaseHTML('Kunjungan',['Tanggal','Bulan Rencana','Jam','Tempat','Jenis','Wilayah','Kegiatan','Kontak','Status Order','Status','Dipilih Laporan','Temuan','Rekomendasi'],kunj)
  +tabelDatabaseHTML('Follow-up',['Tindak Lanjut','Tempat','PIC/Kontak','Target','Status','Prioritas','Catatan','Foto Bukti'],fu)
  +tabelDatabaseHTML('Anggaran: Rencana vs Realisasi',['Tanggal Kegiatan','Tempat','Kegiatan','Kategori','Rincian','Jumlah','Harga Satuan','Rencana','Realisasi/Aktual','Selisih','Bukti Nota','Catatan Realisasi','Tanggal Realisasi','Keterangan Km'],ang)
  +tabelDatabaseHTML('KPI 12 Bulan '+tahun+' (realisasi/target)',['Bulan','Kunjungan','Repeat Order','Prospek','Laporan','Anggaran Rencana','Anggaran Realisasi','Selisih'],kpi)
@@ -1165,25 +1219,25 @@ function laporanPDFBaris(){
  kosong();tambah('JADWAL KUNJUNGAN TERPILIH ('+dipilih.length+')');
  if(!dipilih.length)tambah('- Belum ada kunjungan Terjadwal yang dipilih.');
  dipilih.forEach(function(k,i){var t=tempatById(k.tempatId);
-   tambah((i+1)+'. '+tglIndo(k.tanggal)+' '+(k.jam||'')+' - '+(t?t.nama:'-')+' ('+(t?t.wilayah||'-':'-')+') - '+k.kegiatan);
+   tambah((i+1)+'. '+labelJadwalKunjungan(k)+' '+(k.jam||'')+' - '+(t?t.nama:'-')+' ('+(t?t.wilayah||'-':'-')+') - '+k.kegiatan);
    tambah('   Kontak: '+(t?(t.kontak||t.pic||'-'):'-')+' | Status Order: '+(t?t.statusOrder||'-':'-')+' | Status: '+k.status);
    var c=cuacaKunjunganTeks(k);if(c)tambah('   Cuaca: '+c);
  });
  kosong();tambah('RUTE & TOTAL KM');
  tambah('Total km terpilih (anggaran Mobilisasi): '+totalKm(dipilih)+' km');
- var perTanggal={};dipilih.forEach(function(k){(perTanggal[k.tanggal]=perTanggal[k.tanggal]||[]).push(k);});
+ var perTanggal={};dipilih.forEach(function(k){if(!k.tanggal)return;(perTanggal[k.tanggal]=perTanggal[k.tanggal]||[]).push(k);});
  Object.keys(perTanggal).sort().forEach(function(tgl){
    var hari=urutRute(perTanggal[tgl]);
    tambah(tglIndo(tgl)+': '+hari.map(function(k){var t=tempatById(k.tempatId);return (k.jam||'')+' '+(t?t.nama:'-');}).join(' -> '));
    tambah('   Rute Google Maps: '+linkRuteGMaps(hari));
  });
  dipilih.forEach(function(k){mobilisasiKegiatan(k.id).forEach(function(a){var t=tempatById(k.tempatId);
-   tambah('Keterangan km '+tglIndo(k.tanggal)+' '+(t?t.nama:'-')+': '+(+a.jumlah||0)+' km - '+(a.keteranganKm||'belum diisi'));
+   tambah('Keterangan km '+labelJadwalKunjungan(k)+' '+(t?t.nama:'-')+': '+(+a.jumlah||0)+' km - '+(a.keteranganKm||'belum diisi'));
  });});
  kosong();tambah('CUACA BMKG KUNJUNGAN TERPILIH');
  if(!dipilih.length)tambah('- Belum ada kunjungan terpilih.');
  dipilih.forEach(function(k){var t=tempatById(k.tempatId);
-   tambah('- '+tglIndo(k.tanggal)+' '+(t?t.nama:'-')+' ('+labelDesaKunjungan(k)+'): '+(cuacaKunjunganTeks(k)||'belum diambil / di luar jangkauan 3 hari BMKG'));
+   tambah('- '+labelJadwalKunjungan(k)+' '+(t?t.nama:'-')+' ('+labelDesaKunjungan(k)+'): '+(cuacaKunjunganTeks(k)||'belum diambil / di luar jangkauan 3 hari BMKG'));
  });
  var kp=kpiPeriode();kosong();
  tambah('TARGET & REALISASI KPI PERIODE '+(db.periodeACC||'Q1')+' '+kp.tahun);
@@ -1201,7 +1255,7 @@ function laporanPDFBaris(){
  if(!dipilih.length)tambah('- Belum ada kunjungan terpilih.');
  dipilih.forEach(function(k){var t=tempatById(k.tempatId),items=anggaranKegiatan(k.id);
    var subR=totalAnggaran(items),subA=items.reduce(function(x,a){return x+(+a.realisasi||0);},0);
-   tambah(tglIndo(k.tanggal)+' - '+(t?t.nama:'-')+' - '+k.kegiatan);
+   tambah(labelJadwalKunjungan(k)+' - '+(t?t.nama:'-')+' - '+k.kegiatan);
    if(!items.length)tambah('   Belum ada anggaran.');
    items.forEach(function(a){tambah('   '+a.kategori+' | '+a.rincian+' | rencana '+rp(a.total)+' | realisasi '+rp(a.realisasi)+' | selisih '+rp((+a.total||0)-(+a.realisasi||0))+' | bukti nota '+(a.buktiNota?'ada':'belum ada')+(a.catatanRealisasi?' | '+a.catatanRealisasi:''));});
    tambah('   Subtotal: rencana '+rp(subR)+' | realisasi '+rp(subA)+' | selisih '+rp(subR-subA));
@@ -1538,7 +1592,7 @@ function realisasiKPI(bulan,tahun){
    selesai.forEach(function(k){var t=tempatById(k.tempatId);if(t&&t.statusOrder===status)set[t.id]=1;});
    return Object.keys(set).length;
  }
- var kunjBulan=db.kunjungan.filter(function(k){return k.status!=='Batal'&&+String(k.tanggal).slice(0,4)===tahun&&+String(k.tanggal).slice(5,7)===bulan;});
+ var kunjBulan=db.kunjungan.filter(function(k){return k.status!=='Batal'&&bulanKunjungan(k)===tahun+'-'+String(bulan).padStart(2,'0');});
  var ang=db.anggaran.filter(function(a){return kunjBulan.some(function(k){return k.id===a.kunjunganId;});});
  var kunci=tahun+'-'+String(bulan).padStart(2,'0');
  return {kunjungan:selesai.length,repeatOrder:tempatUnik('Repeat Order'),prospek:tempatUnik('Prospek'),
@@ -1627,12 +1681,12 @@ function halRiwayat(){
  +'<a class="btn2" style="text-decoration:none" target="_blank" rel="noopener" href="'+esc(gmapsLink(t))+'">📍 Google Maps</a></div></div>';
  var peristiwa=[];
  kunj.forEach(function(k){
-   peristiwa.push({tanggal:k.tanggal,urutan:2,html:'<b>'+(k.status==='Selesai'?'✅ Kunjungan selesai':'🗓️ Kunjungan terjadwal')+': '+esc(k.kegiatan)+'</b> '+chipStatus(k.status)
-    +'<br><span class="kecil">'+tglIndo(k.tanggal)+' '+esc(k.jam||'')+' · urutan rute '+(k.urutan||'-')+'</span>'
+   peristiwa.push({tanggal:kunciUrutKunjungan(k),urutan:2,html:'<b>'+(k.status==='Selesai'?'✅ Kunjungan selesai':'🗓️ Kunjungan terjadwal')+': '+esc(k.kegiatan)+'</b> '+chipStatus(k.status)
+    +'<br><span class="kecil">'+labelJadwalKunjungan(k)+(k.tanggal?' '+esc(k.jam||'')+' · urutan rute '+(k.urutan||'-'):'')+'</span>'
     +(k.temuan?'<br>Temuan: '+esc(k.temuan):'')+(k.rekomendasi?'<br>Rekomendasi: '+esc(k.rekomendasi):'')
     +(cuacaKunjunganTeks(k)?'<br><span class="kecil">🌦️ '+esc(cuacaKunjunganTeks(k))+'</span>':'')});
    var items=anggaranKegiatan(k.id);
-   if(items.length)peristiwa.push({tanggal:k.tanggal,urutan:1,html:'<b>💰 Anggaran kegiatan '+esc(k.kegiatan)+'</b><br><span class="kecil">'+tglIndo(k.tanggal)+' · rencana '+rp(totalAnggaran(items))+' · realisasi '+rp(items.reduce(function(s,a){return s+(+a.realisasi||0);},0))+' · '+items.map(function(a){return esc(a.kategori)+' '+rp(a.total);}).join(', ')+'</span>'});
+   if(items.length)peristiwa.push({tanggal:kunciUrutKunjungan(k),urutan:1,html:'<b>💰 Anggaran kegiatan '+esc(k.kegiatan)+'</b><br><span class="kecil">'+labelJadwalKunjungan(k)+' · rencana '+rp(totalAnggaran(items))+' · realisasi '+rp(items.reduce(function(s,a){return s+(+a.realisasi||0);},0))+' · '+items.map(function(a){return esc(a.kategori)+' '+rp(a.total);}).join(', ')+'</span>'});
  });
  fu.forEach(function(f){
    var lewat=f.status!=='Selesai'&&f.deadline&&f.deadline<hariIni();
@@ -1780,6 +1834,7 @@ function cuacaKunjunganTeks(k){
 }
 function cuacaKunjunganHTML(k){
  if(k.status!=='Terjadwal')return '';
+ if(!k.tanggal)return '<div class="cuacaMini">🌦️ Cuaca BMKG tampil setelah tanggal kunjungan ditentukan.</div>';
  var adm4=adm4Kunjungan(k);
  var teks=cuacaKunjunganTeks(k);
  if(teks)return '<div class="cuacaMini">🌦️ <b>Cuaca '+tglIndo(k.tanggal)+':</b> '+esc(teks)+'</div>';
@@ -1962,7 +2017,7 @@ function ambilCuacaBMKG(paksa){
 
 
 function halAnggaran(){
- var urut=db.kunjungan.slice().sort(function(a,b){return a.tanggal<b.tanggal?-1:1;});
+ var urut=db.kunjungan.slice().sort(urutKunjungan);
  var cocok=function(k){return (!filterAngKegiatan||k.id===filterAngKegiatan)&&(!filterAngTempat||k.tempatId===filterAngTempat);};
  var grup=urut.filter(cocok).map(function(k){return {k:k,items:anggaranKegiatan(k.id)};}).filter(function(g){return g.items.length;});
  var takTerhubung=(!filterAngKegiatan&&!filterAngTempat)?db.anggaran.filter(function(a){return !kunjunganById(a.kunjunganId);}):[];
@@ -2084,9 +2139,9 @@ function halKalender(){
  var th=new Date().getFullYear();
  return '<div class="card"><h2>Kalender Tahunan Detail '+th+'</h2><div class="kal">'
  +BLN.map(function(b,m){
-   var list=db.kunjungan.filter(function(k){return +k.tanggal.slice(0,4)===th&&+k.tanggal.slice(5,7)===m+1;}).sort(function(a,c){return a.tanggal<c.tanggal?-1:1;});
+   var list=db.kunjungan.filter(function(k){return bulanKunjungan(k)===th+'-'+String(m+1).padStart(2,'0');}).sort(urutKunjungan);
    return '<div class="bln"><b>'+b+' '+th+'</b><div class="kecil">'+list.length+' kunjungan · '+list.filter(function(k){return k.status==='Selesai';}).length+' selesai</div>'
-   +(list.length?list.map(function(k){var t=tempatById(k.tempatId);return '<p>'+k.tanggal.slice(8)+' — <b>'+esc(t?t.nama:'-')+'</b><br><span class="kecil">'+esc(k.kegiatan)+' · '+esc(t?t.wilayah:'')+' · '+esc(t?(t.kontak||t.pic):'')+'</span> '+chipStatus(k.status)+'</p>';}).join(''):'<p class="kecil">Tidak ada jadwal.</p>')+'</div>';
+   +(list.length?list.map(function(k){var t=tempatById(k.tempatId);return '<p>'+(k.tanggal?k.tanggal.slice(8):'—')+' — <b>'+esc(t?t.nama:'-')+'</b><br><span class="kecil">'+esc(k.kegiatan)+' · '+esc(t?t.wilayah:'')+' · '+esc(t?(t.kontak||t.pic):'')+(k.tanggal?'':' · tanggal belum ditentukan')+'</span> '+chipStatus(k.status)+'</p>';}).join(''):'<p class="kecil">Tidak ada jadwal.</p>')+'</div>';
  }).join('')+'</div></div>';
 }
 
@@ -2128,9 +2183,10 @@ function validasiData(){
  var jadwal={};
  db.kunjungan.forEach(function(k){
    var t=tempatById(k.tempatId);
-   if(!k.tanggal)out.push('Tanggal kosong: kunjungan "'+(k.kegiatan||'-')+'" '+(t?'ke '+t.nama:'')+' belum ada tanggal.');
-   var kj=k.tempatId+'|'+k.tanggal+'|'+String(k.kegiatan||'').trim().toLowerCase();
-   if(k.tanggal&&jadwal[kj])out.push('Jadwal dobel: '+(t?t.nama:'-')+' · '+tglIndo(k.tanggal)+' · '+k.kegiatan);
+   if(!k.tanggal&&!k.bulanRencana)out.push('Bulan kosong: kunjungan "'+(k.kegiatan||'-')+'" '+(t?'ke '+t.nama:'')+' belum ada bulan rencana maupun tanggal.');
+   if(!k.tanggal&&k.status==='Selesai')out.push('Tanggal kosong: kunjungan selesai "'+(k.kegiatan||'-')+'" '+(t?'ke '+t.nama:'')+' belum ada tanggal pasti.');
+   var kj=k.tempatId+'|'+(k.tanggal||('bulan:'+bulanKunjungan(k)))+'|'+String(k.kegiatan||'').trim().toLowerCase();
+   if(jadwal[kj])out.push('Jadwal dobel: '+(t?t.nama:'-')+' · '+labelJadwalKunjungan(k)+' · '+k.kegiatan);
    jadwal[kj]=1;
  });
  db.anggaran.forEach(function(a){if(!a.kunjunganId||!kunjunganById(a.kunjunganId))out.push('Anggaran tanpa kegiatan: '+a.kategori+' '+rp(a.total)+' belum terhubung ke kunjungan.');});
@@ -2410,7 +2466,7 @@ function halLainnya(){
  h+='<div class="card"><h2>🔎 Validasi Data</h2>'
  +(masalah.length?'<div class="banner merahb"><b>'+masalah.length+' masalah ditemukan:</b><br>'+masalah.map(esc).join('<br>')+'</div>':'<p>✅ Tidak ada masalah: tidak ada jadwal dobel, tanggal kosong, anggaran tanpa kegiatan, kontak kosong, atau tempat dobel.</p>')
  +'<p class="kecil">Aturan yang dijaga saat input: tempat dobel ditolak, kontak kosong ditolak, jadwal dobel (tempat+tanggal+kegiatan sama) ditolak, tanggal kosong ditolak, anggaran tanpa kegiatan ditolak.</p>'
- +'<h3>Data</h3><p class="kecil">v1.4.2 membuat desa cuaca tempat otomatis mengikuti kolom Wilayah: isi nama desa (cth Surantih), saat Simpan sistem mencari desa itu dan memakainya untuk cuaca kartu kunjungan; kalau ada beberapa desa bernama sama, pilih lewat tombol Cari Desa Cuaca. v1.4.1 memperbaiki target KPI supaya tersimpan terpisah per bulan dan tahun. v1.4.0 menambah login lokal, Info Login, Kelola Pengguna, dan Log Aktivitas sama AgroCore; data tetap real kosong seperti v1.3.2 (data lama &amp; data contoh dikosongkan satu kali, termasuk arsip dan snapshot). Data baru yang kamu isi sesudahnya tersimpan normal. Reset mengosongkan semua data rencana kerja di perangkat ini, tetapi akun, sesi login, dan log aktivitas tetap ada.</p><div class="baris"><button class="btnMerah" onclick="kosongkan()">Reset Kosongkan</button></div>'
+ +'<h3>Data</h3><p class="kecil">v1.4.3 memisahkan Bulan, Tahun, dan Tanggal di form rencana: tanggal boleh kosong untuk rencana awal per bulan (tampil "Belum ditentukan" di Laporan Rencana Kunjungan), lalu ditentukan menyusul lewat tombol Tentukan Tanggal. v1.4.2 membuat desa cuaca tempat otomatis mengikuti kolom Wilayah: isi nama desa (cth Surantih), saat Simpan sistem mencari desa itu dan memakainya untuk cuaca kartu kunjungan; kalau ada beberapa desa bernama sama, pilih lewat tombol Cari Desa Cuaca. v1.4.1 memperbaiki target KPI supaya tersimpan terpisah per bulan dan tahun. v1.4.0 menambah login lokal, Info Login, Kelola Pengguna, dan Log Aktivitas sama AgroCore; data tetap real kosong seperti v1.3.2 (data lama &amp; data contoh dikosongkan satu kali, termasuk arsip dan snapshot). Data baru yang kamu isi sesudahnya tersimpan normal. Reset mengosongkan semua data rencana kerja di perangkat ini, tetapi akun, sesi login, dan log aktivitas tetap ada.</p><div class="baris"><button class="btnMerah" onclick="kosongkan()">Reset Kosongkan</button></div>'
  +'</div>';
  return h+'</div>';
 }
