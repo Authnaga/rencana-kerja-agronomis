@@ -96,13 +96,13 @@ body.belumLogin #loginGate{display:flex;min-height:100vh;align-items:center;just
 <div id="loginGate" aria-live="polite"></div>
 <div class="layout" id="appLayout">
 <aside>
-<div class="logo">🌴 RENCANA<span> KERJA</span></div><div class="sub">Rencana Kerja Agronomis · v1.5.9</div>
+<div class="logo">🌴 RENCANA<span> KERJA</span></div><div class="sub">Rencana Kerja Agronomis · v1.6.0</div>
 <nav id="nav"></nav>
 <div id="profilSidebar"></div>
 <p class="kecil" style="margin-top:16px">Data, akun, sesi, dan log tersimpan di perangkat ini (offline). Mulai kosong — tambah tempat pertama di Master List Tempat.</p>
 </aside>
 <main>
-<div class="kepala"><div><h1>Rencana Kerja Agronomis<br><span>v1.5.9</span></h1>
+<div class="kepala"><div><h1>Rencana Kerja Agronomis<br><span>v1.6.0</span></h1>
 <div class="kecil" id="tglHariIni"></div></div>
 <div class="baris">
 <button class="btn2" onclick="backupJSON()">Backup JSON</button>
@@ -116,7 +116,7 @@ body.belumLogin #loginGate{display:flex;min-height:100vh;align-items:center;just
 
 <script>
 var KUNCI='kegiatanAgronomisV3';
-var VERSI='1.5.9';
+var VERSI='1.6.0';
 var MENU=[['dashboard','🏠 Dashboard'],['master','📋 Master List Tempat'],['rencana','🗓️ Rencana Kunjungan + Follow-up'],['rute','🗺️ Peta Rute Kunjungan'],['kpi','🎯 Target & Realisasi KPI'],['riwayat','↩️ Riwayat per Tempat'],['cuaca','🌦️ Prakiraan Cuaca'],['mobilisasi','🚗 Mobilisasi & Jarak Perjalanan'],['kalender','📅 Kalender Tahunan'],['laporan','📄 Laporan'],['arsip','📦 Arsip Periode / Tahun'],['infoLogin','👤 Info Login'],['logAktivitas','🧾 Log Aktivitas'],['lainnya','⚙️ Lainnya: PWA, Backup & Uji']];
 var BLN=['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
 var halaman='dashboard', editTempatId=null, prefillTempat='', filterWilayah='', pilihanCustomer={}, pkWilayah='', pkStatusRencana='belum', pkMinOrder=0, pkCari='', lapWilayah='', lapMinOrder=0, lapCari='', modeLaporan='terpadu', fuFilterStatus='semua';
@@ -1114,6 +1114,8 @@ function buka(h){
 }
 function chipStatus(s){var k=s==='Selesai'?'':(s==='Terjadwal'?'emas':(s==='Batal'?'merah':'kuning'));return '<span class="chip '+k+'">'+esc(s)+'</span>';}
 function tempatTerjadwal(){var ada={},hasil=[];db.kunjungan.filter(function(k){return k.status==='Terjadwal';}).sort(function(a,b){var ba=bulanKunjungan(a),bb=bulanKunjungan(b);if(ba!==bb)return ba<bb?-1:1;return totalOrderTempat(tempatById(b.tempatId))-totalOrderTempat(tempatById(a.tempatId));}).forEach(function(k){if(!ada[k.tempatId]){ada[k.tempatId]=k;hasil.push(k);}});return hasil;}
+function followTerjadwal(tempatId){var k=tempatTerjadwal().filter(function(x){return x.tempatId===tempatId;})[0];if(!k)return null;return db.follow.filter(function(f){return f.kunjunganId===k.id;})[0]||db.follow.filter(function(f){return f.tempatId===tempatId;})[0]||null;}
+function muatFollowTerpilih(){var f=followTerjadwal(document.getElementById('fTempat').value);document.getElementById('fStatus').value=f?statusFollow(f):'Dijadwalkan';document.getElementById('fCatatan').value=f?(f.catatan||''):'';}
 function opsiTempatTerjadwal(sel){var list=tempatTerjadwal();if(!list.length)return '<option value="">Belum ada customer yang dijadwalkan</option>';return list.map(function(k){var t=tempatById(k.tempatId);return '<option value="'+k.tempatId+'"'+(k.tempatId===sel?' selected':'')+'>'+esc(t?t.nama:'-')+' ('+esc(kategoriKunjungan(k))+' · '+(k.tanggal?esc(tglIndo(k.tanggal)):esc(labelBulanKunci(bulanKunjungan(k))))+' · Total Order '+totalOrderTempat(t)+')</option>';}).join('');}
 function opsiTempat(sel){return db.tempat.slice().sort(function(a,b){var d=totalOrderTempat(b)-totalOrderTempat(a);return d!==0?d:String(a.nama).localeCompare(String(b.nama));}).map(function(t){return '<option value="'+t.id+'"'+(t.id===sel?' selected':'')+'>'+esc(t.nama)+' ('+esc(t.jenis)+' · Total Order '+totalOrderTempat(t)+')</option>';}).join('');}
 
@@ -1318,12 +1320,12 @@ function halRencana(){
  +'<h3>Flow Audit Atasan</h3><p class="kecil">Output rencana kunjungan (Laporan Rencana Kunjungan) diaudit atasan: tanggal, kontak, dan kategori kegiatan diisi di template, lalu file-nya diimpor kembali ke sistem.</p>'
  +tombolAuditHTML()+'</div>';
 
- var terjadwalFu=tempatTerjadwal(); var selFu=terjadwalFu.length?terjadwalFu[0].tempatId:'';
+ var terjadwalFu=tempatTerjadwal(); var selFu=terjadwalFu.length?terjadwalFu[0].tempatId:''; var followAwal=selFu?followTerjadwal(selFu):null;
  var h=picker+'<div class="card" style="margin-top:14px"><h2>Follow-up Kegiatan</h2><p class="kecil">Follow-up muncul otomatis setelah customer dipilih/direncanakan (dari Pilih Customer di atas atau Impor Hasil Audit), satu per rencana, tidak dobel. Alur statusnya: Dijadwalkan → Sudah Dihubungi → Sudah Follow Up → Menunggu Respons → Selesai, atau Batal. Follow-up manual tetap bisa ditambah di bawah.</p>'
-  +'<h3>Tambah Follow-up</h3><p class="kecil">Pilihan tempat hanya customer yang sudah dijadwalkan. Cukup isi status dan catatan.</p><label>Tempat (sudah dijadwalkan)</label><select id="fTempat">'+opsiTempatTerjadwal(selFu)+'</select>'
- +'<label>Status</label><select id="fStatus">'+opsiStatusFollow('Dijadwalkan')+'</select>'
- +'<label>Catatan</label><textarea id="fCatatan" rows="2" placeholder="cth: menunggu respons PIC"></textarea>'
- +'<button class="btn" onclick="simpanFollow()">+ Follow-up</button></div>';
+   +'<h3>Follow-up Customer Terjadwal</h3><p class="kecil">Pilihan tempat hanya customer yang sudah dijadwalkan. Ubah status dan catatan di sini, lalu Simpan Perubahan: data di bawah dan di Laporan Terpadu ikut berubah, bukan menambah follow-up baru.</p><label>Tempat (sudah dijadwalkan)</label><select id="fTempat" onchange="muatFollowTerpilih()">'+opsiTempatTerjadwal(selFu)+'</select>'
+ +'<label>Status</label><select id="fStatus">'+opsiStatusFollow(followAwal?statusFollow(followAwal):'Dijadwalkan')+'</select>'
+ +'<label>Catatan</label><textarea id="fCatatan" rows="2" placeholder="cth: menunggu respons PIC">'+esc(followAwal?(followAwal.catatan||''):'')+'</textarea>'
+ +'<button class="btn" onclick="simpanFollow()">Simpan Perubahan</button></div>';
  var lewatFu=followLewatTarget();
  var bannerLewat=lewatFu.length?'<div class="banner merahb"><b>⏰ Pengingat: '+lewatFu.length+' follow-up lewat target.</b><br>'+lewatFu.map(function(f){var t=tempatById(f.tempatId);return esc(f.judul)+' — '+esc(t?t.nama:'-')+' · target '+tglIndo(f.deadline)+' ('+Math.abs(hariLalu(f.deadline))+' hari lewat) · PIC '+esc(f.pic||'-');}).join('<br>')+'</div>':'';
  var list=db.kunjungan.slice().sort(function(a,b){var ba=bulanKunjungan(a),bb=bulanKunjungan(b);if(ba!==bb)return ba<bb?1:-1;var d=totalOrderTempat(tempatById(b.tempatId))-totalOrderTempat(tempatById(a.tempatId));return d!==0?d:urutKunjungan(a,b);});
@@ -1497,10 +1499,21 @@ function simpanFollow(){
  if(!tempatId){pesan('Belum ada customer yang dijadwalkan. Pilih customer dulu di atas.');return;}
  var t=tempatById(tempatId);
  var k=tempatTerjadwal().filter(function(x){return x.tempatId===tempatId;})[0];
+ var statusBaru=document.getElementById('fStatus').value;
+ var catatanBaru=document.getElementById('fCatatan').value.trim();
+ var ada=followTerjadwal(tempatId);
+ if(ada){
+  var asal=statusFollow(ada);
+  ada.status=statusBaru; ada.catatan=catatanBaru;
+  if(statusBaru==='Selesai')ada.selesaiPada=hariIni();
+  simpan();addLog('Data','Ubah follow-up','Follow-up "'+ada.judul+'" di '+(t?t.nama:'-')+' berubah status '+asal+' → '+statusBaru+(catatanBaru?', catatan: '+catatanBaru:'')+'.',{tempat:t?t.nama:'',kegiatan:ada.judul});render();pesan('Perubahan follow-up tersimpan. Daftar di bawah dan Laporan Terpadu ikut terupdate.');
+  return;
+ }
  var judul='Follow-up '+kategoriKunjungan(k)+(k&&k.kegiatan?': '+k.kegiatan:' '+(t?t.nama:''));
- var target=k?(k.tanggal||akhirBulanRencana(k)):hariIni();
- var baru={id:id(),judul:judul,tempatId:tempatId,kunjunganId:k?k.id:'',otomatis:false,pic:kontakDari(tempatId),deadline:target,status:document.getElementById('fStatus').value,prioritas:'Biasa',catatan:document.getElementById('fCatatan').value.trim(),fotoBukti:'',dibuatPada:hariIni()};
- db.follow.push(baru);simpan();addLog('Data','Tambah follow-up','Follow-up "'+baru.judul+'" untuk '+(t?t.nama:'-')+' (status '+baru.status+(baru.catatan?', catatan: '+baru.catatan:'')+') ditambahkan.',{tempat:t?t.nama:'',kegiatan:baru.judul});render();pesan('Follow-up tersimpan.');
+ var target=k?(k.tanggal||(function(){var b=bulanKunjungan(k).split('-');return b[0]+'-'+b[1]+'-'+String(new Date(+b[0],+b[1],0).getDate()).padStart(2,'0');})()):hariIni();
+ var baru={id:id(),judul:judul,tempatId:tempatId,kunjunganId:k?k.id:'',otomatis:false,pic:kontakDari(tempatId),deadline:target,status:statusBaru,prioritas:'Biasa',catatan:catatanBaru,fotoBukti:'',dibuatPada:hariIni()};
+ if(statusBaru==='Selesai')baru.selesaiPada=hariIni();
+ db.follow.push(baru);simpan();addLog('Data','Tambah follow-up','Follow-up "'+baru.judul+'" untuk '+(t?t.nama:'-')+' (status '+baru.status+(baru.catatan?', catatan: '+baru.catatan:'')+') ditambahkan.',{tempat:t?t.nama:'',kegiatan:baru.judul});render();pesan('Follow-up tersimpan. Daftar di bawah dan Laporan Terpadu ikut terupdate.');
 }
 
 function ubahFollow(x,s){var fUbah=null,asal='';db.follow.forEach(function(f){if(f.id===x){fUbah=f;asal=statusFollow(f);f.status=s;if(s==='Selesai')f.selesaiPada=hariIni();}});simpan();if(fUbah){var tFu=tempatById(fUbah.tempatId);addLog('Data','Ubah status follow-up','Follow-up "'+fUbah.judul+'" di '+(tFu?tFu.nama:'-')+' berubah status '+asal+' → '+s+'.',{tempat:tFu?tFu.nama:'',kegiatan:fUbah.judul});}render();}
