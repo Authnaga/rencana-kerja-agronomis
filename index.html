@@ -96,13 +96,13 @@ body.belumLogin #loginGate{display:flex;min-height:100vh;align-items:center;just
 <div id="loginGate" aria-live="polite"></div>
 <div class="layout" id="appLayout">
 <aside>
-<div class="logo">🌴 RENCANA<span> KERJA</span></div><div class="sub">Rencana Kerja Agronomis · v1.6.9</div>
+<div class="logo">🌴 RENCANA<span> KERJA</span></div><div class="sub">Rencana Kerja Agronomis · v1.6.10</div>
 <nav id="nav"></nav>
 <div id="profilSidebar"></div>
 <p class="kecil" style="margin-top:16px">Data bersama tim, akun, sesi, dan log tersimpan di perangkat ini (offline). Anggota yang login melanjutkan data yang sudah ada.</p>
 </aside>
 <main>
-<div class="kepala"><div><h1>Rencana Kerja Agronomis<br><span>v1.6.9</span></h1>
+<div class="kepala"><div><h1>Rencana Kerja Agronomis<br><span>v1.6.10</span></h1>
 <div class="kecil" id="tglHariIni"></div></div>
 <div class="baris">
 <button class="btn2" onclick="backupJSON()">Backup JSON</button>
@@ -116,7 +116,7 @@ body.belumLogin #loginGate{display:flex;min-height:100vh;align-items:center;just
 
 <script>
 var KUNCI='kegiatanAgronomisV3';
-var VERSI='1.6.9';
+var VERSI='1.6.10';
 var MENU=[['dashboard','🏠 Dashboard'],['master','📋 Master List Tempat'],['rencana','🗓️ Rencana Kunjungan + Follow-up'],['rute','🗺️ Peta Rute Kunjungan'],['kpi','🎯 Target & Realisasi KPI'],['riwayat','↩️ Riwayat per Tempat'],['cuaca','🌦️ Prakiraan Cuaca'],['mobilisasi','🚗 Mobilisasi & Jarak Perjalanan'],['kalender','📅 Kalender Tahunan'],['laporan','📄 Laporan'],['arsip','📦 Arsip Periode / Tahun'],['infoLogin','👤 Info Login'],['logAktivitas','🧾 Log Aktivitas'],['lainnya','⚙️ Lainnya: PWA, Backup & Uji']];
 var BLN=['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
 var halaman='dashboard', editTempatId=null, prefillTempat='', filterWilayah='', pilihanCustomer={}, pkWilayah='', pkStatusRencana='belum', pkMinOrder=0, pkCari='', lapWilayah='', lapMinOrder=0, lapCari='', modeLaporan='terpadu', fuFilterStatus='semua';
@@ -2115,8 +2115,646 @@ function unduhHTMLLaporanSiap(mode){
  unduh(judul.replace(/ /g,'_')+'.html',html,'text/html');
  pesan('HTML laporan terunduh. Buka filenya, lalu Cetak → Simpan sebagai PDF.');
 }
-function unduhWordRencana(){unduh('Laporan_Rencana_Kunjungan.doc','<html><head><meta charset="utf-8"><style>@page WordSection1{size:29.7cm 21cm;mso-page-orientation:landscape;margin:1.27cm}div.WordSection1{page:WordSection1}</style></head><body><div class="WordSection1">'+rencanaKunjunganHTML()+'</div></body></html>','application/msword');}
-function unduhWordJadwal(){unduh('Laporan_Jadwal_Kunjungan.doc','<html><head><meta charset="utf-8"><style>@page WordSection1{size:29.7cm 21cm;mso-page-orientation:landscape;margin:1.27cm}div.WordSection1{page:WordSection1}</style></head><body><div class="WordSection1">'+jadwalKunjunganHTML()+'</div></body></html>','application/msword');}
+/* ============================================================
+   v1.6.10 OOXML Office 2021 (arahan ro 22 Dec 2026): semua
+   output Word menjadi .docx dan Excel menjadi .xlsx asli
+   (OOXML/ZIP), bukan lagi HTML bernama .doc/.xls. Generator
+   ditulis sendiri tanpa CDN/library, memakai pembuat ZIP
+   yang sudah ada (buatZIPBytes). Isi laporan, kop, tabel,
+   gambar peta tertanam, nama file dasar, dan alur unduh
+   tetap sama; PDF/CSV/ZIP/JSON tidak berubah.
+   ============================================================ */
+var MIME_DOCX='application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+var MIME_XLSX='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+function escXML(s){
+ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+  .replace(/"/g,'&quot;').replace(/'/g,'&apos;')
+  .replace(/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/g,'');
+}
+function dekodeEntitasHTML(s){
+ return String(s==null?'':s)
+  .replace(/&#x([0-9a-fA-F]+);/g,function(_,h){return String.fromCodePoint(parseInt(h,16));})
+  .replace(/&#(\d+);/g,function(_,d){return String.fromCodePoint(+d);})
+  .replace(/&nbsp;/g,'\u00A0').replace(/&lt;/g,'<').replace(/&gt;/g,'>')
+  .replace(/&quot;/g,'"').replace(/&apos;/g,"'").replace(/&amp;/g,'&');
+}
+function parseAtributHTML(teks){
+ var attrs={}, re=/([a-zA-Z_:][-a-zA-Z0-9_:.]*)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'`=<>]+)))?/g, m;
+ while((m=re.exec(teks||''))){
+  var v=m[2]!=null?m[2]:(m[3]!=null?m[3]:(m[4]!=null?m[4]:''));
+  attrs[m[1].toLowerCase()]=dekodeEntitasHTML(v);
+ }
+ return attrs;
+}
+/* Parser HTML kecil untuk HTML laporan yang dibuat aplikasi ini
+   sendiri (h1/h2/p/table/img/svg/a/b/span/br). Tanpa DOM supaya
+   hasil sama di browser dan harness uji. */
+function parseHTMLLaporan(html){
+ var root={tag:'#root',attrs:{},anak:[]}, tumpuk=[root];
+ var tagVoid={br:1,img:1,hr:1,meta:1,link:1,input:1,col:1,source:1};
+ var re=/<!--[\s\S]*?-->|<(\/?)([a-zA-Z][a-zA-Z0-9-]*)((?:[^>"']|"[^"]*"|'[^']*')*?)(\/?)>|([^<]+)/g, m;
+ while((m=re.exec(String(html||'')))){
+  if(m[5]!=null){
+   tumpuk[tumpuk.length-1].anak.push({tag:'#teks',attrs:{},anak:[],teks:dekodeEntitasHTML(m[5])});
+   continue;
+  }
+  if(!m[2])continue;
+  var tag=m[2].toLowerCase();
+  if(m[1]==='/'){
+   for(var i=tumpuk.length-1;i>0;i--)if(tumpuk[i].tag===tag){tumpuk.length=i;break;}
+   continue;
+  }
+  var node={tag:tag,attrs:parseAtributHTML(m[3]||''),anak:[]};
+  tumpuk[tumpuk.length-1].anak.push(node);
+  if(!tagVoid[tag]&&m[4]!=='/')tumpuk.push(node);
+ }
+ return root;
+}
+function teksNodeHTML(node){
+ if(!node)return '';
+ if(node.tag==='#teks')return node.teks||'';
+ if(node.tag==='br')return '\n';
+ return (node.anak||[]).map(teksNodeHTML).join('');
+}
+function gayaInlineHTML(node){
+ var hasil={}, gaya=(node&&node.attrs&&node.attrs.style)||'';
+ gaya.split(';').forEach(function(bagian){
+  var p=bagian.split(':');
+  if(p.length>=2)hasil[p[0].trim().toLowerCase()]=p.slice(1).join(':').trim();
+ });
+ return hasil;
+}
+function warnaHexHTML(nilai){
+ var m=String(nilai||'').match(/#([0-9a-fA-F]{6})/);
+ return m?m[1].toUpperCase():null;
+}
+function serialisasiSVG(node){
+ var attrs=Object.keys(node.attrs||{}).map(function(k){
+  return ' '+k+'="'+escXML(node.attrs[k])+'"';
+ }).join('');
+ if(!node.anak||!node.anak.length)return '<'+node.tag+attrs+'/>';
+ return '<'+node.tag+attrs+'>'+node.anak.map(function(a){
+  return a.tag==='#teks'?escXML(a.teks):serialisasiSVG(a);
+ }).join('')+'</'+node.tag+'>';
+}
+function dimensiGambarBytes(bytes,ext){
+ try{
+  if(ext==='png'&&bytes.length>24){
+   var dv=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength);
+   return {lebar:dv.getUint32(16),tinggi:dv.getUint32(20)};
+  }
+  if(ext==='gif'&&bytes.length>10)return {lebar:bytes[6]|(bytes[7]<<8),tinggi:bytes[8]|(bytes[9]<<8)};
+  if((ext==='jpg'||ext==='jpeg')&&bytes.length>4){
+   var i=2;
+   while(i+9<bytes.length){
+    if(bytes[i]!==0xFF){i++;continue;}
+    var penanda=bytes[i+1], panjang=(bytes[i+2]<<8)|bytes[i+3];
+    if(penanda>=0xC0&&penanda<=0xCF&&penanda!==0xC4&&penanda!==0xC8&&penanda!==0xCC){
+     return {lebar:(bytes[i+7]<<8)|bytes[i+8],tinggi:(bytes[i+5]<<8)|bytes[i+6]};
+    }
+    if(panjang<2)break;
+    i+=2+panjang;
+   }
+  }
+ }catch(e){}
+ return null;
+}
+/* ---------- DOCX: HTML laporan -> word/document.xml ---------- */
+function runDocx(teks,fmt){
+ fmt=fmt||{};
+ var potongan=String(teks==null?'':teks).split('\n'), hasil='';
+ potongan.forEach(function(bagian,i){
+  if(i>0)hasil+='<w:r><w:br/></w:r>';
+  if(bagian==='')return;
+  var rPr='<w:rFonts w:ascii="Calibri" w:hAnsi="Calibri" w:cs="Calibri"/>'
+   +(fmt.bold?'<w:b/><w:bCs/>':'')+(fmt.italic?'<w:i/><w:iCs/>':'')
+   +(fmt.warna?'<w:color w:val="'+fmt.warna+'"/>':'')
+   +(fmt.ukuran?'<w:sz w:val="'+fmt.ukuran+'"/><w:szCs w:val="'+fmt.ukuran+'"/>':'')
+   +(fmt.garisBawah?'<w:u w:val="single"/>':'');
+  hasil+='<w:r><w:rPr>'+rPr+'</w:rPr><w:t xml:space="preserve">'+escXML(bagian)+'</w:t></w:r>';
+ });
+ return hasil;
+}
+function gambarDocx(ctx,bytes,ext,rasio,alt){
+ var nomor=ctx.media.length+1;
+ var nama='media/image'+nomor+'.'+ext;
+ var rid='rId'+(ctx.relBerikut++);
+ ctx.media.push({nama:'word/'+nama,isi:bytes});
+ ctx.rels.push({id:rid,tipe:'http://schemas.openxmlformats.org/officeDocument/2006/relationships/image',target:nama});
+ var lebarEMU=9500000, tinggiEMU=Math.round(lebarEMU*(rasio||0.55));
+ if(tinggiEMU>5400000){tinggiEMU=5400000;lebarEMU=Math.round(tinggiEMU/(rasio||0.55));}
+ var idGambar=ctx.gambarBerikut++;
+ var blip='<a:blip r:embed="'+rid+'">'
+  +(ext==='svg'?'<a:extLst><a:ext uri="{96DAC541-7B7A-43D3-8B7D-5BBE92B551BF}"><asvg:svgBlip xmlns:asvg="http://schemas.microsoft.com/office/drawing/2016/SVG/main" r:embed="'+rid+'"/></a:ext></a:extLst>':'')
+  +'</a:blip>';
+ return '<w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0">'
+  +'<wp:extent cx="'+lebarEMU+'" cy="'+tinggiEMU+'"/>'
+  +'<wp:docPr id="'+idGambar+'" name="Gambar '+idGambar+'" descr="'+escXML(alt||'Gambar laporan')+'"/>'
+  +'<a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main">'
+  +'<a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture">'
+  +'<pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture">'
+  +'<pic:nvPicPr><pic:cNvPr id="'+idGambar+'" name="image'+nomor+'.'+ext+'"/><pic:cNvPicPr/></pic:nvPicPr>'
+  +'<pic:blipFill>'+blip+'<a:stretch><a:fillRect/></a:stretch></pic:blipFill>'
+  +'<pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="'+lebarEMU+'" cy="'+tinggiEMU+'"/></a:xfrm>'
+  +'<a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr>'
+  +'</pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r>';
+}
+function inlineDocx(node,fmt,ctx){
+ fmt=fmt||{};
+ if(!node)return '';
+ if(node.tag==='#teks')return runDocx(node.teks,fmt);
+ if(node.tag==='br')return '<w:r><w:br/></w:r>';
+ var gaya=gayaInlineHTML(node);
+ var f={bold:!!fmt.bold,italic:!!fmt.italic,garisBawah:!!fmt.garisBawah,
+  warna:warnaHexHTML(gaya.color)||fmt.warna,ukuran:fmt.ukuran};
+ if(node.tag==='b'||node.tag==='strong'||node.tag==='th')f.bold=true;
+ if(node.tag==='i'||node.tag==='em')f.italic=true;
+ if(node.tag==='u')f.garisBawah=true;
+ if((node.attrs['class']||'').split(/\s+/).indexOf('kecil')>=0){f.ukuran=18;if(!f.warna)f.warna='4A5D50';}
+ if(node.tag==='img'){
+  var src=node.attrs.src||'';
+  var cocok=src.match(/^data:image\/(png|jpeg|jpg|gif|webp);base64,([A-Za-z0-9+/=]+)$/);
+  if(cocok&&cocok[1]!=='webp'){
+   var ext=cocok[1]==='jpeg'?'jpg':cocok[1];
+   var bytes=dataURLKeBytes(src), dim=dimensiGambarBytes(bytes,ext);
+   return gambarDocx(ctx,bytes,ext,dim&&dim.lebar?dim.tinggi/dim.lebar:0.58,node.attrs.alt||'Gambar laporan');
+  }
+  return runDocx(node.attrs.alt?('['+node.attrs.alt+']'):'',f);
+ }
+ if(node.tag==='svg'){
+  var vb=String(node.attrs.viewbox||'').trim().split(/\s+/).map(Number);
+  var rasio=(vb.length===4&&vb[2]>0)?vb[3]/vb[2]:0.565;
+  var svgTeks=serialisasiSVG(node);
+  if(svgTeks.indexOf('xmlns=')<0)svgTeks=svgTeks.replace('<svg','<svg xmlns="http://www.w3.org/2000/svg"');
+  return gambarDocx(ctx,new TextEncoder().encode(svgTeks),'svg',rasio,node.attrs['aria-label']||'Peta rute kunjungan');
+ }
+ var isi=(node.anak||[]).map(function(a){return inlineDocx(a,f,ctx);}).join('');
+ if(node.tag==='a'){
+  var href=node.attrs.href||'';
+  if(/^https?:\/\//i.test(href)){
+   var rid='rId'+(ctx.relBerikut++);
+   ctx.rels.push({id:rid,tipe:'http://schemas.openxmlformats.org/officeDocument/2006/relationships/hyperlink',target:href,eksternal:true});
+   var isiTautan=isi||runDocx(href,{warna:'1A56DB',garisBawah:true,ukuran:f.ukuran});
+   return '<w:hyperlink r:id="'+rid+'" w:history="1">'+isiTautan+'</w:hyperlink>';
+  }
+ }
+ return isi;
+}
+function paragrafDocx(isiInline,opsi){
+ opsi=opsi||{};
+ var pPr=(opsi.gaya?'<w:pStyle w:val="'+opsi.gaya+'"/>':'')
+  +(opsi.jagaBerikut?'<w:keepNext/>':'')
+  +(opsi.garisBawah?'<w:pBdr><w:bottom w:val="single" w:sz="6" w:space="1" w:color="B9CDBD"/></w:pBdr>':'')
+  +'<w:spacing w:after="'+(opsi.setelah==null?120:opsi.setelah)+'"'
+  +(opsi.sebelum?' w:before="'+opsi.sebelum+'"':'')
+  +' w:line="276" w:lineRule="auto"/>'
+  +(opsi.rata?'<w:jc w:val="'+opsi.rata+'"/>':'');
+ return '<w:p><w:pPr>'+pPr+'</w:pPr>'+isiInline+'</w:p>';
+}
+function barisTabelDocx(node){
+ var baris=[];
+ (node.anak||[]).forEach(function(a){
+  if(a.tag==='tr')baris.push(a);
+  else if(a.tag==='thead'||a.tag==='tbody'||a.tag==='tfoot'){
+   (a.anak||[]).forEach(function(b){if(b.tag==='tr')baris.push(b);});
+  }
+ });
+ return baris;
+}
+function tabelDocx(node,ctx){
+ var baris=barisTabelDocx(node);
+ if(!baris.length)return '';
+ var selBaris=baris.map(function(tr){
+  return (tr.anak||[]).filter(function(a){return a.tag==='td'||a.tag==='th';});
+ });
+ var jumlahKolom=0;
+ selBaris.forEach(function(sel){
+  var n=sel.reduce(function(s,c){return s+Math.max(1,parseInt(c.attrs.colspan,10)||1);},0);
+  if(n>jumlahKolom)jumlahKolom=n;
+ });
+ if(!jumlahKolom)return '';
+ var bobot=[];
+ for(var k=0;k<jumlahKolom;k++){
+  var maks=6;
+  selBaris.forEach(function(sel){
+   var posisi=0;
+   sel.forEach(function(c){
+    var span=Math.max(1,parseInt(c.attrs.colspan,10)||1);
+    if(posisi===k&&span===1){
+     var panjang=Math.min(teksNodeHTML(c).replace(/\s+/g,' ').trim().length,30);
+     if(panjang>maks)maks=panjang;
+    }
+    posisi+=span;
+   });
+  });
+  bobot.push(Math.max(7,Math.min(30,maks)));
+ }
+ var lebarTotal=15398, jumlahBobot=bobot.reduce(function(s,b){return s+b;},0);
+ var lebar=bobot.map(function(b){return Math.max(650,Math.round(lebarTotal*b/jumlahBobot));});
+ var selisih=lebarTotal-lebar.reduce(function(s,b){return s+b;},0);
+ lebar[lebar.length-1]+=selisih;
+ var ukuranSel=jumlahKolom>=6?20:22;
+ var grid=lebar.map(function(w){return '<w:gridCol w:w="'+w+'"/>';}).join('');
+ var isiBaris=baris.map(function(tr,ri){
+  var sel=selBaris[ri];
+  var adaTh=sel.some(function(c){return c.tag==='th';});
+  var tinggiPx=0;
+  sel.forEach(function(c){
+   var h=parseFloat(gayaInlineHTML(c).height);
+   if(h>tinggiPx)tinggiPx=h;
+  });
+  var trPr=(tinggiPx?'<w:trHeight w:val="'+Math.round(tinggiPx*15)+'" w:hRule="atLeast"/>':'')
+   +(ri===0&&adaTh?'<w:tblHeader w:val="true"/>':'');
+  var posisi=0;
+  var isiSel=sel.map(function(c){
+   var span=Math.max(1,parseInt(c.attrs.colspan,10)||1);
+   var lebarSel=lebar.slice(posisi,posisi+span).reduce(function(s,b){return s+b;},0);
+   posisi+=span;
+   var gaya=gayaInlineHTML(c);
+   var rata=gaya['text-align']==='right'?'right':(gaya['text-align']==='center'?'center':(c.tag==='th'?'center':null));
+   var fmt={bold:c.tag==='th',ukuran:ukuranSel};
+   var konten=blokDocx(c,ctx,fmt,true);
+   if(!konten)konten=paragrafDocx('',{setelah:0,rata:rata});
+   else if(rata&&konten.indexOf('<w:jc ')<0)konten=konten.replace('</w:pPr>','<w:jc w:val="'+rata+'"/></w:pPr>');
+   return '<w:tc><w:tcPr><w:tcW w:w="'+lebarSel+'" w:type="dxa"/>'
+    +(span>1?'<w:gridSpan w:val="'+span+'"/>':'')
+    +(c.tag==='th'?'<w:shd w:val="clear" w:color="auto" w:fill="DCE8DD"/>':'')
+    +'<w:vAlign w:val="center"/></w:tcPr>'+konten+'</w:tc>';
+  }).join('');
+  return '<w:tr>'+(trPr?'<w:trPr>'+trPr+'</w:trPr>':'')+isiSel+'</w:tr>';
+ }).join('');
+ var batas=['top','left','bottom','right','insideH','insideV'].map(function(sisi){
+  return '<w:'+sisi+' w:val="single" w:sz="4" w:space="0" w:color="B9CDBD"/>';
+ }).join('');
+ return '<w:tbl><w:tblPr><w:tblW w:w="'+lebarTotal+'" w:type="dxa"/>'
+  +'<w:tblBorders>'+batas+'</w:tblBorders><w:tblLayout w:type="fixed"/>'
+  +'<w:tblCellMar><w:top w:w="40" w:type="dxa"/><w:left w:w="80" w:type="dxa"/>'
+  +'<w:bottom w:w="40" w:type="dxa"/><w:right w:w="80" w:type="dxa"/></w:tblCellMar></w:tblPr>'
+  +'<w:tblGrid>'+grid+'</w:tblGrid>'+isiBaris+'</w:tbl>'
+  +paragrafDocx('',{setelah:80});
+}
+function blokDocx(node,ctx,fmtDasar,dalamSel){
+ var tagBlok={h1:1,h2:1,h3:1,h4:1,p:1,table:1,ul:1,ol:1,li:1,hr:1,div:1,section:1,article:1,blockquote:1,figure:1,figcaption:1};
+ var hasil='', bufferInline='';
+ function kosongkanBuffer(){
+  if(bufferInline.replace(/<[^>]+>/g,'').trim()||/<w:drawing>/.test(bufferInline)){
+   hasil+=paragrafDocx(bufferInline,{setelah:dalamSel?0:120});
+  }
+  bufferInline='';
+ }
+ (node.anak||[]).forEach(function(a){
+  if(a.tag==='#teks'&&!a.teks.trim()&&!bufferInline)return;
+  if(!tagBlok[a.tag]){bufferInline+=inlineDocx(a,fmtDasar||{},ctx);return;}
+  kosongkanBuffer();
+  var gaya=gayaInlineHTML(a);
+  var warna=warnaHexHTML(gaya.color)||'123F2E';
+  if(a.tag==='h1'||a.tag==='h2'||a.tag==='h3'||a.tag==='h4'){
+   var tingkat=+a.tag.slice(1);
+   var ukuran=[40,28,24,22][tingkat-1];
+   hasil+=paragrafDocx(inlineDocx(a,{bold:true,ukuran:ukuran,warna:warna},ctx),
+    {gaya:'Heading'+Math.min(3,tingkat),sebelum:tingkat===1?0:240,setelah:120,jagaBerikut:true});
+  }else if(a.tag==='p'||a.tag==='figcaption'){
+   var isiP=(a.anak||[]).map(function(x){return inlineDocx(x,fmtDasar||{},ctx);}).join('');
+   hasil+=paragrafDocx(isiP,{setelah:dalamSel?0:120,
+    rata:gaya['text-align']==='right'?'right':(gaya['text-align']==='center'?'center':null)});
+  }else if(a.tag==='table'){
+   hasil+=tabelDocx(a,ctx);
+  }else if(a.tag==='ul'||a.tag==='ol'){
+   var nomor=0;
+   (a.anak||[]).forEach(function(li){
+    if(li.tag!=='li')return;
+    nomor++;
+    var awalan=a.tag==='ol'?(nomor+'. '):'\u2022 ';
+    hasil+=paragrafDocx(runDocx(awalan,fmtDasar||{})
+     +(li.anak||[]).map(function(x){return inlineDocx(x,fmtDasar||{},ctx);}).join(''),{setelah:60});
+   });
+  }else if(a.tag==='li'){
+   hasil+=paragrafDocx(runDocx('\u2022 ',fmtDasar||{})
+    +(a.anak||[]).map(function(x){return inlineDocx(x,fmtDasar||{},ctx);}).join(''),{setelah:60});
+  }else if(a.tag==='hr'){
+   hasil+=paragrafDocx('',{setelah:120,garisBawah:true});
+  }else{
+   hasil+=blokDocx(a,ctx,fmtDasar,dalamSel);
+  }
+ });
+ kosongkanBuffer();
+ return hasil;
+}
+function stylesDocxXML(){
+ function gayaJudul(id,nama,ukuran,sebelum){
+  return '<w:style w:type="paragraph" w:styleId="'+id+'"><w:name w:val="'+nama+'"/>'
+   +'<w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:qFormat/>'
+   +'<w:pPr><w:keepNext/><w:spacing w:before="'+sebelum+'" w:after="120"/></w:pPr>'
+   +'<w:rPr><w:b/><w:bCs/><w:color w:val="123F2E"/>'
+   +'<w:sz w:val="'+ukuran+'"/><w:szCs w:val="'+ukuran+'"/></w:rPr></w:style>';
+ }
+ return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n'
+  +'<w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">'
+  +'<w:docDefaults><w:rPrDefault><w:rPr>'
+  +'<w:rFonts w:ascii="Calibri" w:hAnsi="Calibri" w:eastAsia="Calibri" w:cs="Calibri"/>'
+  +'<w:sz w:val="22"/><w:szCs w:val="22"/><w:lang w:val="id-ID"/></w:rPr></w:rPrDefault>'
+  +'<w:pPrDefault><w:pPr><w:spacing w:after="120" w:line="276" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults>'
+  +'<w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:qFormat/></w:style>'
+  +gayaJudul('Heading1','heading 1',40,0)+gayaJudul('Heading2','heading 2',28,240)+gayaJudul('Heading3','heading 3',24,200)
+  +'<w:style w:type="character" w:styleId="Hyperlink"><w:name w:val="Hyperlink"/>'
+  +'<w:rPr><w:color w:val="1A56DB"/><w:u w:val="single"/></w:rPr></w:style>'
+  +'</w:styles>';
+}
+function corePropsXML(judul){
+ var kini=new Date().toISOString().replace(/\.\d+Z$/,'Z');
+ return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n'
+  +'<cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" '
+  +'xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/" '
+  +'xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">'
+  +'<dc:title>'+escXML(judul||'Laporan Rencana Kerja Agronomis')+'</dc:title>'
+  +'<dc:creator>Rencana Kerja Agronomis v'+VERSI+'</dc:creator>'
+  +'<cp:lastModifiedBy>Rencana Kerja Agronomis v'+VERSI+'</cp:lastModifiedBy>'
+  +'<dcterms:created xsi:type="dcterms:W3CDTF">'+kini+'</dcterms:created>'
+  +'<dcterms:modified xsi:type="dcterms:W3CDTF">'+kini+'</dcterms:modified>'
+  +'</cp:coreProperties>';
+}
+function buatDocxBytes(html,judul){
+ var ctx={media:[],rels:[],relBerikut:3,gambarBerikut:1};
+ var isi=blokDocx(parseHTMLLaporan(html),ctx,{},false);
+ if(!isi)isi=paragrafDocx(runDocx(judul||'Laporan',{}),{});
+ var documentXML='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n'
+  +'<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" '
+  +'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" '
+  +'xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing">'
+  +'<w:body>'+isi
+  +'<w:sectPr><w:pgSz w:w="16838" w:h="11906" w:orient="landscape"/>'
+  +'<w:pgMar w:top="720" w:right="720" w:bottom="720" w:left="720" w:header="360" w:footer="360" w:gutter="0"/>'
+  +'<w:cols w:space="720"/><w:docGrid w:linePitch="360"/></w:sectPr>'
+  +'</w:body></w:document>';
+ var relsDokumen='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n'
+  +'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+  +'<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>'
+  +ctx.rels.map(function(r){
+    return '<Relationship Id="'+r.id+'" Type="'+r.tipe+'" Target="'+escXML(r.target)+'"'
+     +(r.eksternal?' TargetMode="External"':'')+'/>';
+   }).join('')
+  +'</Relationships>';
+ var contentTypes='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n'
+  +'<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'
+  +'<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>'
+  +'<Default Extension="xml" ContentType="application/xml"/>'
+  +'<Default Extension="png" ContentType="image/png"/>'
+  +'<Default Extension="jpg" ContentType="image/jpeg"/>'
+  +'<Default Extension="gif" ContentType="image/gif"/>'
+  +'<Default Extension="svg" ContentType="image/svg+xml"/>'
+  +'<Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>'
+  +'<Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/>'
+  +'<Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/>'
+  +'</Types>';
+ var relsPaket='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n'
+  +'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+  +'<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/>'
+  +'<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties" Target="docProps/core.xml"/>'
+  +'</Relationships>';
+ var files=[
+  {nama:'[Content_Types].xml',isi:contentTypes},
+  {nama:'_rels/.rels',isi:relsPaket},
+  {nama:'docProps/core.xml',isi:corePropsXML(judul)},
+  {nama:'word/document.xml',isi:documentXML},
+  {nama:'word/styles.xml',isi:stylesDocxXML()},
+  {nama:'word/_rels/document.xml.rels',isi:relsDokumen}
+ ].concat(ctx.media);
+ return buatZIPBytes(files);
+}
+/* Peta skematik cadangan berbentuk SVG: di browser digambar ulang
+   menjadi PNG supaya tertanam sebagai gambar di .docx (media),
+   sama seperti peta jalan asli yang sudah berupa PNG. Bila canvas
+   tidak tersedia, SVG tetap tertanam apa adanya oleh buatDocxBytes. */
+function rasterisasiSVGLaporan(html){
+ var teks=String(html||'');
+ if(teks.indexOf('<svg')<0||typeof document==='undefined'||typeof Image==='undefined'){
+  return Promise.resolve(teks);
+ }
+ var daftar=[], re=/<svg[\s\S]*?<\/svg>/g, m;
+ while((m=re.exec(teks)))daftar.push(m[0]);
+ if(!daftar.length)return Promise.resolve(teks);
+ var hasil=teks;
+ function berikutnya(i){
+  if(i>=daftar.length)return Promise.resolve(hasil);
+  var svg=daftar[i];
+  var vb=svg.match(/viewBox="([\d.\s-]+)"/);
+  var ukuran=vb?vb[1].trim().split(/\s+/).map(Number):[0,0,920,520];
+  var lebar=ukuran[2]||920, tinggi=ukuran[3]||520;
+  var svgSiap=svg.replace(/<svg([^>]*)>/,function(cocok,atribut){
+   return '<svg width="'+lebar+'" height="'+tinggi+'"'
+    +atribut.replace(/\s(width|height)="[^"]*"/g,'')+'>';
+  });
+  return new Promise(function(resolve){
+   var selesai=false;
+   function tutup(nilai){if(!selesai){selesai=true;resolve(nilai);}}
+   var img=new Image();
+   var timer=setTimeout(function(){tutup(null);},4000);
+   img.onload=function(){
+    clearTimeout(timer);
+    try{
+     var skala=2, canvas=document.createElement('canvas');
+     canvas.width=Math.round(lebar*skala);canvas.height=Math.round(tinggi*skala);
+     var ctx2=canvas.getContext('2d');
+     ctx2.fillStyle='#f4f8f2';ctx2.fillRect(0,0,canvas.width,canvas.height);
+     ctx2.drawImage(img,0,0,canvas.width,canvas.height);
+     tutup(canvas.toDataURL('image/png'));
+    }catch(e){tutup(null);}
+   };
+   img.onerror=function(){clearTimeout(timer);tutup(null);};
+   img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svgSiap);
+  }).then(function(dataUrl){
+   if(dataUrl){
+    hasil=hasil.replace(svg,'<img src="'+dataUrl+'" alt="Peta rute kunjungan">');
+   }
+   return berikutnya(i+1);
+  });
+ }
+ return berikutnya(0);
+}
+function unduhDocx(nama,html,judul){
+ return rasterisasiSVGLaporan(html).then(function(htmlSiap){
+  unduhBlob(nama,new Blob([buatDocxBytes(htmlSiap,judul)],{type:MIME_DOCX}));
+ }).catch(function(e){
+  addLog('Ekspor','Export Word .docx gagal','Export '+nama+' gagal: '+(e&&e.message?e.message:e));
+  pesan('Export Word gagal: '+(e&&e.message?e.message:e));
+ });
+}
+/* ---------- XLSX: sheet terstruktur -> xl/worksheets ---------- */
+function namaSheetAman(nama,terpakai){
+ var bersih=String(nama||'Sheet').replace(/[\[\]:*?\/\\]/g,' ').replace(/\s+/g,' ').trim().slice(0,31)||'Sheet';
+ var dasar=bersih, n=2;
+ while(terpakai[bersih.toLowerCase()]){bersih=(dasar.slice(0,28)+' '+n).slice(0,31);n++;}
+ terpakai[bersih.toLowerCase()]=1;
+ return bersih;
+}
+function kolomExcel(n){
+ var hasil='';
+ n++;
+ while(n>0){var sisa=(n-1)%26;hasil=String.fromCharCode(65+sisa)+hasil;n=Math.floor((n-1)/26);}
+ return hasil;
+}
+function stylesXlsxXML(){
+ return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n'
+  +'<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
+  +'<numFmts count="1"><numFmt numFmtId="164" formatCode="#,##0.0"/></numFmts>'
+  +'<fonts count="5">'
+  +'<font><sz val="11"/><name val="Calibri"/></font>'
+  +'<font><b/><sz val="16"/><color rgb="FF123F2E"/><name val="Calibri"/></font>'
+  +'<font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font>'
+  +'<font><sz val="11"/><color rgb="FF4A5D50"/><name val="Calibri"/></font>'
+  +'<font><b/><sz val="11"/><name val="Calibri"/></font>'
+  +'</fonts>'
+  +'<fills count="3"><fill><patternFill patternType="none"/></fill>'
+  +'<fill><patternFill patternType="gray125"/></fill>'
+  +'<fill><patternFill patternType="solid"><fgColor rgb="FF1D6B4A"/><bgColor rgb="FF1D6B4A"/></patternFill></fill></fills>'
+  +'<borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border>'
+  +'<border>'
+  +['left','right','top','bottom'].map(function(sisi){
+    return '<'+sisi+' style="thin"><color rgb="FFB9CDBD"/></'+sisi+'>';
+   }).join('')
+  +'<diagonal/></border></borders>'
+  +'<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>'
+  +'<cellXfs count="8">'
+  +'<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>'
+  +'<xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"><alignment vertical="center"/></xf>'
+  +'<xf numFmtId="0" fontId="3" fillId="0" borderId="0" xfId="0" applyFont="1"><alignment vertical="center" wrapText="1"/></xf>'
+  +'<xf numFmtId="0" fontId="2" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>'
+  +'<xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf>'
+  +'<xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment horizontal="right" vertical="top"/></xf>'
+  +'<xf numFmtId="164" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1" applyAlignment="1"><alignment horizontal="right" vertical="top"/></xf>'
+  +'<xf numFmtId="0" fontId="4" fillId="0" borderId="1" xfId="0" applyFont="1" applyBorder="1" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf>'
+  +'</cellXfs>'
+  +'<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>'
+  +'</styleSheet>';
+}
+function selXlsx(nilai,ref,gaya){
+ if(nilai&&typeof nilai==='object'&&!(nilai instanceof Date)){
+  if(nilai.v==null||nilai.v==='')return '<c r="'+ref+'" s="'+gaya+'"/>';
+  var gayaNilai=nilai.f==='km'?6:(gaya===7?7:5);
+  return '<c r="'+ref+'" s="'+gayaNilai+'"><v>'+Number(nilai.v)+'</v></c>';
+ }
+ if(typeof nilai==='number'&&isFinite(nilai)){
+  return '<c r="'+ref+'" s="'+(gaya===7?7:5)+'"><v>'+nilai+'</v></c>';
+ }
+ var teks=String(nilai==null?'':nilai);
+ if(teks==='')return '<c r="'+ref+'" s="'+gaya+'"/>';
+ return '<c r="'+ref+'" s="'+gaya+'" t="inlineStr"><is><t xml:space="preserve">'+escXML(teks)+'</t></is></c>';
+}
+function sheetXlsxXML(sheet){
+ var kolom=sheet.kolom||[], baris=sheet.baris||[];
+ var jumlahKolom=Math.max(1,kolom.length);
+ var lebar=kolom.map(function(judulKolom,i){
+  if(sheet.lebar&&sheet.lebar[i])return sheet.lebar[i];
+  var maks=String(judulKolom||'').length;
+  baris.slice(0,200).forEach(function(r){
+   var v=r[i], teks=(v&&typeof v==='object')?String(v.v==null?'':v.v):String(v==null?'':v);
+   if(teks.length>maks)maks=teks.length;
+  });
+  return Math.max(11,Math.min(42,maks+2));
+ });
+ var hurufAkhir=kolomExcel(jumlahKolom-1);
+ var barisAkhir=3+Math.max(1,baris.length);
+ var xml='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n'
+  +'<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" '
+  +'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'
+  +'<sheetPr><pageSetUpPr fitToPage="1"/></sheetPr>'
+  +'<dimension ref="A1:'+hurufAkhir+barisAkhir+'"/>'
+  +'<sheetViews><sheetView workbookViewId="0" showGridLines="0">'
+  +'<pane ySplit="3" topLeftCell="A4" activePane="bottomLeft" state="frozen"/>'
+  +'<selection pane="bottomLeft" activeCell="A4" sqref="A4"/></sheetView></sheetViews>'
+  +'<sheetFormatPr defaultRowHeight="15"/>'
+  +'<cols>'+lebar.map(function(w,i){
+    return '<col min="'+(i+1)+'" max="'+(i+1)+'" width="'+w+'" customWidth="1"/>';
+   }).join('')+'</cols>'
+  +'<sheetData>'
+  +'<row r="1" ht="24" customHeight="1">'+selXlsx(sheet.judul||sheet.nama,'A1',1)+'</row>'
+  +'<row r="2" ht="18" customHeight="1">'+selXlsx(sheet.kop||'','A2',2)+'</row>'
+  +'<row r="3" ht="32" customHeight="1">'
+  +kolom.map(function(judulKolom,i){return selXlsx(judulKolom,kolomExcel(i)+'3',3);}).join('')
+  +'</row>';
+ if(baris.length){
+  baris.forEach(function(r,ri){
+   var nomorBaris=ri+4;
+   var tebal=(sheet.barisTebal||[]).indexOf(ri)>=0;
+   var tinggi=15;
+   r.forEach(function(v,i){
+    var teks=(v&&typeof v==='object')?String(v.v==null?'':v.v):String(v==null?'':v);
+    var barisTeks=Math.ceil(teks.length/Math.max(8,(lebar[i]||12)-1));
+    if(barisTeks>1)tinggi=Math.max(tinggi,Math.min(60,barisTeks*15));
+   });
+   xml+='<row r="'+nomorBaris+'"'+(tinggi>15?' ht="'+tinggi+'" customHeight="1"':'')+'>'
+    +kolom.map(function(_,i){return selXlsx(r[i],kolomExcel(i)+nomorBaris,tebal?7:4);}).join('')
+    +'</row>';
+  });
+ }else{
+  xml+='<row r="4">'+selXlsx('Kosong','A4',4)+'</row>';
+ }
+ xml+='</sheetData>'
+  +'<autoFilter ref="A3:'+hurufAkhir+barisAkhir+'"/>'
+  +'<mergeCells count="2"><mergeCell ref="A1:'+hurufAkhir+'1"/><mergeCell ref="A2:'+hurufAkhir+'2"/></mergeCells>'
+  +'<pageMargins left="0.4" right="0.4" top="0.5" bottom="0.5" header="0.3" footer="0.3"/>'
+  +'<pageSetup paperSize="9" orientation="landscape" fitToWidth="1" fitToHeight="0"/>'
+  +'</worksheet>';
+ return xml;
+}
+function buatXlsxBytes(sheets,judul){
+ var terpakai={};
+ var daftar=(sheets||[]).map(function(sheet){
+  var salinan={};
+  Object.keys(sheet).forEach(function(k){salinan[k]=sheet[k];});
+  salinan.nama=namaSheetAman(sheet.nama,terpakai);
+  return salinan;
+ });
+ if(!daftar.length)daftar=[{nama:'Sheet1',judul:judul||'',kop:'',kolom:['Data'],baris:[]}];
+ var workbookXML='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n'
+  +'<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" '
+  +'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'
+  +'<workbookPr/><bookViews><workbookView xWindow="0" yWindow="0" windowWidth="18000" windowHeight="9000"/></bookViews>'
+  +'<sheets>'+daftar.map(function(sheet,i){
+    return '<sheet name="'+escXML(sheet.nama)+'" sheetId="'+(i+1)+'" r:id="rId'+(i+1)+'"/>';
+   }).join('')+'</sheets>'
+  +'<definedNames>'+daftar.map(function(sheet,i){
+    return '<definedName name="_xlnm.Print_Titles" localSheetId="'+i+'">\''
+     +escXML(sheet.nama.replace(/'/g,"''"))+'\'!$1:$3</definedName>';
+   }).join('')+'</definedNames>'
+  +'<calcPr calcId="191029"/></workbook>';
+ var relsWorkbook='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n'
+  +'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+  +daftar.map(function(sheet,i){
+    return '<Relationship Id="rId'+(i+1)+'" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet'+(i+1)+'.xml"/>';
+   }).join('')
+  +'<Relationship Id="rId'+(daftar.length+1)+'" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>'
+  +'</Relationships>';
+ var contentTypes='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n'
+  +'<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'
+  +'<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>'
+  +'<Default Extension="xml" ContentType="application/xml"/>'
+  +'<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>'
+  +daftar.map(function(sheet,i){
+    return '<Override PartName="/xl/worksheets/sheet'+(i+1)+'.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>';
+   }).join('')
+  +'<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>'
+  +'<Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/>'
+  +'</Types>';
+ var relsPaket='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n'
+  +'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+  +'<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/>'
+  +'<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties" Target="docProps/core.xml"/>'
+  +'</Relationships>';
+ var files=[
+  {nama:'[Content_Types].xml',isi:contentTypes},
+  {nama:'_rels/.rels',isi:relsPaket},
+  {nama:'docProps/core.xml',isi:corePropsXML(judul)},
+  {nama:'xl/workbook.xml',isi:workbookXML},
+  {nama:'xl/_rels/workbook.xml.rels',isi:relsWorkbook},
+  {nama:'xl/styles.xml',isi:stylesXlsxXML()}
+ ].concat(daftar.map(function(sheet,i){
+  return {nama:'xl/worksheets/sheet'+(i+1)+'.xml',isi:sheetXlsxXML(sheet)};
+ }));
+ return buatZIPBytes(files);
+}
+function unduhWordRencana(){unduhDocx('Laporan_Rencana_Kunjungan.docx',rencanaKunjunganHTML(),'Laporan Rencana Kunjungan');}
+function unduhWordJadwal(){unduhDocx('Laporan_Jadwal_Kunjungan.docx',jadwalKunjunganHTML(),'Laporan Jadwal Kunjungan');}
 function setModeLaporan(m){modeLaporan=m;render();}
 function halLaporan(){
  var rencana=(modeLaporan==='rencana'), jadwal=(modeLaporan==='jadwal');
@@ -2140,7 +2778,7 @@ function halLaporan(){
    ?'<div class="baris" style="margin-top:10px"><button class="btn" onclick="unduhHTMLLaporan(\'rencana\')">Unduh HTML Laporan Rencana Kunjungan (untuk PDF)</button><button class="btn2" onclick="unduhWordRencana()">Unduh Word Laporan Rencana Kunjungan</button>'+tombolMintaPPTHTML()+'</div>'
     +'<p class="kecil">Output ini untuk diaudit atasan. Hasil audit (tanggal, kontak, kategori kegiatan) diisi di template lalu diimpor kembali:</p>'+tombolAuditHTML()+'</div>'
     :'<div class="baris" style="margin-top:10px"><button class="btn" onclick="exportPaketLaporan()">📦 Export Paket Laporan ZIP (PDF + Word + Excel)</button><button class="btn2" onclick="arsipkanPeriodeIni()">🗄️ Arsipkan Periode Ini</button><button class="btn2" onclick="buka(\'arsip\')">Lihat Arsip</button></div>'
-    +'<p class="kecil">Satu ZIP berisi: PDF Laporan Terpadu, Word Laporan Terpadu, Word Laporan Rencana Kunjungan, Excel database (.xls + CSV kunjungan &amp; mobilisasi km), dan HTML laporan untuk cetak. Header tetap Periode / Tahun / PIC, Total Order persis Master List.</p>'
+    +'<p class="kecil">Satu ZIP berisi: PDF Laporan Terpadu, Word Laporan Terpadu, Word Laporan Rencana Kunjungan, Excel database (.xlsx + CSV kunjungan &amp; mobilisasi km), dan HTML laporan untuk cetak. Header tetap Periode / Tahun / PIC, Total Order persis Master List.</p>'
     +'<div class="baris"><button class="btn2" onclick="unduhHTMLLaporan(\'terpadu\')">Unduh HTML Laporan Terpadu (untuk PDF)</button><button class="btn2" onclick="unduhWord()">Unduh Word Laporan Terpadu</button><button class="btn2" onclick="unduhExcel()">Unduh Excel CSV</button>'+tombolMintaPPTHTML()+'</div></div>')
  +'<div class="card">'+(jadwal?jadwalKunjunganHTML():rencana?rencanaKunjunganHTML():laporanTerpaduHTML())+'</div>';
 }
@@ -2649,7 +3287,7 @@ function databaseKunjunganCSV(){
 }
 
 function unduhWord(){muatSemuaBerkas().then(function(){unduhWordSiap();});}
-function unduhWordSiap(){unduh('Laporan_Terpadu.doc','<html><head><meta charset="utf-8"><style>@page WordSection1{size:29.7cm 21cm;mso-page-orientation:landscape;margin:1.27cm}div.WordSection1{page:WordSection1}</style></head><body><div class="WordSection1">'+laporanTerpaduHTML()+'</div></body></html>','application/msword');}
+function unduhWordSiap(){unduhDocx('Laporan_Terpadu.docx',laporanTerpaduHTML(),'Laporan Terpadu');}
 function databaseFollowCSV(){
  var baris=[['Tindak Lanjut','Customer','Kategori Kegiatan','Rencana','Kontak','Target','Status','Prioritas','Catatan','Foto Bukti']];
  db.follow.slice().sort(function(a,b){var d=urutanStatusFollow(a)-urutanStatusFollow(b);return d||(String(a.deadline)<String(b.deadline)?-1:1);})
@@ -2664,33 +3302,41 @@ function unduhExcel(){unduh('Database_Kunjungan_Agronomis.csv',databaseKunjungan
    Paket ZIP (PDF+Word+Excel+bukti nota) · Arsip per periode/tahun
    Tanpa integrasi sistem lain. Login lokal + log menyusul di v1.4.0.
    ============================================================ */
-function tabelDatabaseHTML(judul,kolom,baris){
- return '<h2>'+esc(judul)+'</h2><table border="1" cellspacing="0" cellpadding="5">'
- +'<tr>'+kolom.map(function(k){return '<th>'+esc(k)+'</th>';}).join('')+'</tr>'
- +(baris.length?baris.map(function(r){return '<tr>'+r.map(function(c){return '<td>'+esc(c==null?'':c)+'</td>';}).join('')+'</tr>';}).join('')
-  :'<tr><td colspan="'+kolom.length+'">Kosong</td></tr>')+'</table>';
-}
-function databaseExcelHTML(){
+/* Database Excel .xlsx (OOXML): isi tabel sama seperti ekspor
+   Excel lama, kini satu sheet per tabel dengan kop
+   Periode/Tahun/PIC di tiap sheet. Angka Total Order dan km
+   tersimpan sebagai angka Excel, bukan teks. */
+function databaseExcelSheets(){
+ var kop='Database Rencana Kerja Agronomis \u00b7 Periode: '+(db.periodeACC||'Q1')
+  +' \u00b7 Tahun: '+(db.tahunLaporan||new Date().getFullYear())
+  +' \u00b7 PIC: '+(db.pic||db.namaAgronomis||'');
  var master=db.tempat.map(function(t){return [t.nama,t.jenis,t.wilayah||'',t.pic||'',t.kontak||'',totalOrderTempat(t),t.prioritas||'',terakhirDikunjungi(t.id)||'Belum pernah'];});
  var kunj=db.kunjungan.slice().sort(urutKunjungan).map(function(k){var t=tempatById(k.tempatId);
   return [k.tanggal||'Belum ditentukan',bulanKunjungan(k),k.jam||'',t?t.nama:'',t?t.jenis:'',t?t.wilayah||'':'',k.kegiatan,kategoriKunjungan(k),t?(t.kontak||t.pic||''):'',t?totalOrderTempat(t):'',k.status,(k.status==='Terjadwal'&&k.dipilihACC!==false)?'Ya':'Tidak',k.temuan||'',k.rekomendasi||''];});
  var fu=db.follow.slice().sort(function(a,b){return urutanStatusFollow(a)-urutanStatusFollow(b);}).map(function(f){var t=tempatById(f.tempatId),kFu=f.kunjunganId?kunjunganById(f.kunjunganId):null;return [f.judul,t?t.nama:'',kFu?kategoriKunjungan(kFu):'',kFu?labelJadwalKunjungan(kFu):'',f.pic||'',f.deadline,statusFollow(f),f.prioritas||'',f.catatan||'',f.fotoBukti?'Ada':'Belum ada'];});
  var rMob=ruteMobilisasi(kunjunganACC());
- var mob=rMob.legs.map(function(l,i){return [i+1,l.dariNama,l.keNama,fmtKm(l.km),l.kmOtomatis==null?'':fmtKm(l.kmOtomatis),l.manual?'diubah manual':(l.tanpaKoordinat?'tanpa koordinat':(l.perkiraanWilayah?'perkiraan dari titik tengah wilayah':'koordinat GPS'))];});
- mob.push(['','Total jarak','',fmtKm(rMob.total),'','Rata-rata '+fmtKm(rMob.rataRata)+' km/kunjungan dari '+rMob.awal.nama]);
+ var mob=rMob.legs.map(function(l,i){return [i+1,l.dariNama,l.keNama,{v:Math.round(l.km*10)/10,f:'km'},l.kmOtomatis==null?'':{v:Math.round(l.kmOtomatis*10)/10,f:'km'},l.manual?'diubah manual':(l.tanpaKoordinat?'tanpa koordinat':(l.perkiraanWilayah?'perkiraan dari titik tengah wilayah':'koordinat GPS'))];});
+ mob.push(['','Total jarak','',{v:Math.round(rMob.total*10)/10,f:'km'},'','Rata-rata '+fmtKm(rMob.rataRata)+' km/kunjungan dari '+rMob.awal.nama]);
  var tahun=+db.tahunLaporan||new Date().getFullYear();
  var kat=daftarKategori();
  var kpi=BLN.map(function(b,i){var rk=realisasiKategori(i+1,tahun),tk=targetKategoriDetail(i+1,tahun);
   var totR=0,totT=0;kat.forEach(function(k){totR+=rk[k]||0;totT+=tk[k]||0;});
   return [b+' '+tahun].concat(kat.map(function(k){return (rk[k]||0)+'/'+(tk[k]||0);})).concat([totR+'/'+totT]);});
- return '<html><head><meta charset="utf-8"></head><body>'
- +'<h1>Database Rencana Kerja Agronomis</h1>'+headerLaporanHTML()
- +tabelDatabaseHTML('Master List Tempat',['Tempat','Jenis','Wilayah','PIC','Kontak','Total Order','Prioritas','Terakhir Dikunjungi'],master)
- +tabelDatabaseHTML('Kunjungan',['Tanggal','Bulan Rencana','Jam','Tempat','Jenis','Wilayah','Kegiatan','Kategori Kegiatan','Kontak','Total Order','Status','Dipilih Laporan','Temuan','Rekomendasi'],kunj)
- +tabelDatabaseHTML('Follow-up Kegiatan',['Tindak Lanjut','Customer','Kategori Kegiatan','Rencana','Kontak','Target','Status','Prioritas','Catatan','Foto Bukti'],fu)
- +tabelDatabaseHTML('Mobilisasi & Jarak Perjalanan (km dari '+rMob.awal.nama+')',['Urutan','Dari','Ke','Km','Km Otomatis','Keterangan'],mob)
- +tabelDatabaseHTML('KPI 12 Bulan '+tahun+' per kategori selesai (selesai/target)',['Bulan'].concat(kat).concat(['Total Selesai']),kpi)
- +'</body></html>';
+ return [
+  {nama:'Master List',judul:'Master List Tempat',kop:kop,
+   kolom:['Tempat','Jenis','Wilayah','PIC','Kontak','Total Order','Prioritas','Terakhir Dikunjungi'],baris:master},
+  {nama:'Kunjungan',judul:'Kunjungan',kop:kop,
+   kolom:['Tanggal','Bulan Rencana','Jam','Tempat','Jenis','Wilayah','Kegiatan','Kategori Kegiatan','Kontak','Total Order','Status','Dipilih Laporan','Temuan','Rekomendasi'],baris:kunj},
+  {nama:'Follow-up',judul:'Follow-up Kegiatan',kop:kop,
+   kolom:['Tindak Lanjut','Customer','Kategori Kegiatan','Rencana','Kontak','Target','Status','Prioritas','Catatan','Foto Bukti'],baris:fu},
+  {nama:'Mobilisasi Km',judul:'Mobilisasi & Jarak Perjalanan (km dari '+rMob.awal.nama+')',kop:kop,
+   kolom:['Urutan','Dari','Ke','Km','Km Otomatis','Keterangan'],baris:mob,barisTebal:[mob.length-1]},
+  {nama:'KPI 12 Bulan',judul:'KPI 12 Bulan '+tahun+' per kategori selesai (selesai/target)',kop:kop,
+   kolom:['Bulan'].concat(kat).concat(['Total Selesai']),baris:kpi}
+ ];
+}
+function databaseExcelXLSXBytes(){
+ return buatXlsxBytes(databaseExcelSheets(),'Database Rencana Kerja Agronomis');
 }
 function bersihPDF(teks){
  return String(teks==null?'':teks)
@@ -2833,14 +3479,14 @@ function dataURLKeBytes(dataUrl){
  for(var i=0;i<biner.length;i++)bytes[i]=biner.charCodeAt(i);
  return bytes;
 }
-function paketLaporanFiles(){
+function paketLaporanFiles(htmlTerpaduSiap,htmlRencanaSiap){
  var dasar='Laporan_Terpadu_'+(db.periodeACC||'Q1')+'_'+(db.tahunLaporan||new Date().getFullYear());
  var dipilih=kunjunganACC();
  var files=[
   {nama:dasar+'.pdf',isi:buatPDFBytes(laporanPDFBaris())},
-  {nama:dasar+'.doc',isi:'<html><head><meta charset="utf-8"></head><body>'+laporanTerpaduHTML()+'</body></html>'},
-  {nama:'Laporan_Rencana_Kunjungan_'+(db.periodeACC||'Q1')+'_'+(db.tahunLaporan||'')+'.doc',isi:'<html><head><meta charset="utf-8"></head><body>'+rencanaKunjunganHTML()+'</body></html>'},
-  {nama:'Database_Excel_Rencana_Kerja.xls',isi:databaseExcelHTML()},
+  {nama:dasar+'.docx',isi:buatDocxBytes(htmlTerpaduSiap||laporanTerpaduHTML(),'Laporan Terpadu '+(db.periodeACC||'Q1')+' '+(db.tahunLaporan||''))},
+  {nama:'Laporan_Rencana_Kunjungan_'+(db.periodeACC||'Q1')+'_'+(db.tahunLaporan||'')+'.docx',isi:buatDocxBytes(htmlRencanaSiap||rencanaKunjunganHTML(),'Laporan Rencana Kunjungan '+(db.periodeACC||'Q1')+' '+(db.tahunLaporan||''))},
+  {nama:'Database_Excel_Rencana_Kerja.xlsx',isi:databaseExcelXLSXBytes()},
   {nama:'Database_Kunjungan.csv',isi:databaseKunjunganCSV()},
   {nama:'Database_Mobilisasi_Km.csv',isi:databaseMobilisasiCSV()},
   {nama:'Database_Follow_Up.csv',isi:databaseFollowCSV()},
@@ -2859,12 +3505,14 @@ function exportPaketLaporan(){
  muatSemuaBerkas().then(function(){exportPaketLaporanSiap();});
 }
 function exportPaketLaporanSiap(){
+ rasterisasiSVGLaporan(laporanTerpaduHTML()).then(function(htmlSiap){
  try{
-   var files=paketLaporanFiles();
+   var files=paketLaporanFiles(htmlSiap);
    var nama='Paket_Laporan_Terpadu_'+(db.periodeACC||'Q1')+'_'+(db.tahunLaporan||new Date().getFullYear())+'.zip';
    unduhBlob(nama,new Blob([buatZIPBytes(files)],{type:'application/zip'}));
-   pesan('Paket ZIP terunduh: PDF + Word + Excel database + '+files.length+' file total.');
+   pesan('Paket ZIP terunduh: PDF + Word .docx + Excel .xlsx database + '+files.length+' file total.');
  }catch(e){addLog('Ekspor','Export paket laporan ZIP gagal','Export paket ZIP periode '+(db.periodeACC||'Q1')+' '+(db.tahunLaporan||'')+' gagal: '+(e&&e.message?e.message:e));pesan('Export paket ZIP gagal: '+(e&&e.message?e.message:e));}
+ });
 }
 /* ---------- Arsip per periode / tahun ---------- */
 function ringkasanArsipDari(data){
@@ -2930,11 +3578,14 @@ function exportPaketArsip(x){
 }
 function exportPaketArsipSiap(x){
  var a=arsipById(x);if(!a)return;
+ var htmlArsip=denganDataArsip(a,function(){return laporanTerpaduHTML();});
+ rasterisasiSVGLaporan(htmlArsip).then(function(htmlSiap){
  try{
-   var files=denganDataArsip(a,function(){return paketLaporanFiles();});
+   var files=denganDataArsip(a,function(){return paketLaporanFiles(htmlSiap);});
    unduhBlob('Paket_Laporan_Terpadu_'+a.periode+'_'+a.tahun+'.zip',new Blob([buatZIPBytes(files)],{type:'application/zip'}));
    pesan('Paket ZIP arsip '+a.periode+' '+a.tahun+' terunduh ('+files.length+' file).');
  }catch(e){addLog('Ekspor','Export paket arsip gagal','Export paket ZIP arsip '+a.periode+' '+a.tahun+' gagal: '+(e&&e.message?e.message:e));pesan('Export paket arsip gagal: '+(e&&e.message?e.message:e));}
+ });
 }
 function pulihkanArsip(x){
  if(!guardAdmin('memulihkan arsip (menimpa data bersama tim)'))return;
@@ -3859,14 +4510,14 @@ function restoreSnapshot(i){
 var UJI_ITEMS=[
  ['bmkg','Prakiraan Cuaca BMKG tampil di HP','Buka menu Prakiraan Cuaca, pastikan 3 hari per 3 jam tampil (BMKG atau cadangan Open-Meteo terlabel).','cuaca'],
  ['printPdf','Cetak / PDF Laporan','Di Laporan, unduh HTML laporan, buka filenya, lalu Cetak → Simpan sebagai PDF. Pastikan tabel rapi dan tidak terpotong.','laporan'],
- ['word','Download Word Laporan','Unduh Word Laporan Terpadu dan Laporan Rencana Kunjungan, buka filenya.','laporan'],
+ ['word','Download Word Laporan (.docx)','Unduh Word Laporan Terpadu, Rencana Kunjungan, dan Jadwal Kunjungan (.docx), buka filenya di Word/Office 2021: tabel dan gambar peta tampil, tidak ada peringatan perbaikan file.','laporan'],
  ['tabelKecil','Tabel di layar kecil HP','Buka Master, Rencana, Mobilisasi di HP: tabel terbaca tanpa geser samping.','master'],
  ['backup','Backup JSON + checksum','Tekan Backup JSON, file terunduh.','lainnya'],
  ['restore','Terima Update gabung + timpa','Terima Backup file tadi: pratinjau gabung muncul (baru/diperbarui/dihapus/tetap/dipertahankan), Gabungkan Data menggabung tanpa menghilangkan data perangkat, Timpa Semua mengganti persis isi file.','lainnya'],
  ['rute','Peta rute per hari + Google Maps','Di Peta Rute: urutan tempat per hari, jarak antar tempat, estimasi waktu, dan tombol Buka Rute di Google Maps jalan di HP.','rute'],
  ['cuacaKartu','Cuaca BMKG di kartu kunjungan','Di Rencana Kunjungan, kunjungan dalam 3 hari menampilkan cuaca desa/tanggalnya (BMKG atau cadangan terlabel).','rencana'],
  ['fotoFollow','Foto bukti follow-up','Tambah foto bukti di follow-up dari kamera/galeri HP, foto tampil dan tetap ada setelah aplikasi dibuka lagi.','rencana'],
- ['paketZip','Export Paket Laporan ZIP','Di Laporan Terpadu tekan Export Paket ZIP, buka ZIP-nya: PDF, Word, Excel database, CSV kunjungan & mobilisasi km ada di dalam.','laporan'],
+ ['paketZip','Export Paket Laporan ZIP','Di Laporan Terpadu tekan Export Paket ZIP, buka ZIP-nya: PDF, Word .docx, Excel .xlsx database, CSV kunjungan & mobilisasi km ada di dalam dan bisa dibuka.','laporan'],
  ['mintaPPT','Tombol Minta PPT ke Nagisa','Di Laporan (Terpadu/Rencana/Jadwal) tekan 📊 Minta PPT ke Nagisa: paket JSON laporan yang sedang aktif ter-share atau terunduh, lalu kirim file itu ke Nagisa.','laporan'],
  ['arsipPeriode','Arsip per Periode / Tahun','Di menu Arsip: arsipkan periode aktif, lihat laporan arsip, export paket ZIP arsip, dan coba Pulihkan (preview dulu).','arsip'],
  ['mobilisasiKm','Mobilisasi km otomatis + kategori + impor hasil audit','Di Mobilisasi: total km dari Padang tampil dan km rute bisa diubah manual. Di Rencana: kategori Kunjungan/Sosialisasi bisa dipilih, kategori baru bisa ditambah, template hasil audit bisa diunduh dan file hasil audit bisa diimpor dengan pratinjau.','mobilisasi'],
@@ -3902,7 +4553,7 @@ function manifestPWA(){
  return JSON.stringify({name:'Rencana Kerja Agronomis',short_name:'Rencana Kerja',description:'Login lokal, master tempat, rencana kunjungan, follow-up, KPI per kategori, mobilisasi km, laporan, log aktivitas, dan prakiraan cuaca BMKG.',lang:'id',start_url:'./index.html',scope:'./',display:'standalone',orientation:'portrait',background_color:'#f7f2e3',theme_color:'#123f2e',icons:[{src:'icon-192.png',sizes:'192x192',type:'image/png',purpose:'any maskable'},{src:'icon-512.png',sizes:'512x512',type:'image/png',purpose:'any maskable'},{src:'icon.svg',sizes:'any',type:'image/svg+xml'}]},null,2);
 }
 function serviceWorkerPWA(){
- return "const CACHE='rencana-kerja-agronomis-v36';\n"
+ return "const CACHE='rencana-kerja-agronomis-v37';\n"
  +"const PREFIX='rencana-kerja-agronomis-';\n"
  +"const ASSETS=['./','index.html','manifest.webmanifest','icon-192.png','icon-512.png','icon.svg'];\n"
  +"self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(ASSETS)).then(()=>self.skipWaiting()));});\n"
@@ -3921,7 +4572,7 @@ function serviceWorkerPWA(){
  +"  );\n"
  +"});\n";
  return "/* Rencana Kerja Agronomis v"+VERSI+" — service worker GitHub Pages */\n"
- +"var CACHE='rencana-kerja-agronomis-v36';\n"
+ +"var CACHE='rencana-kerja-agronomis-v37';\n"
  +"var PREFIX='rencana-kerja-agronomis-';\n"
  +"var ASET=['./','./index.html','./manifest.webmanifest','./icon.svg','./icon-192.png','./icon-512.png'];\n"
  +"self.addEventListener('install',function(e){e.waitUntil(caches.open(CACHE).then(function(c){return c.addAll(ASET);}).then(function(){return self.skipWaiting();}));});\n"
@@ -4016,7 +4667,7 @@ function halLainnya(){
  h+='<div class="card"><h2>🔎 Validasi Data</h2>'
  +(masalah.length?'<div class="banner merahb"><b>'+masalah.length+' masalah ditemukan:</b><br>'+masalah.map(esc).join('<br>')+'</div>':'<p>✅ Tidak ada masalah: tidak ada jadwal dobel, tanggal kosong, kontak kosong, atau tempat dobel.</p>')
  +'<p class="kecil">Aturan yang dijaga saat input: tempat dobel ditolak, kontak kosong ditolak, jadwal dobel (tempat+tanggal+kegiatan sama) ditolak, tanggal kosong ditolak.</p>'
- +'<h3>Data</h3><p class="kecil">v1.6.9 menambah Terima Update gabung: menerima file backup sekarang menampilkan pratinjau gabung dulu — data baru ditambahkan, data sama yang isinya beda diambil yang terakhir diubah, data yang cuma ada di perangkat ini tetap tidak hilang, dan data yang sudah dihapus di file ikut terhapus (penanda hapus ikut di backup) — lalu tekan Gabungkan Data, atau Timpa Semua untuk cara lama. Data lama tanpa jam ubah tidak ditimpa/dihapus diam-diam, melainkan dipertahankan dan ditandai di pratinjau. v1.6.8 memindahkan foto bukti follow-up (dan bukti nota lama dari data anggaran, termasuk salinannya di arsip periode dan snapshot lokal) dari penyimpanan data ke gudang berkas browser (IndexedDB) di perangkat ini, supaya penyimpanan data tidak cepat penuh oleh foto; foto lama berpindah otomatis saat aplikasi dibuka, tampilan dan cara tambah/hapus foto tidak berubah, foto tetap dikompres otomatis seperti sebelumnya, dan backup JSON tetap membawa foto. v1.6.6 membatasi Log Aktivitas hanya untuk admin utama (username admin): anggota Bisa isi &amp; edit maupun Lihat saja — termasuk yang jabatannya Admin — tidak melihat menu/tombol Log Aktivitas dan tidak bisa membuka halamannya lewat nav, tombol, maupun hash/route langsung; pencatatan log tetap berjalan di belakang untuk admin. v1.6.5 menutup celah hak akses: perubahan tampilan laporan/cuaca akun Lihat saja (PIC, periode, pilihan kunjungan, wilayah cuaca) hanya berlaku selama sesinya — saat keluar atau ganti pengguna, data dimuat ulang dari penyimpanan sehingga perubahan itu tidak ikut tersimpan ketika pengguna berikutnya menyimpan. v1.6.4 menambah hak akses dan tombol Minta PPT. v1.6.3: tombol 📊 Minta PPT ke Nagisa di Laporan (Terpadu, Rencana Kunjungan, Jadwal Kunjungan) membuat satu paket JSON dari laporan yang sedang aktif — baris kunjungan terpilih/terfilter, KPI periode, rute &amp; total km, cuaca yang sudah tersimpan, dan follow-up terkait — untuk di-share/diunduh lalu dikirim ke Nagisa, yang membuatkan PPT di Google Slides. Laporan kosong tidak membuat paket. Format laporan lama tidak berubah. v1.6.3 menambah hak akses login untuk tim dengan data bersama satu kunci (anggota login melanjutkan data yang ada): admin utama (admin) selalu akses penuh dan satu-satunya yang bisa Kelola Pengguna, hapus data, reset data, dan restore; anggota default Bisa isi &amp; edit (tambah/edit/simpan/impor boleh, hapus/reset tidak), atau Lihat saja (lihat/cari/filter/ekspor/laporan boleh, tambah/edit/simpan/impor/hapus/reset ditolak). Pengguna lama tanpa hak akses dianggap Bisa isi &amp; edit. Info Login menampilkan username, peran/hak akses, dan Data bersama tim; log mencatat username, hak akses, dan aksi termasuk perubahan hak akses dan reset password. v1.5.6: follow-up muncul otomatis setelah customer dipilih/direncanakan (Buat Rencana Bulan Ini dan Impor Hasil Audit membuat satu follow-up per rencana, tidak dobel, terhubung ke kunjungannya) dengan alur status Dijadwalkan → Sudah Dihubungi → Sudah Follow Up → Menunggu Respons → Selesai, plus Batal; status lama Baru/Diproses terbaca sebagai Dijadwalkan/Sudah Follow Up. Daftar Follow-up Kegiatan bisa difilter per status dan urut mengikuti alur, laporan terpadu dan ekspor CSV follow-up memakai status baru. v1.5.5 menyesuaikan KPI dengan kategori kegiatan yang ada saja: kartu, form target, rekap 12 bulan, KPI Periode Laporan Terpadu, dan ekspor hanya per kategori (awal Kunjungan dan Sosialisasi, kategori tambahan sendiri otomatis ikut) plus Total Kegiatan Selesai, dihitung dari kegiatan Selesai saja; kartu/target Tempat Order 2+, Total Order Terkunjungi, dan Laporan Selesai dihapus (data lama tetap di backup). v1.5.4 membuat format Rencana Kunjungan persis contoh ro: judul Rencana Kunjungan, kepala Periode/Tahun/Wilayah, judul tabel Rencana Kunjungan yang Akan Dilakukan tanpa keterangan tambahan. v1.5.3 membuat isi Laporan Rencana Kunjungan otomatis mengikuti Master List (semua customer urut Total Order terbanyak, filter provinsi/minimal order/cari tetap berlaku; bulan, tanggal, kegiatan, kategori, status kosong untuk diisi manual atau terisi dari rencana yang sudah dibuat). v1.5.2 menghapus form Buat Rencana Kunjungan satuan di bawah Pilih Customer (rencana dibuat dari Pilih Customer dan hasil audit atasan), bagian Follow-up Kegiatan tetap ada untuk tindak lanjut terkait kegiatan. v1.5.1 menghapus bagian Tempat Belum Ada Rencana dari Laporan Rencana Kunjungan dan mengganti judul tabelnya menjadi Rencana Kunjungan yang Akan Dilakukan. v1.5.0 menerapkan flow audit atasan dan menghapus fitur anggaran: menu Anggaran Perjalanan diganti Mobilisasi &amp; Jarak Perjalanan — total km otomatis dari titik awal Padang (bisa diganti) lanjut ke tempat terdekat berikutnya, jarak haversine dari koordinat GPS atau perkiraan titik tengah wilayah, km per rute bisa diubah manual. Kategori kegiatan awalnya hanya Kunjungan dan Sosialisasi, bisa tambah kategori sendiri; KPI dihitung hanya dari kegiatan Selesai dirinci per kategori dengan target per kategori per bulan. Impor Hasil Audit menerima file CSV/JSON berisi nama, tanggal, kontak, kategori, kegiatan dengan pratinjau, mengisi kontak ke Master List dan membuat/memperbarui rencana bertanggal tanpa dobel; template hasil audit bisa diunduh untuk diisi atasan. Data anggaran lama tetap tersimpan di backup tetapi tidak ditampilkan lagi. v1.4.9 membuat filter wilayah mengikuti provinsi (Master List, Pilih Customer, Laporan Rencana Kunjungan): pilih Semua provinsi atau kab/kota di bawahnya. v1.4.8 menghapus daftar nama tempat belum/lama tidak dikunjungi dari Notifikasi Dashboard. v1.4.7 menyamakan kolom kedua tabel Laporan Rencana Kunjungan (Bulan, Tanggal, Tempat, Wilayah, Kegiatan, Kontak, Total Order, Status) dan menambahkan filter laporan: wilayah, minimal Total Order, dan cari customer — berlaku untuk pratinjau dan file yang diunduh, urutan tetap Total Order terbanyak. v1.4.6 membuat output laporan landscape A4 (cetak/PDF dari aplikasi, HTML laporan, paket ZIP, dan Word Laporan Rencana Kunjungan + Laporan Terpadu) dan kolom Kontak yang kosong tampil kosong, tidak lagi tanda -. v1.4.5 menerapkan flow rencana dari Total Order: menu Rencana Kunjungan diawali daftar Pilih Customer urut Total Order terbanyak ke terkecil dengan filter wilayah/status rencana/minimal order/cari, centang banyak customer lalu Buat Rencana Bulan Ini (per bulan, tanggal &amp; kegiatan menyusul setelah jadwal pasti pimpinan, tidak dobel), tombol Edit Detail untuk kegiatan/jam/urutan/durasi/status manual, jadwal dan Laporan Rencana Kunjungan urut Total Order terbesar dalam bulannya. Kunci jadwal (Tentukan Tanggal, notifikasi 30 hari, kalender) sama seperti sistem awal. v1.4.4 mengganti Status Order menjadi angka Total Order di Master List (urut terbesar, chip Total Order di kartu rencana), menambah Impor Customer dengan pratinjau (nama sama diperbarui wilayah &amp; total ordernya, tidak dobel), tabel Laporan Terpadu menjadi Bulan/Tanggal/Tempat/Wilayah/Total Order/Status tanpa ringkasan periode, dan KPI Repeat/Prospek menjadi Tempat Order 2+ dan Total Order Terkunjungi. Status order lama tetap tersimpan di backup tetapi tidak ditampilkan. v1.4.3 memisahkan Bulan, Tahun, dan Tanggal di form rencana: tanggal boleh kosong untuk rencana awal per bulan (tampil "Belum ditentukan" di Laporan Rencana Kunjungan), lalu ditentukan menyusul lewat tombol Tentukan Tanggal. v1.4.2 membuat desa cuaca tempat otomatis mengikuti kolom Wilayah: isi nama desa (cth Surantih), saat Simpan sistem mencari desa itu dan memakainya untuk cuaca kartu kunjungan; kalau ada beberapa desa bernama sama, pilih lewat tombol Cari Desa Cuaca. v1.4.1 memperbaiki target KPI supaya tersimpan terpisah per bulan dan tahun. v1.4.0 menambah login lokal, Info Login, Kelola Pengguna, dan Log Aktivitas sama AgroCore; data tetap real kosong seperti v1.3.2 (data lama &amp; data contoh dikosongkan satu kali, termasuk arsip dan snapshot). Data baru yang kamu isi sesudahnya tersimpan normal. Reset mengosongkan semua data rencana kerja di perangkat ini, tetapi akun, sesi login, dan log aktivitas tetap ada.</p><div class="baris"><button class="btnMerah" onclick="kosongkan()">Reset Kosongkan</button></div>'
+ +'<h3>Data</h3><p class="kecil">v1.6.10 mengubah semua output Word menjadi .docx dan Excel menjadi .xlsx asli format Office 2021 (OOXML, dibuat di perangkat tanpa internet): Word Laporan Terpadu, Laporan Rencana Kunjungan, dan Laporan Jadwal Kunjungan — termasuk gambar peta yang tertanam di dalam file Word — serta Excel database di paket ZIP (satu sheet per tabel: Master List, Kunjungan, Follow-up, Mobilisasi Km, KPI 12 Bulan). Isi laporan, kop Periode/Tahun/PIC, tabel, nama file dasar, dan alur unduh tetap sama; PDF, CSV, ZIP, dan JSON tidak berubah. v1.6.9 menambah Terima Update gabung: menerima file backup sekarang menampilkan pratinjau gabung dulu — data baru ditambahkan, data sama yang isinya beda diambil yang terakhir diubah, data yang cuma ada di perangkat ini tetap tidak hilang, dan data yang sudah dihapus di file ikut terhapus (penanda hapus ikut di backup) — lalu tekan Gabungkan Data, atau Timpa Semua untuk cara lama. Data lama tanpa jam ubah tidak ditimpa/dihapus diam-diam, melainkan dipertahankan dan ditandai di pratinjau. v1.6.8 memindahkan foto bukti follow-up (dan bukti nota lama dari data anggaran, termasuk salinannya di arsip periode dan snapshot lokal) dari penyimpanan data ke gudang berkas browser (IndexedDB) di perangkat ini, supaya penyimpanan data tidak cepat penuh oleh foto; foto lama berpindah otomatis saat aplikasi dibuka, tampilan dan cara tambah/hapus foto tidak berubah, foto tetap dikompres otomatis seperti sebelumnya, dan backup JSON tetap membawa foto. v1.6.6 membatasi Log Aktivitas hanya untuk admin utama (username admin): anggota Bisa isi &amp; edit maupun Lihat saja — termasuk yang jabatannya Admin — tidak melihat menu/tombol Log Aktivitas dan tidak bisa membuka halamannya lewat nav, tombol, maupun hash/route langsung; pencatatan log tetap berjalan di belakang untuk admin. v1.6.5 menutup celah hak akses: perubahan tampilan laporan/cuaca akun Lihat saja (PIC, periode, pilihan kunjungan, wilayah cuaca) hanya berlaku selama sesinya — saat keluar atau ganti pengguna, data dimuat ulang dari penyimpanan sehingga perubahan itu tidak ikut tersimpan ketika pengguna berikutnya menyimpan. v1.6.4 menambah hak akses dan tombol Minta PPT. v1.6.3: tombol 📊 Minta PPT ke Nagisa di Laporan (Terpadu, Rencana Kunjungan, Jadwal Kunjungan) membuat satu paket JSON dari laporan yang sedang aktif — baris kunjungan terpilih/terfilter, KPI periode, rute &amp; total km, cuaca yang sudah tersimpan, dan follow-up terkait — untuk di-share/diunduh lalu dikirim ke Nagisa, yang membuatkan PPT di Google Slides. Laporan kosong tidak membuat paket. Format laporan lama tidak berubah. v1.6.3 menambah hak akses login untuk tim dengan data bersama satu kunci (anggota login melanjutkan data yang ada): admin utama (admin) selalu akses penuh dan satu-satunya yang bisa Kelola Pengguna, hapus data, reset data, dan restore; anggota default Bisa isi &amp; edit (tambah/edit/simpan/impor boleh, hapus/reset tidak), atau Lihat saja (lihat/cari/filter/ekspor/laporan boleh, tambah/edit/simpan/impor/hapus/reset ditolak). Pengguna lama tanpa hak akses dianggap Bisa isi &amp; edit. Info Login menampilkan username, peran/hak akses, dan Data bersama tim; log mencatat username, hak akses, dan aksi termasuk perubahan hak akses dan reset password. v1.5.6: follow-up muncul otomatis setelah customer dipilih/direncanakan (Buat Rencana Bulan Ini dan Impor Hasil Audit membuat satu follow-up per rencana, tidak dobel, terhubung ke kunjungannya) dengan alur status Dijadwalkan → Sudah Dihubungi → Sudah Follow Up → Menunggu Respons → Selesai, plus Batal; status lama Baru/Diproses terbaca sebagai Dijadwalkan/Sudah Follow Up. Daftar Follow-up Kegiatan bisa difilter per status dan urut mengikuti alur, laporan terpadu dan ekspor CSV follow-up memakai status baru. v1.5.5 menyesuaikan KPI dengan kategori kegiatan yang ada saja: kartu, form target, rekap 12 bulan, KPI Periode Laporan Terpadu, dan ekspor hanya per kategori (awal Kunjungan dan Sosialisasi, kategori tambahan sendiri otomatis ikut) plus Total Kegiatan Selesai, dihitung dari kegiatan Selesai saja; kartu/target Tempat Order 2+, Total Order Terkunjungi, dan Laporan Selesai dihapus (data lama tetap di backup). v1.5.4 membuat format Rencana Kunjungan persis contoh ro: judul Rencana Kunjungan, kepala Periode/Tahun/Wilayah, judul tabel Rencana Kunjungan yang Akan Dilakukan tanpa keterangan tambahan. v1.5.3 membuat isi Laporan Rencana Kunjungan otomatis mengikuti Master List (semua customer urut Total Order terbanyak, filter provinsi/minimal order/cari tetap berlaku; bulan, tanggal, kegiatan, kategori, status kosong untuk diisi manual atau terisi dari rencana yang sudah dibuat). v1.5.2 menghapus form Buat Rencana Kunjungan satuan di bawah Pilih Customer (rencana dibuat dari Pilih Customer dan hasil audit atasan), bagian Follow-up Kegiatan tetap ada untuk tindak lanjut terkait kegiatan. v1.5.1 menghapus bagian Tempat Belum Ada Rencana dari Laporan Rencana Kunjungan dan mengganti judul tabelnya menjadi Rencana Kunjungan yang Akan Dilakukan. v1.5.0 menerapkan flow audit atasan dan menghapus fitur anggaran: menu Anggaran Perjalanan diganti Mobilisasi &amp; Jarak Perjalanan — total km otomatis dari titik awal Padang (bisa diganti) lanjut ke tempat terdekat berikutnya, jarak haversine dari koordinat GPS atau perkiraan titik tengah wilayah, km per rute bisa diubah manual. Kategori kegiatan awalnya hanya Kunjungan dan Sosialisasi, bisa tambah kategori sendiri; KPI dihitung hanya dari kegiatan Selesai dirinci per kategori dengan target per kategori per bulan. Impor Hasil Audit menerima file CSV/JSON berisi nama, tanggal, kontak, kategori, kegiatan dengan pratinjau, mengisi kontak ke Master List dan membuat/memperbarui rencana bertanggal tanpa dobel; template hasil audit bisa diunduh untuk diisi atasan. Data anggaran lama tetap tersimpan di backup tetapi tidak ditampilkan lagi. v1.4.9 membuat filter wilayah mengikuti provinsi (Master List, Pilih Customer, Laporan Rencana Kunjungan): pilih Semua provinsi atau kab/kota di bawahnya. v1.4.8 menghapus daftar nama tempat belum/lama tidak dikunjungi dari Notifikasi Dashboard. v1.4.7 menyamakan kolom kedua tabel Laporan Rencana Kunjungan (Bulan, Tanggal, Tempat, Wilayah, Kegiatan, Kontak, Total Order, Status) dan menambahkan filter laporan: wilayah, minimal Total Order, dan cari customer — berlaku untuk pratinjau dan file yang diunduh, urutan tetap Total Order terbanyak. v1.4.6 membuat output laporan landscape A4 (cetak/PDF dari aplikasi, HTML laporan, paket ZIP, dan Word Laporan Rencana Kunjungan + Laporan Terpadu) dan kolom Kontak yang kosong tampil kosong, tidak lagi tanda -. v1.4.5 menerapkan flow rencana dari Total Order: menu Rencana Kunjungan diawali daftar Pilih Customer urut Total Order terbanyak ke terkecil dengan filter wilayah/status rencana/minimal order/cari, centang banyak customer lalu Buat Rencana Bulan Ini (per bulan, tanggal &amp; kegiatan menyusul setelah jadwal pasti pimpinan, tidak dobel), tombol Edit Detail untuk kegiatan/jam/urutan/durasi/status manual, jadwal dan Laporan Rencana Kunjungan urut Total Order terbesar dalam bulannya. Kunci jadwal (Tentukan Tanggal, notifikasi 30 hari, kalender) sama seperti sistem awal. v1.4.4 mengganti Status Order menjadi angka Total Order di Master List (urut terbesar, chip Total Order di kartu rencana), menambah Impor Customer dengan pratinjau (nama sama diperbarui wilayah &amp; total ordernya, tidak dobel), tabel Laporan Terpadu menjadi Bulan/Tanggal/Tempat/Wilayah/Total Order/Status tanpa ringkasan periode, dan KPI Repeat/Prospek menjadi Tempat Order 2+ dan Total Order Terkunjungi. Status order lama tetap tersimpan di backup tetapi tidak ditampilkan. v1.4.3 memisahkan Bulan, Tahun, dan Tanggal di form rencana: tanggal boleh kosong untuk rencana awal per bulan (tampil "Belum ditentukan" di Laporan Rencana Kunjungan), lalu ditentukan menyusul lewat tombol Tentukan Tanggal. v1.4.2 membuat desa cuaca tempat otomatis mengikuti kolom Wilayah: isi nama desa (cth Surantih), saat Simpan sistem mencari desa itu dan memakainya untuk cuaca kartu kunjungan; kalau ada beberapa desa bernama sama, pilih lewat tombol Cari Desa Cuaca. v1.4.1 memperbaiki target KPI supaya tersimpan terpisah per bulan dan tahun. v1.4.0 menambah login lokal, Info Login, Kelola Pengguna, dan Log Aktivitas sama AgroCore; data tetap real kosong seperti v1.3.2 (data lama &amp; data contoh dikosongkan satu kali, termasuk arsip dan snapshot). Data baru yang kamu isi sesudahnya tersimpan normal. Reset mengosongkan semua data rencana kerja di perangkat ini, tetapi akun, sesi login, dan log aktivitas tetap ada.</p><div class="baris"><button class="btnMerah" onclick="kosongkan()">Reset Kosongkan</button></div>'
 
   +'</div>';
  return h+'</div>';
