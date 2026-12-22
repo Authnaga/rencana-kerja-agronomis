@@ -96,13 +96,13 @@ body.belumLogin #loginGate{display:flex;min-height:100vh;align-items:center;just
 <div id="loginGate" aria-live="polite"></div>
 <div class="layout" id="appLayout">
 <aside>
-<div class="logo">🌴 RENCANA<span> KERJA</span></div><div class="sub">Rencana Kerja Agronomis · v1.6.6</div>
+<div class="logo">🌴 RENCANA<span> KERJA</span></div><div class="sub">Rencana Kerja Agronomis · v1.6.7</div>
 <nav id="nav"></nav>
 <div id="profilSidebar"></div>
 <p class="kecil" style="margin-top:16px">Data bersama tim, akun, sesi, dan log tersimpan di perangkat ini (offline). Anggota yang login melanjutkan data yang sudah ada.</p>
 </aside>
 <main>
-<div class="kepala"><div><h1>Rencana Kerja Agronomis<br><span>v1.6.6</span></h1>
+<div class="kepala"><div><h1>Rencana Kerja Agronomis<br><span>v1.6.7</span></h1>
 <div class="kecil" id="tglHariIni"></div></div>
 <div class="baris">
 <button class="btn2" onclick="backupJSON()">Backup JSON</button>
@@ -116,7 +116,7 @@ body.belumLogin #loginGate{display:flex;min-height:100vh;align-items:center;just
 
 <script>
 var KUNCI='kegiatanAgronomisV3';
-var VERSI='1.6.6';
+var VERSI='1.6.7';
 var MENU=[['dashboard','🏠 Dashboard'],['master','📋 Master List Tempat'],['rencana','🗓️ Rencana Kunjungan + Follow-up'],['rute','🗺️ Peta Rute Kunjungan'],['kpi','🎯 Target & Realisasi KPI'],['riwayat','↩️ Riwayat per Tempat'],['cuaca','🌦️ Prakiraan Cuaca'],['mobilisasi','🚗 Mobilisasi & Jarak Perjalanan'],['kalender','📅 Kalender Tahunan'],['laporan','📄 Laporan'],['arsip','📦 Arsip Periode / Tahun'],['infoLogin','👤 Info Login'],['logAktivitas','🧾 Log Aktivitas'],['lainnya','⚙️ Lainnya: PWA, Backup & Uji']];
 var BLN=['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
 var halaman='dashboard', editTempatId=null, prefillTempat='', filterWilayah='', pilihanCustomer={}, pkWilayah='', pkStatusRencana='belum', pkMinOrder=0, pkCari='', lapWilayah='', lapMinOrder=0, lapCari='', modeLaporan='terpadu', fuFilterStatus='semua';
@@ -877,8 +877,8 @@ function tampilLogin(){
  if(!gate)return;
  gate.innerHTML='<form class="loginCard" autocomplete="on" onsubmit="event.preventDefault();doLogin();">'
   +'<div class="loginLogo" aria-hidden="true">🌴</div>'
-  +'<h1>Rencana Kerja Agronomis<br><span>v'+VERSI+'</span></h1>'
-  +'<p class="kecil">Masuk dulu untuk membuka Master List Tempat, rencana kunjungan, mobilisasi, laporan, dan arsip di perangkat ini.</p>'
+  +'<h1>Masuk Rencana Kerja Agronomis</h1>'
+  +'<p class="kecil">Rencana Kerja Agronomis v'+VERSI+' - rencana kunjungan dan follow-up customer</p>'
   +(loginError?'<div class="loginErr" role="alert">'+esc(loginError)+'</div>':'')
   +'<label for="loginUser">Username</label>'
   +'<input id="loginUser" name="username" autocomplete="username" autocapitalize="none" placeholder="Username" value="'+esc(loginUserDraft)+'">'
@@ -886,7 +886,6 @@ function tampilLogin(){
   +'<div class="pwrow"><input id="loginPass" name="password" type="'+(loginShowPw?'text':'password')+'" autocomplete="current-password" placeholder="Password" value="'+esc(loginPassDraft)+'">'
   +'<button type="button" class="btn2" onclick="toggleLoginPw()" aria-label="'+(loginShowPw?'Sembunyikan password':'Tampilkan password')+'">'+(loginShowPw?'Sembunyi':'Lihat')+'</button></div>'
   +'<button type="submit" class="btn loginMasuk">Masuk</button>'
-  +'<p class="kecil" style="text-align:center;margin:12px 0 0">Login lokal di perangkat ini saja — bukan akun server/online dan bukan pengaman data sensitif. Akun, sesi, dan log aktivitas tersimpan di perangkat dan tetap berfungsi offline. Admin: ganti password awal lewat Kelola Pengguna.</p>'
   +'</form>';
  var u=document.getElementById('loginUser');
  if(u&&!loginUserDraft)u.focus();
