@@ -1,4 +1,4 @@
-const CACHE='rencana-kerja-agronomis-v26';
+const CACHE='rencana-kerja-agronomis-v27';
 const PREFIX='rencana-kerja-agronomis-';
 const ASSETS=['./','index.html','manifest.webmanifest','icon-192.png','icon-512.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(ASSETS)).then(()=>self.skipWaiting()));});

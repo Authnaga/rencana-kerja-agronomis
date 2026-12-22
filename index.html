@@ -96,13 +96,13 @@ body.belumLogin #loginGate{display:flex;min-height:100vh;align-items:center;just
 <div id="loginGate" aria-live="polite"></div>
 <div class="layout" id="appLayout">
 <aside>
-<div class="logo">🌴 RENCANA<span> KERJA</span></div><div class="sub">Rencana Kerja Agronomis · v1.6.1</div>
+<div class="logo">🌴 RENCANA<span> KERJA</span></div><div class="sub">Rencana Kerja Agronomis · v1.6.2</div>
 <nav id="nav"></nav>
 <div id="profilSidebar"></div>
 <p class="kecil" style="margin-top:16px">Data, akun, sesi, dan log tersimpan di perangkat ini (offline). Mulai kosong — tambah tempat pertama di Master List Tempat.</p>
 </aside>
 <main>
-<div class="kepala"><div><h1>Rencana Kerja Agronomis<br><span>v1.6.1</span></h1>
+<div class="kepala"><div><h1>Rencana Kerja Agronomis<br><span>v1.6.2</span></h1>
 <div class="kecil" id="tglHariIni"></div></div>
 <div class="baris">
 <button class="btn2" onclick="backupJSON()">Backup JSON</button>
@@ -116,7 +116,7 @@ body.belumLogin #loginGate{display:flex;min-height:100vh;align-items:center;just
 
 <script>
 var KUNCI='kegiatanAgronomisV3';
-var VERSI='1.6.1';
+var VERSI='1.6.2';
 var MENU=[['dashboard','🏠 Dashboard'],['master','📋 Master List Tempat'],['rencana','🗓️ Rencana Kunjungan + Follow-up'],['rute','🗺️ Peta Rute Kunjungan'],['kpi','🎯 Target & Realisasi KPI'],['riwayat','↩️ Riwayat per Tempat'],['cuaca','🌦️ Prakiraan Cuaca'],['mobilisasi','🚗 Mobilisasi & Jarak Perjalanan'],['kalender','📅 Kalender Tahunan'],['laporan','📄 Laporan'],['arsip','📦 Arsip Periode / Tahun'],['infoLogin','👤 Info Login'],['logAktivitas','🧾 Log Aktivitas'],['lainnya','⚙️ Lainnya: PWA, Backup & Uji']];
 var BLN=['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
 var halaman='dashboard', editTempatId=null, prefillTempat='', filterWilayah='', pilihanCustomer={}, pkWilayah='', pkStatusRencana='belum', pkMinOrder=0, pkCari='', lapWilayah='', lapMinOrder=0, lapCari='', modeLaporan='terpadu', fuFilterStatus='semua';
@@ -135,7 +135,8 @@ function ruteHTML(list){
    +'<br><span class="kecil">'+legs+'<br><b>Total jarak hari ini: '+fmtKm(r.total)+' km</b></span>'
    +'<br><a href="'+esc(linkRuteGMaps(hari))+'">Rute Google Maps '+tglIndo(tgl)+'</a></p>';
  }).join('');
- return '<h2 style="color:#123f2e">Peta Rute &amp; Total Km</h2><p>Total jarak terpilih dari '+esc(titikAwalMobilisasi().nama)+' (tempat terdekat berikutnya): <b>'+fmtKm(totalKm(list))+' km</b>.</p>'
+ return '<h2 style="color:#123f2e">Peta Rute &amp; Total Km</h2><p>Total jarak garis lurus terpilih dari '+esc(titikAwalMobilisasi().nama)+' (tempat terdekat berikutnya): <b>'+fmtKm(totalKm(list))+' km</b>.</p>'
+ +petaJalanHTML(list)
  +(rincian||'<p>Belum ada kunjungan terpilih yang tanggalnya sudah ditentukan. Rencana per bulan masuk rute setelah tanggalnya ditentukan.</p>');
 }
 function kunjunganById(x){for(var i=0;i<db.kunjungan.length;i++)if(db.kunjungan[i].id===x)return db.kunjungan[i];return null;}
@@ -1708,6 +1709,110 @@ function petaRuteSVGHTML(dipilih){
  if(tanpaKoord.length)catatan.push('Belum tergambar (koordinat/wilayah belum dikenal): '+tanpaKoord.map(esc).join(', ')+'.');
  return svg+(catatan.length?'<p>'+catatan.join(' ')+'</p>':'');
 }
+
+/* ---------- v1.6.2 Peta rute jalan asli (OSRM + tile OpenStreetMap) ---------- */
+var petaJalanCache={kunci:'',status:'',dataUrl:'',kmJalan:0,durasiDetik:0};
+function titikRuteJalan(dipilih){
+ var r=ruteMobilisasi(dipilih||[]);
+ var titik=[{nama:r.awal.nama,lat:r.awal.lat,lng:r.awal.lng,awal:true,urutan:0}];
+ r.urutan.forEach(function(u,i){if(u.koord)titik.push({nama:u.tempat.nama,lat:u.koord.lat,lng:u.koord.lng,urutan:i+1,perkiraan:u.koord.sumber==='wilayah'});});
+ return {titik:titik,totalLurus:r.total,awal:r.awal};
+}
+function kunciPetaJalan(titik){return titik.map(function(t){return t.lat.toFixed(4)+','+t.lng.toFixed(4);}).join(';');}
+function urlOSRM(titik){return 'https://router.project-osrm.org/route/v1/driving/'+titik.map(function(t){return t.lng+','+t.lat;}).join(';')+'?overview=full&geometries=geojson';}
+function formatDurasiJalan(detik){
+ var mnt=Math.round((+detik||0)/60), jam=Math.floor(mnt/60), sisa=mnt%60;
+ if(jam&&sisa)return jam+' jam '+sisa+' mnt';
+ if(jam)return jam+' jam';
+ return sisa+' mnt';
+}
+function petaJalanHTML(dipilih){
+ var info=titikRuteJalan(dipilih), titik=info.titik;
+ if(titik.length<2)return petaRuteSVGHTML(dipilih);
+ var kunci=kunciPetaJalan(titik);
+ if(petaJalanCache.kunci===kunci&&petaJalanCache.status==='siap'){
+  return '<p>Jarak jalan dari '+esc(info.awal.nama)+' mengikuti jalan raya (tempat terdekat berikutnya): <b>'+fmtKm(petaJalanCache.kmJalan)+' km</b> · perkiraan waktu tempuh <b>'+formatDurasiJalan(petaJalanCache.durasiDetik)+'</b>. Pembanding garis lurus: '+fmtKm(info.totalLurus)+' km.</p>'
+   +'<img src="'+petaJalanCache.dataUrl+'" alt="Peta rute jalan kunjungan" style="width:100%;max-width:920px;border:1px solid #cfe0d2;border-radius:12px">'
+   +'<p style="font-size:12px;color:#4a5d50">Peta © OpenStreetMap contributors · rute jalan OSRM. Titik customer memakai koordinat GPS bila ada, selain itu perkiraan titik tengah wilayah.</p>';
+ }
+ if(typeof navigator!=='undefined'&&navigator.onLine!==false&&typeof fetch==='function'&&typeof document!=='undefined'){
+  if(petaJalanCache.kunci!==kunci||petaJalanCache.status===''){
+   petaJalanCache={kunci:kunci,status:'memuat',dataUrl:'',kmJalan:0,durasiDetik:0};
+   setTimeout(function(){muatPetaJalan(titik,kunci);},50);
+  }
+ }
+ var catatan=petaJalanCache.kunci===kunci&&petaJalanCache.status==='gagal'
+  ?'<p>Peta jalan asli belum bisa dimuat (butuh internet). Di bawah ini peta skematik cadangan; buka lagi saat online untuk peta jalan mengikuti jalan raya.</p>'
+  :'<p>Memuat peta jalan asli mengikuti jalan raya… tunggu sampai petanya tampil sebelum mengunduh laporan. Sementara ini peta skematik cadangan:</p>';
+ return catatan+petaRuteSVGHTML(dipilih);
+}
+function muatPetaJalan(titik,kunci){
+ fetch(urlOSRM(titik)).then(function(r){return r.json();}).then(function(j){
+  if(!j||j.code!=='Ok'||!j.routes||!j.routes[0])throw new Error('OSRM kosong');
+  var rute=j.routes[0], coords=rute.geometry.coordinates;
+  return gambarPetaJalan(titik,coords,rute.distance/1000,rute.duration).then(function(dataUrl){
+   petaJalanCache={kunci:kunci,status:'siap',dataUrl:dataUrl,kmJalan:rute.distance/1000,durasiDetik:rute.duration};
+   if(halaman==='laporan'||halaman==='rute')render();
+  });
+ }).catch(function(){
+  if(petaJalanCache.kunci===kunci){petaJalanCache.status='gagal';if(halaman==='laporan')render();}
+ });
+}
+function gambarPetaJalan(titik,coords,kmJalan,durasiDetik){
+ return new Promise(function(resolve,reject){
+  var W=1100,H=640;
+  var lats=coords.map(function(c){return c[1];}),lngs=coords.map(function(c){return c[0];});
+  titik.forEach(function(t){lats.push(t.lat);lngs.push(t.lng);});
+  var minLat=Math.min.apply(null,lats),maxLat=Math.max.apply(null,lats),minLng=Math.min.apply(null,lngs),maxLng=Math.max.apply(null,lngs);
+  var padLat=(maxLat-minLat)*0.08+0.02,padLng=(maxLng-minLng)*0.08+0.02;
+  minLat-=padLat;maxLat+=padLat;minLng-=padLng;maxLng+=padLng;
+  function mercX(lng,z){return (lng+180)/360*Math.pow(2,z)*256;}
+  function mercY(lat,z){var r=lat*Math.PI/180;return (1-Math.log(Math.tan(r)+1/Math.cos(r))/Math.PI)/2*Math.pow(2,z)*256;}
+  var z=12;
+  while(z>5&&(mercX(maxLng,z)-mercX(minLng,z)>W||mercY(minLat,z)-mercY(maxLat,z)>H))z--;
+  var cx=(mercX(minLng,z)+mercX(maxLng,z))/2,cy=(mercY(maxLat,z)+mercY(minLat,z))/2;
+  var asalX=cx-W/2,asalY=cy-H/2;
+  function PX(lng){return mercX(lng,z)-asalX;}
+  function PY(lat){return mercY(lat,z)-asalY;}
+  var canvas=document.createElement('canvas');canvas.width=W;canvas.height=H;
+  var ctx=canvas.getContext('2d');ctx.fillStyle='#e8f0e4';ctx.fillRect(0,0,W,H);
+  var tx0=Math.floor(asalX/256),tx1=Math.floor((asalX+W)/256),ty0=Math.floor(asalY/256),ty1=Math.floor((asalY+H)/256);
+  var jobs=[];
+  for(var tx=tx0;tx<=tx1;tx++)for(var ty=ty0;ty<=ty1;ty++)(function(tx,ty){
+   jobs.push(new Promise(function(res){
+    var img=new Image();img.crossOrigin='anonymous';
+    img.onload=function(){ctx.drawImage(img,tx*256-asalX,ty*256-asalY);res();};
+    img.onerror=function(){res();};
+    img.src='https://tile.openstreetmap.org/'+z+'/'+tx+'/'+ty+'.png';
+   }));
+  })(tx,ty);
+  Promise.all(jobs).then(function(){
+   function garisRute(lebar,warna){ctx.beginPath();coords.forEach(function(c,i){var x=PX(c[0]),y=PY(c[1]);if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);});ctx.strokeStyle=warna;ctx.lineWidth=lebar;ctx.lineJoin='round';ctx.lineCap='round';ctx.stroke();}
+   garisRute(11,'rgba(255,255,255,0.9)');garisRute(7,'#1a56db');
+   ctx.font='bold 17px system-ui,sans-serif';
+   titik.forEach(function(t){
+    var x=PX(t.lng),y=PY(t.lat);
+    ctx.beginPath();ctx.arc(x,y,15,0,Math.PI*2);ctx.fillStyle=t.awal?'#123f2e':'#c98a2d';ctx.fill();ctx.lineWidth=3;ctx.strokeStyle='#ffffff';ctx.stroke();
+    ctx.fillStyle='#ffffff';ctx.textAlign='center';ctx.textBaseline='middle';
+    ctx.fillText(t.awal?'★':String(t.urutan),x,y+1);
+    var label=(t.awal?'Mulai: ':'')+String(t.nama||'');if(label.length>32)label=label.slice(0,31)+'…';
+    ctx.textAlign='left';var tw=ctx.measureText(label).width;
+    var lx=x+20;if(lx+tw+14>W)lx=x-tw-34;
+    ctx.fillStyle='rgba(255,255,255,0.92)';ctx.fillRect(lx-5,y-14,tw+12,28);
+    ctx.fillStyle='#123f2e';ctx.fillText(label,lx,y+1);
+   });
+   var info='🚗 '+formatDurasiJalan(durasiDetik)+'  ·  '+fmtKm(kmJalan)+' km';
+   ctx.font='bold 21px system-ui,sans-serif';var iw=ctx.measureText(info).width+34;
+   ctx.fillStyle='rgba(255,255,255,0.96)';ctx.strokeStyle='#b9cdbd';ctx.lineWidth=1.5;
+   ctx.beginPath();ctx.rect(W/2-iw/2,H-66,iw,46);ctx.fill();ctx.stroke();
+   ctx.fillStyle='#123f2e';ctx.textAlign='center';ctx.fillText(info,W/2,H-42);
+   ctx.font='13px system-ui,sans-serif';ctx.textAlign='left';
+   ctx.fillStyle='rgba(255,255,255,0.85)';ctx.fillRect(6,H-24,300,18);
+   ctx.fillStyle='#4a5d50';ctx.fillText('© OpenStreetMap contributors · rute OSRM',10,H-14);
+   try{resolve(canvas.toDataURL('image/png'));}catch(e){reject(e);}
+  });
+ });
+}
 function jadwalKunjunganHTML(){
  var dipilih=kunjunganACC();
  var tabel='<table border="1" cellspacing="0" cellpadding="6" style="width:100%;border-collapse:collapse"><tr><th>Bulan</th><th>Tanggal</th><th>Tempat</th><th>Wilayah</th><th>Kategori Kegiatan</th><th>Total Order</th><th>Status</th></tr>'
@@ -1719,8 +1824,7 @@ function jadwalKunjunganHTML(){
  +headerLaporanHTML()
  +'<h2 style="color:#123f2e">Rencana Kunjungan Terpilih ('+dipilih.length+')</h2>'+tabel
  +'<h2 style="color:#123f2e">Peta Rute &amp; Total Km</h2>'
- +'<p>Total jarak terpilih dari '+esc(titikAwalMobilisasi().nama)+' (tempat terdekat berikutnya): <b>'+fmtKm(totalKm(dipilih))+' km</b>.</p>'
- +petaRuteSVGHTML(dipilih)
+ +petaJalanHTML(dipilih)
  +(dipilih.length?'<p><a href="'+esc(linkRuteGMaps(dipilih))+'">Buka rute di Google Maps</a></p>':'')
  +(belumTanggal?'<p>'+(belumTanggal===dipilih.length?'Belum ada kunjungan terpilih yang tanggalnya sudah ditentukan. Rencana per bulan masuk rute setelah tanggalnya ditentukan.':belumTanggal+' kunjungan terpilih tanggalnya belum ditentukan; peta dan total km tetap dihitung dari customer terpilih.')+'</p>':'')
  +cuacaTerpilihHTML(dipilih);
