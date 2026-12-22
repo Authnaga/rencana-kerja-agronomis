@@ -96,13 +96,13 @@ body.belumLogin #loginGate{display:flex;min-height:100vh;align-items:center;just
 <div id="loginGate" aria-live="polite"></div>
 <div class="layout" id="appLayout">
 <aside>
-<div class="logo">🌴 RENCANA<span> KERJA</span></div><div class="sub">Rencana Kerja Agronomis · v1.6.2</div>
+<div class="logo">🌴 RENCANA<span> KERJA</span></div><div class="sub">Rencana Kerja Agronomis · v1.6.3</div>
 <nav id="nav"></nav>
 <div id="profilSidebar"></div>
 <p class="kecil" style="margin-top:16px">Data, akun, sesi, dan log tersimpan di perangkat ini (offline). Mulai kosong — tambah tempat pertama di Master List Tempat.</p>
 </aside>
 <main>
-<div class="kepala"><div><h1>Rencana Kerja Agronomis<br><span>v1.6.2</span></h1>
+<div class="kepala"><div><h1>Rencana Kerja Agronomis<br><span>v1.6.3</span></h1>
 <div class="kecil" id="tglHariIni"></div></div>
 <div class="baris">
 <button class="btn2" onclick="backupJSON()">Backup JSON</button>
@@ -116,7 +116,7 @@ body.belumLogin #loginGate{display:flex;min-height:100vh;align-items:center;just
 
 <script>
 var KUNCI='kegiatanAgronomisV3';
-var VERSI='1.6.2';
+var VERSI='1.6.3';
 var MENU=[['dashboard','🏠 Dashboard'],['master','📋 Master List Tempat'],['rencana','🗓️ Rencana Kunjungan + Follow-up'],['rute','🗺️ Peta Rute Kunjungan'],['kpi','🎯 Target & Realisasi KPI'],['riwayat','↩️ Riwayat per Tempat'],['cuaca','🌦️ Prakiraan Cuaca'],['mobilisasi','🚗 Mobilisasi & Jarak Perjalanan'],['kalender','📅 Kalender Tahunan'],['laporan','📄 Laporan'],['arsip','📦 Arsip Periode / Tahun'],['infoLogin','👤 Info Login'],['logAktivitas','🧾 Log Aktivitas'],['lainnya','⚙️ Lainnya: PWA, Backup & Uji']];
 var BLN=['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
 var halaman='dashboard', editTempatId=null, prefillTempat='', filterWilayah='', pilihanCustomer={}, pkWilayah='', pkStatusRencana='belum', pkMinOrder=0, pkCari='', lapWilayah='', lapMinOrder=0, lapCari='', modeLaporan='terpadu', fuFilterStatus='semua';
@@ -1601,14 +1601,14 @@ function halLaporan(){
   +'<p class="kecil">Filter berlaku untuk pratinjau dan file laporan yang diunduh. Urutan tetap Total Order terbanyak ke terkecil.</p>'
  :(list.length?'<h3>Pilih Kunjungan Terjadwal</h3><table><tr><th>Pilih</th><th>Tanggal</th><th>Tempat</th><th>Kegiatan</th><th>Status</th></tr>'+list.map(function(k){var t=tempatById(k.tempatId);return '<tr><td><input type="checkbox" style="width:auto" '+(k.dipilihACC!==false?'checked':'')+' onchange="pilihKunjunganACC(\''+k.id+'\',this.checked)"></td><td>'+labelJadwalKunjungan(k)+'</td><td>'+esc(t?t.nama:'-')+'</td><td>'+chipKategori(k)+' '+esc(k.kegiatan)+'</td><td>'+chipStatus(k.status)+'</td></tr>';}).join('')+'</table>':'<p class="kecil">Belum ada kunjungan Terjadwal. Buat dulu di Rencana Kunjungan.</p>'))
  +(jadwal
-   ?'<div class="baris" style="margin-top:10px"><button class="btn" onclick="unduhHTMLLaporan(\'jadwal\')">Unduh HTML Laporan Jadwal Kunjungan (untuk PDF)</button><button class="btn2" onclick="unduhWordJadwal()">Unduh Word Laporan Jadwal Kunjungan</button></div>'
+   ?'<div class="baris" style="margin-top:10px"><button class="btn" onclick="unduhHTMLLaporan(\'jadwal\')">Unduh HTML Laporan Jadwal Kunjungan (untuk PDF)</button><button class="btn2" onclick="unduhWordJadwal()">Unduh Word Laporan Jadwal Kunjungan</button>'+tombolMintaPPTHTML()+'</div>'
     +'<p class="kecil">Isi laporan: Rencana Kunjungan Terpilih, Peta Rute &amp; Total Km dengan gambaran map skematik, dan Cuaca BMKG Kunjungan Terpilih.</p></div>'
    :rencana
-   ?'<div class="baris" style="margin-top:10px"><button class="btn" onclick="unduhHTMLLaporan(\'rencana\')">Unduh HTML Laporan Rencana Kunjungan (untuk PDF)</button><button class="btn2" onclick="unduhWordRencana()">Unduh Word Laporan Rencana Kunjungan</button></div>'
+   ?'<div class="baris" style="margin-top:10px"><button class="btn" onclick="unduhHTMLLaporan(\'rencana\')">Unduh HTML Laporan Rencana Kunjungan (untuk PDF)</button><button class="btn2" onclick="unduhWordRencana()">Unduh Word Laporan Rencana Kunjungan</button>'+tombolMintaPPTHTML()+'</div>'
     +'<p class="kecil">Output ini untuk diaudit atasan. Hasil audit (tanggal, kontak, kategori kegiatan) diisi di template lalu diimpor kembali:</p>'+tombolAuditHTML()+'</div>'
     :'<div class="baris" style="margin-top:10px"><button class="btn" onclick="exportPaketLaporan()">📦 Export Paket Laporan ZIP (PDF + Word + Excel)</button><button class="btn2" onclick="arsipkanPeriodeIni()">🗄️ Arsipkan Periode Ini</button><button class="btn2" onclick="buka(\'arsip\')">Lihat Arsip</button></div>'
     +'<p class="kecil">Satu ZIP berisi: PDF Laporan Terpadu, Word Laporan Terpadu, Word Laporan Rencana Kunjungan, Excel database (.xls + CSV kunjungan &amp; mobilisasi km), dan HTML laporan untuk cetak. Header tetap Periode / Tahun / PIC, Total Order persis Master List.</p>'
-    +'<div class="baris"><button class="btn2" onclick="unduhHTMLLaporan(\'terpadu\')">Unduh HTML Laporan Terpadu (untuk PDF)</button><button class="btn2" onclick="unduhWord()">Unduh Word Laporan Terpadu</button><button class="btn2" onclick="unduhExcel()">Unduh Excel CSV</button></div></div>')
+    +'<div class="baris"><button class="btn2" onclick="unduhHTMLLaporan(\'terpadu\')">Unduh HTML Laporan Terpadu (untuk PDF)</button><button class="btn2" onclick="unduhWord()">Unduh Word Laporan Terpadu</button><button class="btn2" onclick="unduhExcel()">Unduh Excel CSV</button>'+tombolMintaPPTHTML()+'</div></div>')
  +'<div class="card">'+(jadwal?jadwalKunjunganHTML():rencana?rencanaKunjunganHTML():laporanTerpaduHTML())+'</div>';
 }
 function ubahPeriodeLaporan(v){var asal=db.periodeACC||'Q1';db.periodeACC=v;simpan();addLog('Data','Ubah periode laporan','Periode laporan/arsip aktif diubah '+asal+' → '+v+' '+(db.tahunLaporan||'')+'.');render();}
@@ -1849,6 +1849,251 @@ function laporanTerpaduHTML(){
 function halLaporanACC(){modeLaporan='terpadu';return halLaporan();}
 function pilihKunjunganACC(x,v){var kPilih=null;db.kunjungan.forEach(function(k){if(k.id===x){k.dipilihACC=v;kPilih=k;}});simpan();if(kPilih)addLog('Data',v?'Pilih kunjungan Laporan Terpadu':'Batal pilih kunjungan Laporan Terpadu','Kunjungan '+labelKegiatan(kPilih)+' '+(v?'dipilih':'dikeluarkan')+' dari Laporan Terpadu '+(db.periodeACC||'Q1')+' '+(db.tahunLaporan||'')+'.',konteksKunjungan(kPilih));render();}
 function unduhWordACC(){unduhWord();}
+/* ---------- v1.6.3 Minta PPT ke Nagisa ---------- */
+/* Tombol di Laporan: membuat SATU paket JSON dari laporan yang sedang
+   aktif (mode + periode/filter/pilihan yang sama dengan pratinjau)
+   untuk dikirim ro ke Nagisa. Tidak ada panggilan server baru: cuaca
+   hanya dari cache yang sudah ada di laporan, peta jalan hanya bila
+   sudah termuat di laporan sebelum paket dibuat. */
+function tombolMintaPPTHTML(){
+ return '<button class="btn" onclick="mintaPPTNagisa()">📊 Minta PPT ke Nagisa</button>';
+}
+function sanitasiNamaFilePPT(s){
+ var x=String(s==null?'':s);
+ try{x=x.normalize('NFD').replace(/[\u0300-\u036f]/g,'');}catch(e){}
+ x=x.replace(/[^A-Za-z0-9]+/g,'-').replace(/^-+|-+$/g,'').replace(/-{2,}/g,'-');
+ return x.slice(0,60).replace(/-+$/,'')||'Laporan';
+}
+function bulat1PPT(n){return Math.round((+n||0)*10)/10;}
+function barisKunjunganPPT(k,t){
+ return {
+  bulan:k?labelBulanKunci(bulanKunjungan(k)):'',
+  bulanRencana:k?bulanKunjungan(k):'',
+  tanggal:k?(k.tanggal||''):'',
+  tanggalTeks:k?(k.tanggal?tglIndo(k.tanggal):'Belum ditentukan'):'',
+  jam:k?(k.jam||''):'',
+  tempat:t?(t.nama||''):'',
+  jenis:t?(t.jenis||''):'',
+  wilayah:t?(t.wilayah||''):'',
+  kegiatan:k?(k.kegiatan||''):'',
+  kategoriKegiatan:k?kategoriKunjungan(k):'',
+  kontak:t?(t.kontak||t.pic||''):'',
+  totalOrder:totalOrderTempat(t),
+  status:k?(k.status||''):'',
+  adaRencana:!!k,
+  temuan:k?(k.temuan||''):'',
+  rekomendasi:k?(k.rekomendasi||''):''
+ };
+}
+function kpiPPT(){
+ var kp=kpiPeriode(), kat=daftarKategori().slice();
+ Object.keys(kp.realKategori).forEach(function(k){if(kat.indexOf(k)<0)kat.push(k);});
+ Object.keys(kp.targetKategori).forEach(function(k){if(kat.indexOf(k)<0)kat.push(k);});
+ var totT=0,totR=0;
+ var perKategori=kat.map(function(k){
+  var target=+kp.targetKategori[k]||0, selesai=+kp.realKategori[k]||0;
+  totT+=target;totR+=selesai;
+  return {kategori:k,target:target,selesai:selesai,capaian:persenCapaian(selesai,target)};
+ });
+ return {periode:db.periodeACC||'Q1',tahun:kp.tahun,
+  bulan:kp.bulan.map(function(b){return BLN_PANJANG[b-1]+' '+kp.tahun;}),
+  perKategori:perKategori,totalTarget:totT,totalSelesai:totR,
+  capaian:persenCapaian(totR,totT),
+  catatan:'KPI kategori dihitung hanya dari kegiatan berstatus Selesai pada periode laporan.'};
+}
+function rutePPT(list){
+ list=list||[];
+ var r=ruteMobilisasi(list);
+ var petaJalan=null;
+ if(list.length&&typeof petaJalanCache!=='undefined'){
+  var info=titikRuteJalan(list);
+  if(petaJalanCache.kunci===kunciPetaJalan(info.titik)&&petaJalanCache.status==='siap'){
+   petaJalan={kmJalan:bulat1PPT(petaJalanCache.kmJalan),kmJalanTeks:fmtKm(petaJalanCache.kmJalan),
+    durasiDetik:petaJalanCache.durasiDetik,durasiTeks:formatDurasiJalan(petaJalanCache.durasiDetik),
+    sumber:'Rute jalan OSRM + peta OpenStreetMap yang sudah dimuat di laporan sebelum paket dibuat.'};
+  }
+ }
+ return {
+  titikAwal:{nama:r.awal.nama,lat:r.awal.lat,lng:r.awal.lng},
+  totalKm:bulat1PPT(r.total),totalKmTeks:fmtKm(r.total),
+  rataRataKmPerKunjungan:bulat1PPT(r.rataRata),
+  jumlahKunjungan:list.length,jumlahTempatUnik:r.urutan.length,
+  urutan:r.urutan.map(function(u,i){return {urutan:i+1,tempat:u.tempat.nama||'',wilayah:u.tempat.wilayah||'',
+   koordinat:u.koord?{lat:u.koord.lat,lng:u.koord.lng,sumber:u.koord.sumber==='wilayah'?'perkiraan titik tengah wilayah':'GPS'}:null};}),
+  legs:r.legs.map(function(l,i){return {urutan:i+1,dari:l.dariNama,ke:l.keNama,km:bulat1PPT(l.km),kmTeks:fmtKm(l.km),
+   keterangan:l.manual?'diubah manual':(l.tanpaKoordinat?'koordinat belum ada, km 0':(l.perkiraanWilayah?'perkiraan dari titik tengah wilayah':'dari koordinat GPS'))};}),
+  petaJalan:petaJalan,
+  linkGoogleMaps:list.length?linkRuteGMaps(list):'',
+  catatan:'Urutan rute dari titik awal ke tempat terdekat berikutnya (satu titik per customer unik), sama dengan Mobilisasi & Jarak Perjalanan. Total km utama adalah jarak garis lurus haversine; km jalan hanya ikut bila peta jalan sudah termuat di laporan saat paket dibuat.'
+ };
+}
+function followPPT(tempatIds){
+ var fu=db.follow.filter(function(f){return tempatIds[f.tempatId];})
+  .sort(function(a,b){var d=urutanStatusFollow(a)-urutanStatusFollow(b);return d||(String(a.deadline)<String(b.deadline)?-1:1);});
+ return fu.map(function(f){
+  var t=tempatById(f.tempatId), kFu=f.kunjunganId?kunjunganById(f.kunjunganId):null;
+  return {judul:f.judul||'',tempat:t?(t.nama||''):'',
+   kategoriKegiatan:kFu?kategoriKunjungan(kFu):'',
+   rencana:kFu?labelJadwalKunjungan(kFu):'',
+   picKontak:f.pic||'',target:f.deadline||'',targetTeks:tglIndo(f.deadline),
+   lewatTarget:!!(f.deadline&&f.deadline<hariIni()&&followMasihTerbuka(f)),
+   status:statusFollow(f),prioritas:f.prioritas||'',catatan:f.catatan||'',
+   fotoBukti:f.fotoBukti?'Ada (foto tidak ikut paket JSON)':'Belum ada'};
+ });
+}
+function buatPaketPPTNagisa(){
+ var mode=(modeLaporan==='rencana'||modeLaporan==='jadwal')?modeLaporan:'terpadu';
+ var periodeACC=db.periodeACC||'Q1', tahun=+db.tahunLaporan||new Date().getFullYear();
+ var pic=db.pic||db.namaAgronomis||'';
+ var jenisLaporan=mode==='rencana'?'Laporan Rencana Kunjungan':(mode==='jadwal'?'Laporan Jadwal Kunjungan':'Laporan Terpadu');
+ var baris=[], listRute=[], tempatIds={}, customerUnik={}, wilayahSet={};
+ var filter, periodeTeks, wilayahKepala='';
+ if(mode==='rencana'){
+  var rencanaPerTempat={};
+  db.kunjungan.filter(function(k){return k.status==='Terjadwal'&&kunjunganDalamPeriode(k);})
+   .forEach(function(k){if(!rencanaPerTempat[k.tempatId])rencanaPerTempat[k.tempatId]=k;});
+  var daftar=db.tempat.filter(function(t){
+   return t&&cocokFilterWilayah(t,lapWilayah)&&totalOrderTempat(t)>=lapMinOrder
+    &&(t.nama+' '+(t.wilayah||'')).toLowerCase().indexOf(String(lapCari||'').toLowerCase())>=0;
+  }).slice().sort(function(a,b){
+   var d=totalOrderTempat(b)-totalOrderTempat(a);
+   return d!==0?d:String(a.nama||'').localeCompare(String(b.nama||''));
+  });
+  if(!daftar.length){
+   pesan(db.tempat.length
+    ?'Tidak ada customer yang cocok dengan filter Laporan Rencana Kunjungan (wilayah/minimal Total Order/cari). Paket PPT tidak dibuat.'
+    :'Master List masih kosong, belum ada customer untuk Laporan Rencana Kunjungan. Paket PPT tidak dibuat.');
+   return null;
+  }
+  wilayahKepala=lapWilayah?labelFilterWilayah(lapWilayah).replace(/^provinsi /,'Provinsi ').replace(/^wilayah /,''):'Semua wilayah';
+  filter={mode:mode,wilayah:wilayahKepala,minimalTotalOrder:lapMinOrder,cari:lapCari||'',
+   keterangan:'Seluruh Master List yang lolos filter Laporan Rencana Kunjungan yang sedang aktif (wilayah, minimal Total Order, cari), urut Total Order terbanyak ke terkecil — sama seperti pratinjau laporan. Customer tanpa rencana Terjadwal pada periode ini tetap tampil dengan bulan/tanggal/kegiatan/status kosong, sama seperti laporan.'};
+  periodeTeks=periodeACC+' '+tahun+' · Wilayah: '+wilayahKepala+' · Minimal Total Order: '+lapMinOrder+(lapCari?' · Cari: '+lapCari:'')+(pic?' · PIC: '+pic:'');
+  daftar.forEach(function(t){
+   var k=rencanaPerTempat[t.id]||null;
+   baris.push(barisKunjunganPPT(k,t));
+   if(k)listRute.push(k);
+   tempatIds[t.id]=1;customerUnik[t.id]=t;
+   if(t.wilayah)wilayahSet[t.wilayah]=1;
+  });
+ }else{
+  var dipilih=kunjunganACC();
+  if(!dipilih.length){
+   pesan('Belum ada kunjungan Terjadwal yang dipilih untuk '+jenisLaporan+'. Pilih dulu kunjungan di daftar Pilih Kunjungan Terjadwal, lalu tekan lagi tombol Minta PPT ke Nagisa. Paket PPT tidak dibuat.');
+   return null;
+  }
+  listRute=dipilih;
+  filter={mode:mode,keterangan:'Kunjungan Terjadwal yang dipilih di Laporan ('+dipilih.length+' kunjungan), sama seperti pratinjau '+jenisLaporan+'. Kunjungan yang tidak dicentang tidak ikut paket.'};
+  periodeTeks=periodeACC+' '+tahun+(pic?' · PIC: '+pic:'')+' · '+dipilih.length+' kunjungan Terjadwal terpilih';
+  dipilih.forEach(function(k){
+   var t=tempatById(k.tempatId);
+   baris.push(barisKunjunganPPT(k,t));
+   tempatIds[k.tempatId]=1;
+   if(t){customerUnik[t.id]=t;if(t.wilayah)wilayahSet[t.wilayah]=1;}
+  });
+  wilayahKepala=Object.keys(wilayahSet).sort().join(', ');
+ }
+ var kpi=kpiPPT(), rute=rutePPT(listRute), follow=followPPT(tempatIds);
+ var cuaca=[], catatanCuaca='';
+ if(mode==='rencana'){
+  catatanCuaca='Laporan Rencana Kunjungan tidak memuat cuaca, jadi cuaca tidak ikut paket ini.';
+ }else{
+  cuaca=listRute.map(function(k){
+   var t=tempatById(k.tempatId), teks=cuacaKunjunganTeks(k);
+   return {tanggal:k.tanggal||'',tanggalTeks:k.tanggal?tglIndo(k.tanggal):'Belum ditentukan',
+    tempat:t?(t.nama||''):'',desaCuaca:labelDesaKunjungan(k),
+    prakiraan:teks||(k.tanggal?'Belum diambil / di luar jangkauan 3 hari BMKG.':'Tanggal belum ditentukan — cuaca tampil setelah tanggal pasti.')};
+  });
+  catatanCuaca='Cuaca hanya dari data BMKG/Open-Meteo yang sudah tersimpan di perangkat saat paket dibuat; tombol ini tidak mengambil cuaca baru.';
+ }
+ var totalOrderUnik=0;
+ Object.keys(customerUnik).forEach(function(id){totalOrderUnik+=totalOrderTempat(customerUnik[id]);});
+ var data={
+  kepala:{periode:periodeACC,tahun:tahun,pic:pic,wilayah:wilayahKepala},
+  filter:filter,
+  angkaKunci:{
+   jumlahBarisLaporan:baris.length,
+   jumlahKunjungan:listRute.length,
+   jumlahCustomerUnik:Object.keys(customerUnik).length,
+   totalOrderCustomerUnik:totalOrderUnik,
+   totalKmRute:rute.totalKm,
+   kpiTargetTotal:kpi.totalTarget,kpiSelesaiTotal:kpi.totalSelesai,kpiCapaian:kpi.capaian,
+   jumlahFollowUp:follow.length,
+   followUpTerbuka:follow.filter(function(f){return f.status!=='Selesai'&&f.status!=='Batal';}).length
+  },
+  kunjungan:baris,
+  kpi:kpi,
+  rute:rute,
+  cuaca:cuaca,
+  catatanCuaca:catatanCuaca,
+  followUp:follow,
+  catatan:[
+   'Paket ini hanya berisi laporan yang sedang aktif di layar Laporan (mode, periode, dan filter/pilihan yang sama dengan pratinjau), bukan seluruh database.',
+   'Foto bukti follow-up tidak ikut paket JSON.',
+   rute.petaJalan?'Km jalan OSRM ikut karena peta jalan sudah termuat di laporan sebelum paket dibuat.':'Peta jalan asli belum termuat saat paket dibuat; gambar peta dari titik urutan rute di paket ini.'
+  ]
+ };
+ var paket={
+  paket:'minta-ppt-nagisa',versiPaket:1,sistem:'Rencana Kerja Agronomis',
+  jenisLaporan:jenisLaporan,
+  judul:jenisLaporan+' — '+periodeACC+' '+tahun,
+  periode:periodeTeks,
+  dibuatPada:new Date().toISOString(),
+  templateSlide:[
+   'Cover: periode · tahun · PIC · wilayah',
+   'Angka kunci: kunjungan · KPI · total order',
+   'Tabel rencana kunjungan terpilih',
+   'Peta rute & total km',
+   'Cuaca BMKG kunjungan terpilih',
+   'Follow-up & status customer',
+   'Kesimpulan & kebutuhan ACC'
+  ],
+  instruksi:'Buatkan PPT yang bagus dari data laporan ini mengikuti templateSlide, upload ke Google Slides, kirim link Slides + file PPTX editable.',
+  data:data
+ };
+ var namaFile='MintaPPT_RencanaKerja_'+sanitasiNamaFilePPT(jenisLaporan)
+  +'_'+sanitasiNamaFilePPT(periodeACC+'-'+tahun+(mode==='rencana'&&lapWilayah?'-'+wilayahKepala:''))
+  +'_'+hariIni()+'.json';
+ return {paket:paket,namaFile:namaFile,jumlahBaris:baris.length,jenisLaporan:jenisLaporan,periodeTeks:periodeTeks};
+}
+function unduhPaketPPT(namaFile,blob){
+ var a=document.createElement('a');
+ a.href=URL.createObjectURL(blob);a.download=namaFile;
+ document.body.appendChild(a);a.click();a.remove();
+ setTimeout(function(){URL.revokeObjectURL(a.href);},800);
+}
+function mintaPPTNagisa(){
+ var hasil=buatPaketPPTNagisa();
+ if(!hasil)return;
+ var isi=JSON.stringify(hasil.paket,null,2);
+ var blob=new Blob([isi],{type:'application/json'});
+ function catat(cara){
+  addLog('Ekspor','Minta PPT ke Nagisa','Paket PPT '+hasil.jenisLaporan+' ('+hasil.periodeTeks+') '+cara+': '+hasil.namaFile+' ('+hasil.jumlahBaris+' baris laporan). Isi data tidak dicatat di log.');
+ }
+ function unduhSaja(){
+  unduhPaketPPT(hasil.namaFile,blob);
+  catat('diunduh');
+  pesan('Paket laporan dibuat. Kirim file ini ke Nagisa, nanti PPT-nya dibuatkan di Google Slides.');
+ }
+ var file=null;
+ try{file=new File([blob],hasil.namaFile,{type:'application/json'});}catch(e){file=null;}
+ if(file&&typeof navigator!=='undefined'&&navigator.share&&navigator.canShare){
+  var bisa=false;
+  try{bisa=navigator.canShare({files:[file]});}catch(e){bisa=false;}
+  if(bisa){
+   navigator.share({files:[file],title:hasil.paket.judul,
+     text:'Paket laporan untuk dibuatkan PPT oleh Nagisa: '+hasil.paket.judul})
+    .then(function(){
+     catat('dibagikan lewat share');
+     pesan('Paket laporan dibagikan. Kirim ke Nagisa, nanti PPT-nya dibuatkan di Google Slides.');
+    })
+    .catch(function(){unduhSaja();});
+   return;
+  }
+ }
+ unduhSaja();
+}
+
 function catatUnduhan(nama){
  var jenis='Ekspor',aksi='Export file',detail='File '+nama+' diunduh.';
  if(/^Backup_/.test(nama)){jenis='Backup';aksi='Backup data';detail='Backup lengkap diunduh ('+nama+') — '+ringkasData(db)+'. Akun, sesi, dan log tidak ikut di file backup.';}
@@ -2908,6 +3153,7 @@ var UJI_ITEMS=[
  ['cuacaKartu','Cuaca BMKG di kartu kunjungan','Di Rencana Kunjungan, kunjungan dalam 3 hari menampilkan cuaca desa/tanggalnya (BMKG atau cadangan terlabel).','rencana'],
  ['fotoFollow','Foto bukti follow-up','Tambah foto bukti di follow-up dari kamera/galeri HP, foto tampil dan tetap ada setelah aplikasi dibuka lagi.','rencana'],
  ['paketZip','Export Paket Laporan ZIP','Di Laporan Terpadu tekan Export Paket ZIP, buka ZIP-nya: PDF, Word, Excel database, CSV kunjungan & mobilisasi km ada di dalam.','laporan'],
+ ['mintaPPT','Tombol Minta PPT ke Nagisa','Di Laporan (Terpadu/Rencana/Jadwal) tekan 📊 Minta PPT ke Nagisa: paket JSON laporan yang sedang aktif ter-share atau terunduh, lalu kirim file itu ke Nagisa.','laporan'],
  ['arsipPeriode','Arsip per Periode / Tahun','Di menu Arsip: arsipkan periode aktif, lihat laporan arsip, export paket ZIP arsip, dan coba Pulihkan (preview dulu).','arsip'],
  ['mobilisasiKm','Mobilisasi km otomatis + kategori + impor hasil audit','Di Mobilisasi: total km dari Padang tampil dan km rute bisa diubah manual. Di Rencana: kategori Kunjungan/Sosialisasi bisa dipilih, kategori baru bisa ditambah, template hasil audit bisa diunduh dan file hasil audit bisa diimpor dengan pratinjau.','mobilisasi'],
  ['pwa','Install PWA + Cek Update','Dari GitHub Pages: install ke layar utama, buka lagi, tekan Cek Update di Lainnya.','lainnya'],
@@ -2942,11 +3188,12 @@ function manifestPWA(){
 }
 function serviceWorkerPWA(){
  return "/* Rencana Kerja Agronomis v"+VERSI+" — service worker GitHub Pages */\n"
- +"var CACHE='rencana-kerja-v"+VERSI+"';\n"
+ +"var CACHE='rencana-kerja-agronomis-v29';\n"
+ +"var PREFIX='rencana-kerja-agronomis-';\n"
  +"var ASET=['./','./index.html','./manifest.webmanifest','./icon.svg','./icon-192.png','./icon-512.png'];\n"
  +"self.addEventListener('install',function(e){e.waitUntil(caches.open(CACHE).then(function(c){return c.addAll(ASET);}).then(function(){return self.skipWaiting();}));});\n"
- +"self.addEventListener('activate',function(e){e.waitUntil(caches.keys().then(function(ks){return Promise.all(ks.filter(function(k){return k!==CACHE;}).map(function(k){return caches.delete(k);}));}).then(function(){return self.clients.claim();}));});\n"
- +"self.addEventListener('fetch',function(e){if(e.request.method!=='GET')return;var u=new URL(e.request.url);if(u.origin!==location.origin)return;e.respondWith(fetch(e.request).then(function(r){var salin=r.clone();caches.open(CACHE).then(function(c){c.put(e.request,salin);});return r;}).catch(function(){return caches.match(e.request,{ignoreSearch:true});}));});\n";
+ +"self.addEventListener('activate',function(e){e.waitUntil(caches.keys().then(function(ks){return Promise.all(ks.filter(function(k){return k.startsWith(PREFIX)&&k!==CACHE;}).map(function(k){return caches.delete(k);}));}).then(function(){return self.clients.claim();}));});\n"
+ +"self.addEventListener('fetch',function(e){if(e.request.method!=='GET')return;var u=new URL(e.request.url);if(u.origin!==location.origin)return;e.respondWith(fetch(e.request).then(function(r){if(r.ok){var salin=r.clone();caches.open(CACHE).then(function(c){c.put(e.request,salin);}).catch(function(){});}return r;}).catch(function(){return caches.match(e.request,{ignoreSearch:true}).then(function(r){return r||caches.match('index.html');}).then(function(r){return r||new Response('Offline. Buka lagi saat ada koneksi internet.',{status:503,headers:{'Content-Type':'text/plain; charset=utf-8'}});});}));});\n";
 }
 function ikonSVG(){
  return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="96" fill="#123f2e"/><rect x="96" y="128" width="320" height="288" rx="36" fill="#f7f2e3"/><rect x="96" y="128" width="320" height="72" rx="36" fill="#d8a441"/><circle cx="168" cy="128" r="22" fill="#123f2e"/><circle cx="344" cy="128" r="22" fill="#123f2e"/><path d="M150 300l70 70 150-150" stroke="#1d6a4a" stroke-width="44" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>';
@@ -2991,7 +3238,7 @@ function daftarServiceWorker(){
  if(!('serviceWorker' in navigator)){statusPWA='Browser ini tidak mendukung service worker.';return;}
  if(location.protocol!=='https:'&&location.hostname!=='localhost'){statusPWA='Service worker aktif saat dibuka dari GitHub Pages (HTTPS). File lokal tetap jalan offline untuk data.';return;}
  var diGithub=/\.github\.io$/.test(location.hostname);
- navigator.serviceWorker.register(diGithub?'sw.js':'data:application/javascript;base64,LyogUmVuY2FuYSBLZXJqYSBBZ3Jvbm9taXMgdjEuNC4wIOKAlCBzZXJ2aWNlIHdvcmtlciAoYXNzZXRzLywgdW50dWsgR2l0SHViIFBhZ2VzIHVuZHVoIHN3LmpzIHJvb3QgZGFyaSBtZW51IExhaW5ueWEpICovCnZhciBDQUNIRT0ncmVuY2FuYS1rZXJqYS12MS40LjAnOwp2YXIgQVNFVD1bJy4uL2luZGV4Lmh0bWwnLCcuL21hbmlmZXN0LndlYm1hbmlmZXN0JywnLi9pY29uLnN2ZycsJy4vaWNvbi0xOTIucG5nJywnLi9pY29uLTUxMi5wbmcnXTsKc2VsZi5hZGRFdmVudExpc3RlbmVyKCdpbnN0YWxsJyxmdW5jdGlvbihlKXtlLndhaXRVbnRpbChjYWNoZXMub3BlbihDQUNIRSkudGhlbihmdW5jdGlvbihjKXtyZXR1cm4gYy5hZGRBbGwoQVNFVCk7fSkudGhlbihmdW5jdGlvbigpe3JldHVybiBzZWxmLnNraXBXYWl0aW5nKCk7fSkpO30pOwpzZWxmLmFkZEV2ZW50TGlzdGVuZXIoJ2FjdGl2YXRlJyxmdW5jdGlvbihlKXtlLndhaXRVbnRpbChjYWNoZXMua2V5cygpLnRoZW4oZnVuY3Rpb24oa3Mpe3JldHVybiBQcm9taXNlLmFsbChrcy5maWx0ZXIoZnVuY3Rpb24oayl7cmV0dXJuIGshPT1DQUNIRTt9KS5tYXAoZnVuY3Rpb24oayl7cmV0dXJuIGNhY2hlcy5kZWxldGUoayk7fSkpO30pLnRoZW4oZnVuY3Rpb24oKXtyZXR1cm4gc2VsZi5jbGllbnRzLmNsYWltKCk7fSkpO30pOwpzZWxmLmFkZEV2ZW50TGlzdGVuZXIoJ2ZldGNoJyxmdW5jdGlvbihlKXtpZihlLnJlcXVlc3QubWV0aG9kIT09J0dFVCcpcmV0dXJuO3ZhciB1PW5ldyBVUkwoZS5yZXF1ZXN0LnVybCk7aWYodS5vcmlnaW4hPT1sb2NhdGlvbi5vcmlnaW4pcmV0dXJuO2UucmVzcG9uZFdpdGgoZmV0Y2goZS5yZXF1ZXN0KS50aGVuKGZ1bmN0aW9uKHIpe3ZhciBzPXIuY2xvbmUoKTtjYWNoZXMub3BlbihDQUNIRSkudGhlbihmdW5jdGlvbihjKXtjLnB1dChlLnJlcXVlc3Qscyk7fSk7cmV0dXJuIHI7fSkuY2F0Y2goZnVuY3Rpb24oKXtyZXR1cm4gY2FjaGVzLm1hdGNoKGUucmVxdWVzdCx7aWdub3JlU2VhcmNoOnRydWV9KTt9KSk7fSk7Cg==').then(function(){
+ navigator.serviceWorker.register(diGithub?'sw.js':'data:application/javascript;base64,LyogUmVuY2FuYSBLZXJqYSBBZ3Jvbm9taXMgdjEuNi4zIOKAlCBzZXJ2aWNlIHdvcmtlciBjYWRhbmdhbiAodW50dWsgR2l0SHViIFBhZ2VzIHBha2FpIHN3LmpzIHJvb3QpICovCnZhciBDQUNIRT0ncmVuY2FuYS1rZXJqYS1hZ3Jvbm9taXMtdjI5JzsKdmFyIFBSRUZJWD0ncmVuY2FuYS1rZXJqYS1hZ3Jvbm9taXMtJzsKdmFyIEFTRVQ9WycuLi9pbmRleC5odG1sJywnLi9tYW5pZmVzdC53ZWJtYW5pZmVzdCcsJy4vaWNvbi5zdmcnLCcuL2ljb24tMTkyLnBuZycsJy4vaWNvbi01MTIucG5nJ107CnNlbGYuYWRkRXZlbnRMaXN0ZW5lcignaW5zdGFsbCcsZnVuY3Rpb24oZSl7ZS53YWl0VW50aWwoY2FjaGVzLm9wZW4oQ0FDSEUpLnRoZW4oZnVuY3Rpb24oYyl7cmV0dXJuIGMuYWRkQWxsKEFTRVQpO30pLnRoZW4oZnVuY3Rpb24oKXtyZXR1cm4gc2VsZi5za2lwV2FpdGluZygpO30pKTt9KTsKc2VsZi5hZGRFdmVudExpc3RlbmVyKCdhY3RpdmF0ZScsZnVuY3Rpb24oZSl7ZS53YWl0VW50aWwoY2FjaGVzLmtleXMoKS50aGVuKGZ1bmN0aW9uKGtzKXtyZXR1cm4gUHJvbWlzZS5hbGwoa3MuZmlsdGVyKGZ1bmN0aW9uKGspe3JldHVybiBrLnN0YXJ0c1dpdGgoUFJFRklYKSYmayE9PUNBQ0hFO30pLm1hcChmdW5jdGlvbihrKXtyZXR1cm4gY2FjaGVzLmRlbGV0ZShrKTt9KSk7fSkudGhlbihmdW5jdGlvbigpe3JldHVybiBzZWxmLmNsaWVudHMuY2xhaW0oKTt9KSk7fSk7CnNlbGYuYWRkRXZlbnRMaXN0ZW5lcignZmV0Y2gnLGZ1bmN0aW9uKGUpe2lmKGUucmVxdWVzdC5tZXRob2QhPT0nR0VUJylyZXR1cm47dmFyIHU9bmV3IFVSTChlLnJlcXVlc3QudXJsKTtpZih1Lm9yaWdpbiE9PWxvY2F0aW9uLm9yaWdpbilyZXR1cm47ZS5yZXNwb25kV2l0aChmZXRjaChlLnJlcXVlc3QpLnRoZW4oZnVuY3Rpb24ocil7aWYoci5vayl7dmFyIHM9ci5jbG9uZSgpO2NhY2hlcy5vcGVuKENBQ0hFKS50aGVuKGZ1bmN0aW9uKGMpe2MucHV0KGUucmVxdWVzdCxzKTt9KS5jYXRjaChmdW5jdGlvbigpe30pO31yZXR1cm4gcjt9KS5jYXRjaChmdW5jdGlvbigpe3JldHVybiBjYWNoZXMubWF0Y2goZS5yZXF1ZXN0LHtpZ25vcmVTZWFyY2g6dHJ1ZX0pLnRoZW4oZnVuY3Rpb24ocil7cmV0dXJuIHJ8fGNhY2hlcy5tYXRjaCgnLi4vaW5kZXguaHRtbCcpO30pLnRoZW4oZnVuY3Rpb24ocil7cmV0dXJuIHJ8fG5ldyBSZXNwb25zZSgnT2ZmbGluZS4gQnVrYSBsYWdpIHNhYXQgYWRhIGtvbmVrc2kgaW50ZXJuZXQuJyx7c3RhdHVzOjUwMyxoZWFkZXJzOnsnQ29udGVudC1UeXBlJzondGV4dC9wbGFpbjsgY2hhcnNldD11dGYtOCd9fSk7fSk7fSkpO30pOwo=').then(function(){
    statusPWA='Service worker terdaftar'+(diGithub?' (sw.js di root repo)':'')+'. PWA siap install & update otomatis saat online.';
    if(halaman==='lainnya')render();
  }).catch(function(){
@@ -3036,7 +3283,7 @@ function halLainnya(){
  h+='<div class="card"><h2>🔎 Validasi Data</h2>'
  +(masalah.length?'<div class="banner merahb"><b>'+masalah.length+' masalah ditemukan:</b><br>'+masalah.map(esc).join('<br>')+'</div>':'<p>✅ Tidak ada masalah: tidak ada jadwal dobel, tanggal kosong, kontak kosong, atau tempat dobel.</p>')
  +'<p class="kecil">Aturan yang dijaga saat input: tempat dobel ditolak, kontak kosong ditolak, jadwal dobel (tempat+tanggal+kegiatan sama) ditolak, tanggal kosong ditolak.</p>'
- +'<h3>Data</h3><p class="kecil">v1.5.6: follow-up muncul otomatis setelah customer dipilih/direncanakan (Buat Rencana Bulan Ini dan Impor Hasil Audit membuat satu follow-up per rencana, tidak dobel, terhubung ke kunjungannya) dengan alur status Dijadwalkan → Sudah Dihubungi → Sudah Follow Up → Menunggu Respons → Selesai, plus Batal; status lama Baru/Diproses terbaca sebagai Dijadwalkan/Sudah Follow Up. Daftar Follow-up Kegiatan bisa difilter per status dan urut mengikuti alur, laporan terpadu dan ekspor CSV follow-up memakai status baru. v1.5.5 menyesuaikan KPI dengan kategori kegiatan yang ada saja: kartu, form target, rekap 12 bulan, KPI Periode Laporan Terpadu, dan ekspor hanya per kategori (awal Kunjungan dan Sosialisasi, kategori tambahan sendiri otomatis ikut) plus Total Kegiatan Selesai, dihitung dari kegiatan Selesai saja; kartu/target Tempat Order 2+, Total Order Terkunjungi, dan Laporan Selesai dihapus (data lama tetap di backup). v1.5.4 membuat format Rencana Kunjungan persis contoh ro: judul Rencana Kunjungan, kepala Periode/Tahun/Wilayah, judul tabel Rencana Kunjungan yang Akan Dilakukan tanpa keterangan tambahan. v1.5.3 membuat isi Laporan Rencana Kunjungan otomatis mengikuti Master List (semua customer urut Total Order terbanyak, filter provinsi/minimal order/cari tetap berlaku; bulan, tanggal, kegiatan, kategori, status kosong untuk diisi manual atau terisi dari rencana yang sudah dibuat). v1.5.2 menghapus form Buat Rencana Kunjungan satuan di bawah Pilih Customer (rencana dibuat dari Pilih Customer dan hasil audit atasan), bagian Follow-up Kegiatan tetap ada untuk tindak lanjut terkait kegiatan. v1.5.1 menghapus bagian Tempat Belum Ada Rencana dari Laporan Rencana Kunjungan dan mengganti judul tabelnya menjadi Rencana Kunjungan yang Akan Dilakukan. v1.5.0 menerapkan flow audit atasan dan menghapus fitur anggaran: menu Anggaran Perjalanan diganti Mobilisasi &amp; Jarak Perjalanan — total km otomatis dari titik awal Padang (bisa diganti) lanjut ke tempat terdekat berikutnya, jarak haversine dari koordinat GPS atau perkiraan titik tengah wilayah, km per rute bisa diubah manual. Kategori kegiatan awalnya hanya Kunjungan dan Sosialisasi, bisa tambah kategori sendiri; KPI dihitung hanya dari kegiatan Selesai dirinci per kategori dengan target per kategori per bulan. Impor Hasil Audit menerima file CSV/JSON berisi nama, tanggal, kontak, kategori, kegiatan dengan pratinjau, mengisi kontak ke Master List dan membuat/memperbarui rencana bertanggal tanpa dobel; template hasil audit bisa diunduh untuk diisi atasan. Data anggaran lama tetap tersimpan di backup tetapi tidak ditampilkan lagi. v1.4.9 membuat filter wilayah mengikuti provinsi (Master List, Pilih Customer, Laporan Rencana Kunjungan): pilih Semua provinsi atau kab/kota di bawahnya. v1.4.8 menghapus daftar nama tempat belum/lama tidak dikunjungi dari Notifikasi Dashboard. v1.4.7 menyamakan kolom kedua tabel Laporan Rencana Kunjungan (Bulan, Tanggal, Tempat, Wilayah, Kegiatan, Kontak, Total Order, Status) dan menambahkan filter laporan: wilayah, minimal Total Order, dan cari customer — berlaku untuk pratinjau dan file yang diunduh, urutan tetap Total Order terbanyak. v1.4.6 membuat output laporan landscape A4 (cetak/PDF dari aplikasi, HTML laporan, paket ZIP, dan Word Laporan Rencana Kunjungan + Laporan Terpadu) dan kolom Kontak yang kosong tampil kosong, tidak lagi tanda -. v1.4.5 menerapkan flow rencana dari Total Order: menu Rencana Kunjungan diawali daftar Pilih Customer urut Total Order terbanyak ke terkecil dengan filter wilayah/status rencana/minimal order/cari, centang banyak customer lalu Buat Rencana Bulan Ini (per bulan, tanggal &amp; kegiatan menyusul setelah jadwal pasti pimpinan, tidak dobel), tombol Edit Detail untuk kegiatan/jam/urutan/durasi/status manual, jadwal dan Laporan Rencana Kunjungan urut Total Order terbesar dalam bulannya. Kunci jadwal (Tentukan Tanggal, notifikasi 30 hari, kalender) sama seperti sistem awal. v1.4.4 mengganti Status Order menjadi angka Total Order di Master List (urut terbesar, chip Total Order di kartu rencana), menambah Impor Customer dengan pratinjau (nama sama diperbarui wilayah &amp; total ordernya, tidak dobel), tabel Laporan Terpadu menjadi Bulan/Tanggal/Tempat/Wilayah/Total Order/Status tanpa ringkasan periode, dan KPI Repeat/Prospek menjadi Tempat Order 2+ dan Total Order Terkunjungi. Status order lama tetap tersimpan di backup tetapi tidak ditampilkan. v1.4.3 memisahkan Bulan, Tahun, dan Tanggal di form rencana: tanggal boleh kosong untuk rencana awal per bulan (tampil "Belum ditentukan" di Laporan Rencana Kunjungan), lalu ditentukan menyusul lewat tombol Tentukan Tanggal. v1.4.2 membuat desa cuaca tempat otomatis mengikuti kolom Wilayah: isi nama desa (cth Surantih), saat Simpan sistem mencari desa itu dan memakainya untuk cuaca kartu kunjungan; kalau ada beberapa desa bernama sama, pilih lewat tombol Cari Desa Cuaca. v1.4.1 memperbaiki target KPI supaya tersimpan terpisah per bulan dan tahun. v1.4.0 menambah login lokal, Info Login, Kelola Pengguna, dan Log Aktivitas sama AgroCore; data tetap real kosong seperti v1.3.2 (data lama &amp; data contoh dikosongkan satu kali, termasuk arsip dan snapshot). Data baru yang kamu isi sesudahnya tersimpan normal. Reset mengosongkan semua data rencana kerja di perangkat ini, tetapi akun, sesi login, dan log aktivitas tetap ada.</p><div class="baris"><button class="btnMerah" onclick="kosongkan()">Reset Kosongkan</button></div>'
+ +'<h3>Data</h3><p class="kecil">v1.6.3: tombol 📊 Minta PPT ke Nagisa di Laporan (Terpadu, Rencana Kunjungan, Jadwal Kunjungan) membuat satu paket JSON dari laporan yang sedang aktif — baris kunjungan terpilih/terfilter, KPI periode, rute &amp; total km, cuaca yang sudah tersimpan, dan follow-up terkait — untuk di-share/diunduh lalu dikirim ke Nagisa, yang membuatkan PPT di Google Slides. Laporan kosong tidak membuat paket. Format laporan lama tidak berubah. v1.5.6: follow-up muncul otomatis setelah customer dipilih/direncanakan (Buat Rencana Bulan Ini dan Impor Hasil Audit membuat satu follow-up per rencana, tidak dobel, terhubung ke kunjungannya) dengan alur status Dijadwalkan → Sudah Dihubungi → Sudah Follow Up → Menunggu Respons → Selesai, plus Batal; status lama Baru/Diproses terbaca sebagai Dijadwalkan/Sudah Follow Up. Daftar Follow-up Kegiatan bisa difilter per status dan urut mengikuti alur, laporan terpadu dan ekspor CSV follow-up memakai status baru. v1.5.5 menyesuaikan KPI dengan kategori kegiatan yang ada saja: kartu, form target, rekap 12 bulan, KPI Periode Laporan Terpadu, dan ekspor hanya per kategori (awal Kunjungan dan Sosialisasi, kategori tambahan sendiri otomatis ikut) plus Total Kegiatan Selesai, dihitung dari kegiatan Selesai saja; kartu/target Tempat Order 2+, Total Order Terkunjungi, dan Laporan Selesai dihapus (data lama tetap di backup). v1.5.4 membuat format Rencana Kunjungan persis contoh ro: judul Rencana Kunjungan, kepala Periode/Tahun/Wilayah, judul tabel Rencana Kunjungan yang Akan Dilakukan tanpa keterangan tambahan. v1.5.3 membuat isi Laporan Rencana Kunjungan otomatis mengikuti Master List (semua customer urut Total Order terbanyak, filter provinsi/minimal order/cari tetap berlaku; bulan, tanggal, kegiatan, kategori, status kosong untuk diisi manual atau terisi dari rencana yang sudah dibuat). v1.5.2 menghapus form Buat Rencana Kunjungan satuan di bawah Pilih Customer (rencana dibuat dari Pilih Customer dan hasil audit atasan), bagian Follow-up Kegiatan tetap ada untuk tindak lanjut terkait kegiatan. v1.5.1 menghapus bagian Tempat Belum Ada Rencana dari Laporan Rencana Kunjungan dan mengganti judul tabelnya menjadi Rencana Kunjungan yang Akan Dilakukan. v1.5.0 menerapkan flow audit atasan dan menghapus fitur anggaran: menu Anggaran Perjalanan diganti Mobilisasi &amp; Jarak Perjalanan — total km otomatis dari titik awal Padang (bisa diganti) lanjut ke tempat terdekat berikutnya, jarak haversine dari koordinat GPS atau perkiraan titik tengah wilayah, km per rute bisa diubah manual. Kategori kegiatan awalnya hanya Kunjungan dan Sosialisasi, bisa tambah kategori sendiri; KPI dihitung hanya dari kegiatan Selesai dirinci per kategori dengan target per kategori per bulan. Impor Hasil Audit menerima file CSV/JSON berisi nama, tanggal, kontak, kategori, kegiatan dengan pratinjau, mengisi kontak ke Master List dan membuat/memperbarui rencana bertanggal tanpa dobel; template hasil audit bisa diunduh untuk diisi atasan. Data anggaran lama tetap tersimpan di backup tetapi tidak ditampilkan lagi. v1.4.9 membuat filter wilayah mengikuti provinsi (Master List, Pilih Customer, Laporan Rencana Kunjungan): pilih Semua provinsi atau kab/kota di bawahnya. v1.4.8 menghapus daftar nama tempat belum/lama tidak dikunjungi dari Notifikasi Dashboard. v1.4.7 menyamakan kolom kedua tabel Laporan Rencana Kunjungan (Bulan, Tanggal, Tempat, Wilayah, Kegiatan, Kontak, Total Order, Status) dan menambahkan filter laporan: wilayah, minimal Total Order, dan cari customer — berlaku untuk pratinjau dan file yang diunduh, urutan tetap Total Order terbanyak. v1.4.6 membuat output laporan landscape A4 (cetak/PDF dari aplikasi, HTML laporan, paket ZIP, dan Word Laporan Rencana Kunjungan + Laporan Terpadu) dan kolom Kontak yang kosong tampil kosong, tidak lagi tanda -. v1.4.5 menerapkan flow rencana dari Total Order: menu Rencana Kunjungan diawali daftar Pilih Customer urut Total Order terbanyak ke terkecil dengan filter wilayah/status rencana/minimal order/cari, centang banyak customer lalu Buat Rencana Bulan Ini (per bulan, tanggal &amp; kegiatan menyusul setelah jadwal pasti pimpinan, tidak dobel), tombol Edit Detail untuk kegiatan/jam/urutan/durasi/status manual, jadwal dan Laporan Rencana Kunjungan urut Total Order terbesar dalam bulannya. Kunci jadwal (Tentukan Tanggal, notifikasi 30 hari, kalender) sama seperti sistem awal. v1.4.4 mengganti Status Order menjadi angka Total Order di Master List (urut terbesar, chip Total Order di kartu rencana), menambah Impor Customer dengan pratinjau (nama sama diperbarui wilayah &amp; total ordernya, tidak dobel), tabel Laporan Terpadu menjadi Bulan/Tanggal/Tempat/Wilayah/Total Order/Status tanpa ringkasan periode, dan KPI Repeat/Prospek menjadi Tempat Order 2+ dan Total Order Terkunjungi. Status order lama tetap tersimpan di backup tetapi tidak ditampilkan. v1.4.3 memisahkan Bulan, Tahun, dan Tanggal di form rencana: tanggal boleh kosong untuk rencana awal per bulan (tampil "Belum ditentukan" di Laporan Rencana Kunjungan), lalu ditentukan menyusul lewat tombol Tentukan Tanggal. v1.4.2 membuat desa cuaca tempat otomatis mengikuti kolom Wilayah: isi nama desa (cth Surantih), saat Simpan sistem mencari desa itu dan memakainya untuk cuaca kartu kunjungan; kalau ada beberapa desa bernama sama, pilih lewat tombol Cari Desa Cuaca. v1.4.1 memperbaiki target KPI supaya tersimpan terpisah per bulan dan tahun. v1.4.0 menambah login lokal, Info Login, Kelola Pengguna, dan Log Aktivitas sama AgroCore; data tetap real kosong seperti v1.3.2 (data lama &amp; data contoh dikosongkan satu kali, termasuk arsip dan snapshot). Data baru yang kamu isi sesudahnya tersimpan normal. Reset mengosongkan semua data rencana kerja di perangkat ini, tetapi akun, sesi login, dan log aktivitas tetap ada.</p><div class="baris"><button class="btnMerah" onclick="kosongkan()">Reset Kosongkan</button></div>'
  +'</div>';
  return h+'</div>';
 }
