@@ -96,13 +96,13 @@ body.belumLogin #loginGate{display:flex;min-height:100vh;align-items:center;just
 <div id="loginGate" aria-live="polite"></div>
 <div class="layout" id="appLayout">
 <aside>
-<div class="logo">🌴 RENCANA<span> KERJA</span></div><div class="sub">Rencana Kerja Agronomis · v1.6.5</div>
+<div class="logo">🌴 RENCANA<span> KERJA</span></div><div class="sub">Rencana Kerja Agronomis · v1.6.6</div>
 <nav id="nav"></nav>
 <div id="profilSidebar"></div>
 <p class="kecil" style="margin-top:16px">Data bersama tim, akun, sesi, dan log tersimpan di perangkat ini (offline). Anggota yang login melanjutkan data yang sudah ada.</p>
 </aside>
 <main>
-<div class="kepala"><div><h1>Rencana Kerja Agronomis<br><span>v1.6.5</span></h1>
+<div class="kepala"><div><h1>Rencana Kerja Agronomis<br><span>v1.6.6</span></h1>
 <div class="kecil" id="tglHariIni"></div></div>
 <div class="baris">
 <button class="btn2" onclick="backupJSON()">Backup JSON</button>
@@ -116,7 +116,7 @@ body.belumLogin #loginGate{display:flex;min-height:100vh;align-items:center;just
 
 <script>
 var KUNCI='kegiatanAgronomisV3';
-var VERSI='1.6.5';
+var VERSI='1.6.6';
 var MENU=[['dashboard','🏠 Dashboard'],['master','📋 Master List Tempat'],['rencana','🗓️ Rencana Kunjungan + Follow-up'],['rute','🗺️ Peta Rute Kunjungan'],['kpi','🎯 Target & Realisasi KPI'],['riwayat','↩️ Riwayat per Tempat'],['cuaca','🌦️ Prakiraan Cuaca'],['mobilisasi','🚗 Mobilisasi & Jarak Perjalanan'],['kalender','📅 Kalender Tahunan'],['laporan','📄 Laporan'],['arsip','📦 Arsip Periode / Tahun'],['infoLogin','👤 Info Login'],['logAktivitas','🧾 Log Aktivitas'],['lainnya','⚙️ Lainnya: PWA, Backup & Uji']];
 var BLN=['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
 var halaman='dashboard', editTempatId=null, prefillTempat='', filterWilayah='', pilihanCustomer={}, pkWilayah='', pkStatusRencana='belum', pkMinOrder=0, pkCari='', lapWilayah='', lapMinOrder=0, lapCari='', modeLaporan='terpadu', fuFilterStatus='semua';
@@ -749,6 +749,16 @@ function penggunaAktif(){return authStore.session?penggunaByUsername(authStore.s
    admin utama: tidak bisa kelola pengguna / hapus / reset. */
 function isAdminUtama(u){u=u||penggunaAktif();return !!(u&&u.username==='admin');}
 function isAdmin(){return isAdminUtama();}
+/* v1.6.6 (arahan ro): Log Aktivitas hanya bisa dilihat admin utama
+   (username admin). Anggota Bisa isi & edit maupun Lihat saja — termasuk
+   yang jabatannya 'Admin' — tidak melihat menu/tombolnya dan tidak bisa
+   membuka halamannya lewat jalur UI apa pun. Pencatatan log (addLog)
+   tetap berjalan di belakang untuk semua pengguna, untuk dilihat admin. */
+function bolehLihatLog(){return isAdminUtama();}
+function tolakLog(){
+ pesan('Log Aktivitas hanya untuk admin utama (admin). Pencatatan log tetap berjalan di belakang untuk admin.');
+ return false;
+}
 function aksesPengguna(u){
  if(!u)return 'lihat';
  if(u.username==='admin')return 'edit';
@@ -794,6 +804,7 @@ function terapkanHakAksesUI(){
    var teks=(el.textContent||'').trim();
    var sembunyi=false;
    if(!admin&&polaAdmin.test(aksi))sembunyi=true;
+   if(!admin&&(/buka\('logAktivitas'\)/.test(aksi)||/\b(eksporLog|hapusLogAktivitas|resetFilterLog|ubahLogSearch)\b/.test(aksi)))sembunyi=true;
    if(!admin&&/ubahKmManual\([^)]*''\)/.test(aksi))sembunyi=true;
    if(lihat&&(polaMutasi.test(aksi)||polaAdmin.test(aksi)))sembunyi=true;
    if(lihat&&/editTempatId='/.test(aksi))sembunyi=true;
@@ -801,11 +812,11 @@ function terapkanHakAksesUI(){
    if(sembunyi)el.style.display='none';
   });
   if(lihat){
-   var polaBoleh=/(filterWilayah|pkWilayah|pkStatusRencana|pkMinOrder|pkCari|renderPilihCustomer|fuFilterStatus|lapWilayah|lapMinOrder|lapCari|logFilterUser|logFilterJenis|ubahLogSearch|filterArsipTahun|filterArsipPeriode|kpiBulan|kpiTahun|ruteTanggal|riwayatTempatId|ubahPeriodeLaporan|ubahTahunLaporan|ubahPicLaporan|pilihKunjungan|pilihKunjunganACC|pilihPresetCuaca|pilihTempatCuaca|cariDesaCuaca\(\)|renderDaftarTempat)/;
+   var polaBoleh=/(filterWilayah|pkWilayah|pkStatusRencana|pkMinOrder|pkCari|renderPilihCustomer|fuFilterStatus|lapWilayah|lapMinOrder|lapCari|filterArsipTahun|filterArsipPeriode|kpiBulan|kpiTahun|ruteTanggal|riwayatTempatId|ubahPeriodeLaporan|ubahTahunLaporan|ubahPicLaporan|pilihKunjungan|pilihKunjunganACC|pilihPresetCuaca|pilihTempatCuaca|cariDesaCuaca\(\)|renderDaftarTempat)/;
    Array.prototype.slice.call(root.querySelectorAll('input,select,textarea')).forEach(function(el){
     if(el.type==='hidden'||el.type==='file')return;
     var handler=(el.getAttribute('onchange')||'')+' '+(el.getAttribute('oninput')||'')+' '+(el.getAttribute('onkeydown')||'');
-    var idBoleh=['cariTempat','logSearch','cCari','cPreset','cTempat'].indexOf(el.id)>=0;
+    var idBoleh=['cariTempat','cCari','cPreset','cTempat'].indexOf(el.id)>=0;
     if(!idBoleh&&!polaBoleh.test(handler))el.disabled=true;
    });
   }
@@ -931,6 +942,7 @@ function doLogin(){
  halaman='dashboard';
  render();
  pesan('Selamat datang, '+(u.panggilan||u.nama)+' — '+u.jabatan+', hak akses '+labelAkses(u)+'. Data bersama tim.');
+ tanganiHashLog();
 }
 function keluar(){
  var u=penggunaAktif();
@@ -955,7 +967,7 @@ function renderProfilSidebar(){
   +'<span class="ava" style="background:'+esc(u.warna||'#1d6a4a')+'">'+esc(inisial(u.nama))+'</span>'
   +'<div style="min-width:0"><b>'+esc(u.nama)+'</b><span>@'+esc(u.username)+' · '+esc(u.jabatan)+' · '+esc(labelAkses(u))+'</span></div></div>'
   +'<div class="profilAksi"><button class="btn2" onclick="buka(\'infoLogin\')">Info Login</button>'
-  +'<button class="btn2" onclick="buka(\'logAktivitas\')">Log</button>'
+  +(bolehLihatLog()?'<button class="btn2" onclick="buka(\'logAktivitas\')">Log</button>':'')
   +'<button class="btnKeluar" onclick="keluar()">Keluar</button></div></div>';
 }
 function halInfoLogin(){
@@ -980,9 +992,9 @@ function halInfoLogin(){
   +'<p class="kecil">Sistem ini <b>data bersama tim</b>: semua anggota yang login di perangkat ini melanjutkan data yang sama dan sudah ada, bukan data terpisah per pengguna. Hak aksesmu: <b>'+esc(labelAkses(u))+'</b>.'+(aksesPengguna(u)==='lihat'&&!isAdmin()?' Akun Lihat saja bisa melihat, mencari, memfilter, mengekspor, dan membuat laporan, tetapi tidak bisa tambah/edit/simpan/impor/hapus/reset.':'')+' Kelola Pengguna, hapus data, dan reset data hanya admin utama. Login ini <b>lokal di perangkat</b>, bukan akun server/online dan bukan pengaman data sensitif. Akun, sesi, dan log aktivitas hanya tersimpan di perangkat ini dan tetap berfungsi offline. Admin utama sebaiknya mengganti password awal lewat Kelola Pengguna. Reset Kosongkan dan backup/restore data tidak menghapus akun, sesi, dan log; file backup juga tidak membawa akun/password/log.</p>'
   +'<div class="baris">'
   +(isAdmin()?'<button class="btn" onclick="buka(\'kelolaPengguna\')">👥 Kelola Pengguna</button>':'')
-  +'<button class="btn2" onclick="buka(\'logAktivitas\')">🧾 Log Aktivitas ('+logStore.length+')</button>'
+  +(bolehLihatLog()?'<button class="btn2" onclick="buka(\'logAktivitas\')">🧾 Log Aktivitas ('+logStore.length+')</button>':'')
   +'<button class="btnKeluar" onclick="keluar()">Keluar</button></div>'
-  +(isAdmin()?'<p class="kecil">Sebagai admin utama, kamu bisa menambah ID, mengatur hak akses (Bisa isi &amp; edit / Lihat saja), edit jabatan/status, reset password, menonaktifkan, atau menghapus pengguna di Kelola Pengguna.</p>':'<p class="kecil">Kelola Pengguna, hapus data, dan reset data hanya admin utama. Hubungi admin utama bila hak aksesmu perlu diubah atau password perlu direset.</p>')
+  +(isAdmin()?'<p class="kecil">Sebagai admin utama, kamu bisa menambah ID, mengatur hak akses (Bisa isi &amp; edit / Lihat saja), edit jabatan/status, reset password, menonaktifkan, atau menghapus pengguna di Kelola Pengguna.</p>':'<p class="kecil">Kelola Pengguna, Log Aktivitas, hapus data, dan reset data hanya admin utama. Hubungi admin utama bila hak aksesmu perlu diubah atau password perlu direset.</p>')
   +'<h3>Ganti Pengguna</h3><p class="kecil">Keluar dulu, lalu masuk dengan akun lain dari layar Login.</p>'
   +'</div></div>';
  return h;
@@ -1133,6 +1145,7 @@ function hapusPengguna(username){
  });
 }
 function logTerfilter(){
+ if(!bolehLihatLog())return [];
  var q=logSearch.trim().toLowerCase();
  return logStore.filter(function(l){
   if(logFilterUser!=='semua'&&l.username!==logFilterUser)return false;
@@ -1149,16 +1162,19 @@ function chipLog(jenis){
  return '<span class="chip '+k+'">'+esc(jenis)+'</span>';
 }
 function ubahLogSearch(v){
+ if(!bolehLihatLog()){tolakLog();return;}
  logSearch=v;
  render();
  var s=document.getElementById('logSearch');
  if(s){s.focus();try{s.setSelectionRange(s.value.length,s.value.length);}catch(e){}}
 }
 function resetFilterLog(){
+ if(!bolehLihatLog()){tolakLog();return;}
  logSearch='';logFilterUser='semua';logFilterJenis='semua';
  render();
 }
 function eksporLog(format){
+ if(!bolehLihatLog()){tolakLog();return;}
  var list=logTerfilter();
  if(!list.length){pesan('Tidak ada log yang cocok dengan filter untuk diekspor.');return;}
  var nama='Rencana_Kerja_Log_Aktivitas_'+hariIni()+(format==='csv'?'.csv':'.txt');
@@ -1199,6 +1215,7 @@ function hapusLogAktivitas(){
  });
 }
 function halLogAktivitas(){
+ if(!bolehLihatLog())return halInfoLogin();
  var list=logTerfilter();
  var jenisAda=[];
  logStore.forEach(function(l){if(jenisAda.indexOf(l.jenis)<0)jenisAda.push(l.jenis);});
@@ -1247,7 +1264,7 @@ function halLogAktivitas(){
 /* ---------- render ---------- */
 function renderNav(){
  var n=peringatanList().length;
- document.getElementById('nav').innerHTML=MENU.map(function(m){
+ document.getElementById('nav').innerHTML=MENU.filter(function(m){return m[0]!=='logAktivitas'||bolehLihatLog();}).map(function(m){
   return '<button class="'+((halaman===m[0]||((halaman==='kelolaPengguna'||halaman==='formPengguna')&&m[0]==='infoLogin'))?'aktif':'')+'" onclick="buka(\''+m[0]+'\')">'+m[1]+(m[0]==='peringatan'&&n?' <span class="badge">'+n+'</span>':'')+'</button>';
  }).join('');
 }
@@ -1255,8 +1272,27 @@ function buka(h){
  if(!penggunaAktif()){tampilLogin();return;}
  if(h==='kelolaPengguna'&&!isAdmin()){pesan('Kelola Pengguna hanya untuk admin utama (admin).');halaman='infoLogin';render();return;}
  if(h==='formPengguna'&&!isAdmin()){pesan('Kelola Pengguna hanya untuk admin utama (admin).');halaman='infoLogin';render();return;}
+ if(h==='logAktivitas'&&!bolehLihatLog()){halaman='infoLogin';render();tolakLog();return;}
  halaman=h;render();
 }
+/* Route hash langsung (#logAktivitas / #/logAktivitas): admin membuka log,
+   pengguna lain ditolak ke Info Login dan hash dibersihkan. */
+function tanganiHashLog(){
+ if(typeof location==='undefined')return;
+ var h=String(location.hash||'').replace(/^#\/?/,'');
+ if(h!=='logAktivitas')return;
+ if(!penggunaAktif())return;
+ if(bolehLihatLog()){
+  if(halaman!=='logAktivitas'){halaman='logAktivitas';render();}
+  return;
+ }
+ try{
+  if(typeof history!=='undefined'&&history.replaceState)history.replaceState(null,'',location.pathname+location.search);
+  else location.hash='';
+ }catch(e){}
+ halaman='infoLogin';render();tolakLog();
+}
+if(typeof window!=='undefined'&&typeof window.addEventListener==='function')window.addEventListener('hashchange',tanganiHashLog);
 function chipStatus(s){var k=s==='Selesai'?'':(s==='Terjadwal'?'emas':(s==='Batal'?'merah':'kuning'));return '<span class="chip '+k+'">'+esc(s)+'</span>';}
 function tempatTerjadwal(){var ada={},hasil=[];db.kunjungan.filter(function(k){return k.status==='Terjadwal';}).sort(function(a,b){var ba=bulanKunjungan(a),bb=bulanKunjungan(b);if(ba!==bb)return ba<bb?-1:1;return totalOrderTempat(tempatById(b.tempatId))-totalOrderTempat(tempatById(a.tempatId));}).forEach(function(k){if(!ada[k.tempatId]){ada[k.tempatId]=k;hasil.push(k);}});return hasil;}
 function followTerjadwal(tempatId){var k=tempatTerjadwal().filter(function(x){return x.tempatId===tempatId;})[0];if(!k)return null;return db.follow.filter(function(f){return f.kunjunganId===k.id;})[0]||db.follow.filter(function(f){return f.tempatId===tempatId;})[0]||null;}
@@ -3130,6 +3166,7 @@ function halKalender(){
 
 function render(){
  if(!penggunaAktif()){tampilLogin();return;}
+ if(halaman==='logAktivitas'&&!bolehLihatLog())halaman='infoLogin';
  document.body.classList.remove('belumLogin');
  var gate=document.getElementById('loginGate');if(gate)gate.innerHTML='';
  renderNav();renderProfilSidebar();
@@ -3335,7 +3372,7 @@ var UJI_ITEMS=[
  ['arsipPeriode','Arsip per Periode / Tahun','Di menu Arsip: arsipkan periode aktif, lihat laporan arsip, export paket ZIP arsip, dan coba Pulihkan (preview dulu).','arsip'],
  ['mobilisasiKm','Mobilisasi km otomatis + kategori + impor hasil audit','Di Mobilisasi: total km dari Padang tampil dan km rute bisa diubah manual. Di Rencana: kategori Kunjungan/Sosialisasi bisa dipilih, kategori baru bisa ditambah, template hasil audit bisa diunduh dan file hasil audit bisa diimpor dengan pratinjau.','mobilisasi'],
  ['pwa','Install PWA + Cek Update','Dari GitHub Pages: install ke layar utama, buka lagi, tekan Cek Update di Lainnya.','lainnya'],
- ['loginLog','Login, Info Login & Log Aktivitas','Keluar, coba login salah (tercatat tanpa password), login admin lagi, cek Info Login, tambah pengguna di Kelola Pengguna, lalu filter/export log. Refresh tetap masuk.','infoLogin']
+ ['loginLog','Login, Info Login & Log Aktivitas','Keluar, coba login salah (tercatat tanpa password), login admin lagi, cek Info Login, tambah pengguna di Kelola Pengguna, lalu filter/export log sebagai admin. Login sebagai anggota (Bisa isi & edit / Lihat saja) dan pastikan menu/tombol Log Aktivitas tidak ada. Refresh tetap masuk.','infoLogin']
 ];
 function simpanUji(kunci,field,nilai){
  if(!guardEdit('mengubah checklist uji perangkat')){render();return;}
@@ -3366,7 +3403,7 @@ function manifestPWA(){
  return JSON.stringify({name:'Rencana Kerja Agronomis',short_name:'Rencana Kerja',description:'Login lokal, master tempat, rencana kunjungan, follow-up, KPI per kategori, mobilisasi km, laporan, log aktivitas, dan prakiraan cuaca BMKG.',lang:'id',start_url:'./index.html',scope:'./',display:'standalone',orientation:'portrait',background_color:'#f7f2e3',theme_color:'#123f2e',icons:[{src:'icon-192.png',sizes:'192x192',type:'image/png',purpose:'any maskable'},{src:'icon-512.png',sizes:'512x512',type:'image/png',purpose:'any maskable'},{src:'icon.svg',sizes:'any',type:'image/svg+xml'}]},null,2);
 }
 function serviceWorkerPWA(){
- return "const CACHE='rencana-kerja-agronomis-v32';\n"
+ return "const CACHE='rencana-kerja-agronomis-v33';\n"
  +"const PREFIX='rencana-kerja-agronomis-';\n"
  +"const ASSETS=['./','index.html','manifest.webmanifest','icon-192.png','icon-512.png','icon.svg'];\n"
  +"self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(ASSETS)).then(()=>self.skipWaiting()));});\n"
@@ -3385,7 +3422,7 @@ function serviceWorkerPWA(){
  +"  );\n"
  +"});\n";
  return "/* Rencana Kerja Agronomis v"+VERSI+" — service worker GitHub Pages */\n"
- +"var CACHE='rencana-kerja-agronomis-v32';\n"
+ +"var CACHE='rencana-kerja-agronomis-v33';\n"
  +"var PREFIX='rencana-kerja-agronomis-';\n"
  +"var ASET=['./','./index.html','./manifest.webmanifest','./icon.svg','./icon-192.png','./icon-512.png'];\n"
  +"self.addEventListener('install',function(e){e.waitUntil(caches.open(CACHE).then(function(c){return c.addAll(ASET);}).then(function(){return self.skipWaiting();}));});\n"
@@ -3451,13 +3488,13 @@ function halLainnya(){
  var lulus=UJI_ITEMS.filter(function(it){return db.ujiPerangkat&&db.ujiPerangkat[it[0]]&&db.ujiPerangkat[it[0]].status==='Lulus';}).length;
  var uLogin=penggunaAktif();
  var h='<div class="grid2">';
- h+='<div class="card"><h2>👤 Akun & Log</h2>'
-  +(uLogin?'<p><b>'+esc(uLogin.nama)+'</b> <span class="chip">'+esc(uLogin.jabatan)+'</span> <span class="chip '+(aksesPengguna(uLogin)==='lihat'&&!isAdmin()?'kuning':'emas')+'">'+esc(labelAkses(uLogin))+'</span><br><span class="kecil">@'+esc(uLogin.username)+' · Data bersama tim · login terakhir '+esc(fmtWaktu(authStore.lastLogin[uLogin.username]))+' · '+logStore.length+' catatan log di perangkat ini</span></p>':'')
+ h+='<div class="card"><h2>👤 Akun'+(bolehLihatLog()?' &amp; Log':'')+'</h2>'
+  +(uLogin?'<p><b>'+esc(uLogin.nama)+'</b> <span class="chip">'+esc(uLogin.jabatan)+'</span> <span class="chip '+(aksesPengguna(uLogin)==='lihat'&&!isAdmin()?'kuning':'emas')+'">'+esc(labelAkses(uLogin))+'</span><br><span class="kecil">@'+esc(uLogin.username)+' · Data bersama tim · login terakhir '+esc(fmtWaktu(authStore.lastLogin[uLogin.username]))+(bolehLihatLog()?' · '+logStore.length+' catatan log di perangkat ini':'')+'</span></p>':'')
   +'<div class="baris"><button class="btn" onclick="buka(\'infoLogin\')">Info Login</button>'
   +(isAdmin()?'<button class="btn2" onclick="bukaKelolaPengguna()">Kelola Pengguna ('+authStore.users.length+' ID)</button>':'')
-  +'<button class="btn2" onclick="buka(\'logAktivitas\')">Log Aktivitas</button>'
+  +(bolehLihatLog()?'<button class="btn2" onclick="buka(\'logAktivitas\')">Log Aktivitas</button>':'')
   +'<button class="btnKeluar" onclick="keluar()">Keluar</button></div>'
-  +'<p class="kecil">Login lokal di perangkat ini, data bersama tim untuk semua anggota. Kelola Pengguna, hapus, reset, dan restore hanya admin utama. Reset Kosongkan dan backup/restore data tidak menghapus akun, sesi, dan log.</p></div>';
+  +'<p class="kecil">Login lokal di perangkat ini, data bersama tim untuk semua anggota. Kelola Pengguna, Log Aktivitas, hapus, reset, dan restore hanya admin utama. Reset Kosongkan dan backup/restore data tidak menghapus akun, sesi, dan log.</p></div>';
  h+='<div class="card"><h2>📱 PWA & Versi</h2>'
  +'<p><b>Rencana Kerja Agronomis v'+VERSI+'</b><br><span class="kecil">'+esc(statusPWA||'Menyiapkan PWA…')+'</span></p>'
  +'<div class="baris"><button class="btn" onclick="cekUpdate()">Cek Update</button><button class="btn2" onclick="installPWA()">Install PWA</button><button class="btn2" onclick="eksporSatuHTML()">Ekspor Satu HTML</button></div>'
@@ -3480,7 +3517,7 @@ function halLainnya(){
  h+='<div class="card"><h2>🔎 Validasi Data</h2>'
  +(masalah.length?'<div class="banner merahb"><b>'+masalah.length+' masalah ditemukan:</b><br>'+masalah.map(esc).join('<br>')+'</div>':'<p>✅ Tidak ada masalah: tidak ada jadwal dobel, tanggal kosong, kontak kosong, atau tempat dobel.</p>')
  +'<p class="kecil">Aturan yang dijaga saat input: tempat dobel ditolak, kontak kosong ditolak, jadwal dobel (tempat+tanggal+kegiatan sama) ditolak, tanggal kosong ditolak.</p>'
- +'<h3>Data</h3><p class="kecil">v1.6.5 menutup celah hak akses: perubahan tampilan laporan/cuaca akun Lihat saja (PIC, periode, pilihan kunjungan, wilayah cuaca) hanya berlaku selama sesinya — saat keluar atau ganti pengguna, data dimuat ulang dari penyimpanan sehingga perubahan itu tidak ikut tersimpan ketika pengguna berikutnya menyimpan. v1.6.4 menambah hak akses dan tombol Minta PPT. v1.6.3: tombol 📊 Minta PPT ke Nagisa di Laporan (Terpadu, Rencana Kunjungan, Jadwal Kunjungan) membuat satu paket JSON dari laporan yang sedang aktif — baris kunjungan terpilih/terfilter, KPI periode, rute &amp; total km, cuaca yang sudah tersimpan, dan follow-up terkait — untuk di-share/diunduh lalu dikirim ke Nagisa, yang membuatkan PPT di Google Slides. Laporan kosong tidak membuat paket. Format laporan lama tidak berubah. v1.6.3 menambah hak akses login untuk tim dengan data bersama satu kunci (anggota login melanjutkan data yang ada): admin utama (admin) selalu akses penuh dan satu-satunya yang bisa Kelola Pengguna, hapus data, reset data, dan restore; anggota default Bisa isi &amp; edit (tambah/edit/simpan/impor boleh, hapus/reset tidak), atau Lihat saja (lihat/cari/filter/ekspor/laporan boleh, tambah/edit/simpan/impor/hapus/reset ditolak). Pengguna lama tanpa hak akses dianggap Bisa isi &amp; edit. Info Login menampilkan username, peran/hak akses, dan Data bersama tim; log mencatat username, hak akses, dan aksi termasuk perubahan hak akses dan reset password. v1.5.6: follow-up muncul otomatis setelah customer dipilih/direncanakan (Buat Rencana Bulan Ini dan Impor Hasil Audit membuat satu follow-up per rencana, tidak dobel, terhubung ke kunjungannya) dengan alur status Dijadwalkan → Sudah Dihubungi → Sudah Follow Up → Menunggu Respons → Selesai, plus Batal; status lama Baru/Diproses terbaca sebagai Dijadwalkan/Sudah Follow Up. Daftar Follow-up Kegiatan bisa difilter per status dan urut mengikuti alur, laporan terpadu dan ekspor CSV follow-up memakai status baru. v1.5.5 menyesuaikan KPI dengan kategori kegiatan yang ada saja: kartu, form target, rekap 12 bulan, KPI Periode Laporan Terpadu, dan ekspor hanya per kategori (awal Kunjungan dan Sosialisasi, kategori tambahan sendiri otomatis ikut) plus Total Kegiatan Selesai, dihitung dari kegiatan Selesai saja; kartu/target Tempat Order 2+, Total Order Terkunjungi, dan Laporan Selesai dihapus (data lama tetap di backup). v1.5.4 membuat format Rencana Kunjungan persis contoh ro: judul Rencana Kunjungan, kepala Periode/Tahun/Wilayah, judul tabel Rencana Kunjungan yang Akan Dilakukan tanpa keterangan tambahan. v1.5.3 membuat isi Laporan Rencana Kunjungan otomatis mengikuti Master List (semua customer urut Total Order terbanyak, filter provinsi/minimal order/cari tetap berlaku; bulan, tanggal, kegiatan, kategori, status kosong untuk diisi manual atau terisi dari rencana yang sudah dibuat). v1.5.2 menghapus form Buat Rencana Kunjungan satuan di bawah Pilih Customer (rencana dibuat dari Pilih Customer dan hasil audit atasan), bagian Follow-up Kegiatan tetap ada untuk tindak lanjut terkait kegiatan. v1.5.1 menghapus bagian Tempat Belum Ada Rencana dari Laporan Rencana Kunjungan dan mengganti judul tabelnya menjadi Rencana Kunjungan yang Akan Dilakukan. v1.5.0 menerapkan flow audit atasan dan menghapus fitur anggaran: menu Anggaran Perjalanan diganti Mobilisasi &amp; Jarak Perjalanan — total km otomatis dari titik awal Padang (bisa diganti) lanjut ke tempat terdekat berikutnya, jarak haversine dari koordinat GPS atau perkiraan titik tengah wilayah, km per rute bisa diubah manual. Kategori kegiatan awalnya hanya Kunjungan dan Sosialisasi, bisa tambah kategori sendiri; KPI dihitung hanya dari kegiatan Selesai dirinci per kategori dengan target per kategori per bulan. Impor Hasil Audit menerima file CSV/JSON berisi nama, tanggal, kontak, kategori, kegiatan dengan pratinjau, mengisi kontak ke Master List dan membuat/memperbarui rencana bertanggal tanpa dobel; template hasil audit bisa diunduh untuk diisi atasan. Data anggaran lama tetap tersimpan di backup tetapi tidak ditampilkan lagi. v1.4.9 membuat filter wilayah mengikuti provinsi (Master List, Pilih Customer, Laporan Rencana Kunjungan): pilih Semua provinsi atau kab/kota di bawahnya. v1.4.8 menghapus daftar nama tempat belum/lama tidak dikunjungi dari Notifikasi Dashboard. v1.4.7 menyamakan kolom kedua tabel Laporan Rencana Kunjungan (Bulan, Tanggal, Tempat, Wilayah, Kegiatan, Kontak, Total Order, Status) dan menambahkan filter laporan: wilayah, minimal Total Order, dan cari customer — berlaku untuk pratinjau dan file yang diunduh, urutan tetap Total Order terbanyak. v1.4.6 membuat output laporan landscape A4 (cetak/PDF dari aplikasi, HTML laporan, paket ZIP, dan Word Laporan Rencana Kunjungan + Laporan Terpadu) dan kolom Kontak yang kosong tampil kosong, tidak lagi tanda -. v1.4.5 menerapkan flow rencana dari Total Order: menu Rencana Kunjungan diawali daftar Pilih Customer urut Total Order terbanyak ke terkecil dengan filter wilayah/status rencana/minimal order/cari, centang banyak customer lalu Buat Rencana Bulan Ini (per bulan, tanggal &amp; kegiatan menyusul setelah jadwal pasti pimpinan, tidak dobel), tombol Edit Detail untuk kegiatan/jam/urutan/durasi/status manual, jadwal dan Laporan Rencana Kunjungan urut Total Order terbesar dalam bulannya. Kunci jadwal (Tentukan Tanggal, notifikasi 30 hari, kalender) sama seperti sistem awal. v1.4.4 mengganti Status Order menjadi angka Total Order di Master List (urut terbesar, chip Total Order di kartu rencana), menambah Impor Customer dengan pratinjau (nama sama diperbarui wilayah &amp; total ordernya, tidak dobel), tabel Laporan Terpadu menjadi Bulan/Tanggal/Tempat/Wilayah/Total Order/Status tanpa ringkasan periode, dan KPI Repeat/Prospek menjadi Tempat Order 2+ dan Total Order Terkunjungi. Status order lama tetap tersimpan di backup tetapi tidak ditampilkan. v1.4.3 memisahkan Bulan, Tahun, dan Tanggal di form rencana: tanggal boleh kosong untuk rencana awal per bulan (tampil "Belum ditentukan" di Laporan Rencana Kunjungan), lalu ditentukan menyusul lewat tombol Tentukan Tanggal. v1.4.2 membuat desa cuaca tempat otomatis mengikuti kolom Wilayah: isi nama desa (cth Surantih), saat Simpan sistem mencari desa itu dan memakainya untuk cuaca kartu kunjungan; kalau ada beberapa desa bernama sama, pilih lewat tombol Cari Desa Cuaca. v1.4.1 memperbaiki target KPI supaya tersimpan terpisah per bulan dan tahun. v1.4.0 menambah login lokal, Info Login, Kelola Pengguna, dan Log Aktivitas sama AgroCore; data tetap real kosong seperti v1.3.2 (data lama &amp; data contoh dikosongkan satu kali, termasuk arsip dan snapshot). Data baru yang kamu isi sesudahnya tersimpan normal. Reset mengosongkan semua data rencana kerja di perangkat ini, tetapi akun, sesi login, dan log aktivitas tetap ada.</p><div class="baris"><button class="btnMerah" onclick="kosongkan()">Reset Kosongkan</button></div>'
+ +'<h3>Data</h3><p class="kecil">v1.6.6 membatasi Log Aktivitas hanya untuk admin utama (username admin): anggota Bisa isi &amp; edit maupun Lihat saja — termasuk yang jabatannya Admin — tidak melihat menu/tombol Log Aktivitas dan tidak bisa membuka halamannya lewat nav, tombol, maupun hash/route langsung; pencatatan log tetap berjalan di belakang untuk admin. v1.6.5 menutup celah hak akses: perubahan tampilan laporan/cuaca akun Lihat saja (PIC, periode, pilihan kunjungan, wilayah cuaca) hanya berlaku selama sesinya — saat keluar atau ganti pengguna, data dimuat ulang dari penyimpanan sehingga perubahan itu tidak ikut tersimpan ketika pengguna berikutnya menyimpan. v1.6.4 menambah hak akses dan tombol Minta PPT. v1.6.3: tombol 📊 Minta PPT ke Nagisa di Laporan (Terpadu, Rencana Kunjungan, Jadwal Kunjungan) membuat satu paket JSON dari laporan yang sedang aktif — baris kunjungan terpilih/terfilter, KPI periode, rute &amp; total km, cuaca yang sudah tersimpan, dan follow-up terkait — untuk di-share/diunduh lalu dikirim ke Nagisa, yang membuatkan PPT di Google Slides. Laporan kosong tidak membuat paket. Format laporan lama tidak berubah. v1.6.3 menambah hak akses login untuk tim dengan data bersama satu kunci (anggota login melanjutkan data yang ada): admin utama (admin) selalu akses penuh dan satu-satunya yang bisa Kelola Pengguna, hapus data, reset data, dan restore; anggota default Bisa isi &amp; edit (tambah/edit/simpan/impor boleh, hapus/reset tidak), atau Lihat saja (lihat/cari/filter/ekspor/laporan boleh, tambah/edit/simpan/impor/hapus/reset ditolak). Pengguna lama tanpa hak akses dianggap Bisa isi &amp; edit. Info Login menampilkan username, peran/hak akses, dan Data bersama tim; log mencatat username, hak akses, dan aksi termasuk perubahan hak akses dan reset password. v1.5.6: follow-up muncul otomatis setelah customer dipilih/direncanakan (Buat Rencana Bulan Ini dan Impor Hasil Audit membuat satu follow-up per rencana, tidak dobel, terhubung ke kunjungannya) dengan alur status Dijadwalkan → Sudah Dihubungi → Sudah Follow Up → Menunggu Respons → Selesai, plus Batal; status lama Baru/Diproses terbaca sebagai Dijadwalkan/Sudah Follow Up. Daftar Follow-up Kegiatan bisa difilter per status dan urut mengikuti alur, laporan terpadu dan ekspor CSV follow-up memakai status baru. v1.5.5 menyesuaikan KPI dengan kategori kegiatan yang ada saja: kartu, form target, rekap 12 bulan, KPI Periode Laporan Terpadu, dan ekspor hanya per kategori (awal Kunjungan dan Sosialisasi, kategori tambahan sendiri otomatis ikut) plus Total Kegiatan Selesai, dihitung dari kegiatan Selesai saja; kartu/target Tempat Order 2+, Total Order Terkunjungi, dan Laporan Selesai dihapus (data lama tetap di backup). v1.5.4 membuat format Rencana Kunjungan persis contoh ro: judul Rencana Kunjungan, kepala Periode/Tahun/Wilayah, judul tabel Rencana Kunjungan yang Akan Dilakukan tanpa keterangan tambahan. v1.5.3 membuat isi Laporan Rencana Kunjungan otomatis mengikuti Master List (semua customer urut Total Order terbanyak, filter provinsi/minimal order/cari tetap berlaku; bulan, tanggal, kegiatan, kategori, status kosong untuk diisi manual atau terisi dari rencana yang sudah dibuat). v1.5.2 menghapus form Buat Rencana Kunjungan satuan di bawah Pilih Customer (rencana dibuat dari Pilih Customer dan hasil audit atasan), bagian Follow-up Kegiatan tetap ada untuk tindak lanjut terkait kegiatan. v1.5.1 menghapus bagian Tempat Belum Ada Rencana dari Laporan Rencana Kunjungan dan mengganti judul tabelnya menjadi Rencana Kunjungan yang Akan Dilakukan. v1.5.0 menerapkan flow audit atasan dan menghapus fitur anggaran: menu Anggaran Perjalanan diganti Mobilisasi &amp; Jarak Perjalanan — total km otomatis dari titik awal Padang (bisa diganti) lanjut ke tempat terdekat berikutnya, jarak haversine dari koordinat GPS atau perkiraan titik tengah wilayah, km per rute bisa diubah manual. Kategori kegiatan awalnya hanya Kunjungan dan Sosialisasi, bisa tambah kategori sendiri; KPI dihitung hanya dari kegiatan Selesai dirinci per kategori dengan target per kategori per bulan. Impor Hasil Audit menerima file CSV/JSON berisi nama, tanggal, kontak, kategori, kegiatan dengan pratinjau, mengisi kontak ke Master List dan membuat/memperbarui rencana bertanggal tanpa dobel; template hasil audit bisa diunduh untuk diisi atasan. Data anggaran lama tetap tersimpan di backup tetapi tidak ditampilkan lagi. v1.4.9 membuat filter wilayah mengikuti provinsi (Master List, Pilih Customer, Laporan Rencana Kunjungan): pilih Semua provinsi atau kab/kota di bawahnya. v1.4.8 menghapus daftar nama tempat belum/lama tidak dikunjungi dari Notifikasi Dashboard. v1.4.7 menyamakan kolom kedua tabel Laporan Rencana Kunjungan (Bulan, Tanggal, Tempat, Wilayah, Kegiatan, Kontak, Total Order, Status) dan menambahkan filter laporan: wilayah, minimal Total Order, dan cari customer — berlaku untuk pratinjau dan file yang diunduh, urutan tetap Total Order terbanyak. v1.4.6 membuat output laporan landscape A4 (cetak/PDF dari aplikasi, HTML laporan, paket ZIP, dan Word Laporan Rencana Kunjungan + Laporan Terpadu) dan kolom Kontak yang kosong tampil kosong, tidak lagi tanda -. v1.4.5 menerapkan flow rencana dari Total Order: menu Rencana Kunjungan diawali daftar Pilih Customer urut Total Order terbanyak ke terkecil dengan filter wilayah/status rencana/minimal order/cari, centang banyak customer lalu Buat Rencana Bulan Ini (per bulan, tanggal &amp; kegiatan menyusul setelah jadwal pasti pimpinan, tidak dobel), tombol Edit Detail untuk kegiatan/jam/urutan/durasi/status manual, jadwal dan Laporan Rencana Kunjungan urut Total Order terbesar dalam bulannya. Kunci jadwal (Tentukan Tanggal, notifikasi 30 hari, kalender) sama seperti sistem awal. v1.4.4 mengganti Status Order menjadi angka Total Order di Master List (urut terbesar, chip Total Order di kartu rencana), menambah Impor Customer dengan pratinjau (nama sama diperbarui wilayah &amp; total ordernya, tidak dobel), tabel Laporan Terpadu menjadi Bulan/Tanggal/Tempat/Wilayah/Total Order/Status tanpa ringkasan periode, dan KPI Repeat/Prospek menjadi Tempat Order 2+ dan Total Order Terkunjungi. Status order lama tetap tersimpan di backup tetapi tidak ditampilkan. v1.4.3 memisahkan Bulan, Tahun, dan Tanggal di form rencana: tanggal boleh kosong untuk rencana awal per bulan (tampil "Belum ditentukan" di Laporan Rencana Kunjungan), lalu ditentukan menyusul lewat tombol Tentukan Tanggal. v1.4.2 membuat desa cuaca tempat otomatis mengikuti kolom Wilayah: isi nama desa (cth Surantih), saat Simpan sistem mencari desa itu dan memakainya untuk cuaca kartu kunjungan; kalau ada beberapa desa bernama sama, pilih lewat tombol Cari Desa Cuaca. v1.4.1 memperbaiki target KPI supaya tersimpan terpisah per bulan dan tahun. v1.4.0 menambah login lokal, Info Login, Kelola Pengguna, dan Log Aktivitas sama AgroCore; data tetap real kosong seperti v1.3.2 (data lama &amp; data contoh dikosongkan satu kali, termasuk arsip dan snapshot). Data baru yang kamu isi sesudahnya tersimpan normal. Reset mengosongkan semua data rencana kerja di perangkat ini, tetapi akun, sesi login, dan log aktivitas tetap ada.</p><div class="baris"><button class="btnMerah" onclick="kosongkan()">Reset Kosongkan</button></div>'
 
   +'</div>';
  return h+'</div>';
@@ -3488,6 +3525,7 @@ function halLainnya(){
 
 document.getElementById('tglHariIni').textContent=new Date().toLocaleDateString('id-ID',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
 render();
+tanganiHashLog();
 daftarServiceWorker();
 setInterval(function(){if(navigator.onLine)cekUpdateDiam();},60000);
 function cekUpdateDiam(){if(!/\.github\.io$/.test(location.hostname))return;fetch('index.html?cek='+Date.now(),{cache:'no-store'}).then(function(r){return r.text();}).then(function(t){var m=t.match(/VERSI='([0-9.]+)'/);if(m&&bandingVersi(m[1],VERSI)>0)pesan('Update v'+m[1]+' tersedia. Buka Lainnya → Cek Update.');}).catch(function(){});}
