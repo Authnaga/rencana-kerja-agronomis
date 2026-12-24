@@ -97,13 +97,13 @@ body.belumLogin #loginGate{display:flex;min-height:100vh;align-items:center;just
 <div id="loginGate" aria-live="polite"></div>
 <div class="layout" id="appLayout">
 <aside>
-<div class="logo">🌴 RENCANA<span> KERJA</span></div><div class="sub">Rencana Kerja Agronomis · v1.6.16</div>
+<div class="logo">🌴 RENCANA<span> KERJA</span></div><div class="sub">Rencana Kerja Agronomis · v1.6.18</div>
 <nav id="nav"></nav>
 <div id="profilSidebar"></div>
 <p class="kecil" style="margin-top:16px">Data bersama tim, akun, sesi, dan log tersimpan di perangkat ini (offline). Anggota yang login melanjutkan data yang sudah ada.</p>
 </aside>
 <main>
-<div class="kepala"><div><h1>Rencana Kerja Agronomis<br><span>v1.6.16</span></h1>
+<div class="kepala"><div><h1>Rencana Kerja Agronomis<br><span>v1.6.18</span></h1>
 <div class="kecil" id="tglHariIni"></div></div>
 <div class="baris">
 <button class="btn2" onclick="backupJSON()">Backup JSON</button>
@@ -117,9 +117,11 @@ body.belumLogin #loginGate{display:flex;min-height:100vh;align-items:center;just
 
 <script>
 var KUNCI='kegiatanAgronomisV3';
-var VERSI='1.6.16';
+var VERSI='1.6.18';
 /* Konstanta customer WAJIB di atas: dipakai normalisasiCustomer saat data lama dimuat (perbaikan blank v1.6.11). */
 var KATEGORI_CUSTOMER=['KUD','Retail','Corporate'];
+/* WAJIB di atas: dipakai normalisasiLaporanVisit saat data lama dimuat. */
+var STATUS_PERMINTAAN_PO=['Belum ada permintaan','Ada permintaan','Sudah PO','Batal'];
 var PIC_CUSTOMER=['Ahmad Solihan Batubara','Yoffi Pranada Irza','Ferdi Nanda Tias','Febrialdi Sartika','Andi Purnawan','Fitrah Utama','Deswandi','Rully Wahyudithia'];
 var STATUS_CUSTOMER=['Existing','Repeat Order','Sesekali Beli','Belum Pernah Beli'];
 var PRIORITAS_SOSIALISASI=['Segera','Biasa'];
@@ -605,7 +607,7 @@ function tombolAuditHTML(){
 }
 
 function renderNotifikasi(){var sel=[];for(var i=0;i<30;i++){var d=new Date();d.setDate(d.getDate()+i);var tgl=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');var ks=db.kunjungan.filter(function(k){return k.tanggal===tgl&&k.status==='Terjadwal';});sel.push('<div class="hari'+(ks.length?' ada':'')+'"><b>'+tgl.slice(8)+' '+BLN[+tgl.slice(5,7)-1]+'</b>'+ks.map(function(k){var t=tempatById(k.tempatId);return '<br>'+esc(t?t.nama:'-');}).join('')+'</div>');}var bulanIni=hariIni().slice(0,7);var tanpaTanggal=db.kunjungan.filter(function(k){return k.status==='Terjadwal'&&!k.tanggal&&(k.bulanRencana||'')===bulanIni;});document.getElementById('notifikasi').innerHTML='<div class="notif"><h2>🔔 Notifikasi — Jadwal 30 Hari ke Depan</h2><div class="kal30">'+sel.join('')+'</div>'+(!db.tempat.length?'<p>Belum ada tempat — tambah dulu di Master List Tempat.</p>':'')+(tanpaTanggal.length?'<p><b>'+tanpaTanggal.length+' rencana '+labelBulanKunci(bulanIni)+' tanggalnya belum ditentukan:</b> '+tanpaTanggal.map(function(k){var t=tempatById(k.tempatId);return esc(t?t.nama:'-');}).join(', ')+'</p>':'')+'</p></div>';}
-function kosong(){return {tempat:[],kunjungan:[],follow:[],laporanVisit:[],anggaran:[],kategoriKegiatan:['Kunjungan','Sosialisasi'],titikAwal:{nama:'Padang',lat:-0.9492,lng:100.3543},kmManual:{},targetKPI:12,targetKPIDetail:{kunjungan:12,repeatOrder:6,prospek:4,laporan:4,anggaran:5000000},targetKPIBulanan:{},laporanSelesai:{},namaAgronomis:'',pic:'',periodeACC:'Q1',tahunLaporan:new Date().getFullYear(),ujiPerangkat:{},backupTerakhir:'',arsip:[],tombstone:[],diubahPada:'',adm4Cuaca:'13.10.02.2009',desaCuaca:'Sikabau — Pulau Punjung, Dharmasraya, Sumatera Barat',latCuaca:-1.0168,lonCuaca:101.5066};}
+function kosong(){return {tempat:[],kunjungan:[],follow:[],laporanVisit:[],penjualanTim:[],anggaran:[],kategoriKegiatan:['Kunjungan','Sosialisasi'],titikAwal:{nama:'Padang',lat:-0.9492,lng:100.3543},kmManual:{},targetKPI:12,targetKPIDetail:{kunjungan:12,repeatOrder:6,prospek:4,laporan:4,anggaran:5000000},targetKPIBulanan:{},laporanSelesai:{},namaAgronomis:'',pic:'',periodeACC:'Q1',tahunLaporan:new Date().getFullYear(),ujiPerangkat:{},backupTerakhir:'',arsip:[],tombstone:[],diubahPada:'',adm4Cuaca:'13.10.02.2009',desaCuaca:'Sikabau — Pulau Punjung, Dharmasraya, Sumatera Barat',latCuaca:-1.0168,lonCuaca:101.5066};}
 /* Migrasi v1.3.2 — kosong total sekali jalan: data fiktif & data lama
    (data utama termasuk arsip di dalamnya, snapshot lokal, cache cuaca,
    dan kunci lama kegiatanAgronomis*) dihapus satu kali, lalu ditandai.
@@ -637,6 +639,7 @@ db.follow.forEach(function(f){if(!f.id)f.id=id();if(f.catatan==null)f.catatan=''
 if(!db.arsip)db.arsip=[];db.arsip.forEach(function(a){if(a){if(!a.id)a.id=id();delete a.laporanHTML;}});
 if(!Array.isArray(db.tombstone))db.tombstone=[];
 if(!Array.isArray(db.laporanVisit))db.laporanVisit=[];db.laporanVisit.forEach(function(x){normalisasiLaporanVisit(x);});
+if(!Array.isArray(db.penjualanTim))db.penjualanTim=[];db.penjualanTim.forEach(function(x){normalisasiPenjualanTim(x);});
 db.anggaran.forEach(function(a){if(!a.id)a.id=id();if(a.buktiNota==null)a.buktiNota='';if(a.catatanRealisasi==null)a.catatanRealisasi='';if(a.tanggalRealisasi==null)a.tanggalRealisasi='';if(a.realisasi==null)a.realisasi=0;});if(!db.ujiPerangkat)db.ujiPerangkat={};if(db.backupTerakhir==null)db.backupTerakhir='';if(!db.tahunLaporan)db.tahunLaporan=new Date().getFullYear();if(db.pic==null)db.pic=db.namaAgronomis||'';if(!db.adm4Cuaca||db.adm4Cuaca==='31.71.03.1001'){db.adm4Cuaca='13.10.02.2009';db.desaCuaca='Sikabau — Pulau Punjung, Dharmasraya, Sumatera Barat';db.latCuaca=-1.0168;db.lonCuaca=101.5066;}
 /* ============================================================
    v1.6.8 GUDANG BERKAS (IndexedDB lokal, arahan ro 22 Dec 2026)
@@ -860,8 +863,8 @@ function migrasiBerkasAwal(){
    Pengaturan (PIC/periode/kategori/target/dll) punya db.diubahPada
    dengan cara cap yang sama.
    ============================================================ */
-var JENIS_ENTITAS=['tempat','kunjungan','follow','laporanVisit','anggaran','arsip'];
-var LABEL_ENTITAS={tempat:'Tempat',kunjungan:'Kunjungan',follow:'Follow-up',laporanVisit:'Laporan Visit',anggaran:'Anggaran lama',arsip:'Arsip'};
+var JENIS_ENTITAS=['tempat','kunjungan','follow','laporanVisit','penjualanTim','anggaran','arsip'];
+var LABEL_ENTITAS={tempat:'Tempat',kunjungan:'Kunjungan',follow:'Follow-up',laporanVisit:'Laporan Visit',penjualanTim:'Rekap Penjualan Tim Sales',anggaran:'Anggaran lama',arsip:'Arsip'};
 var baselineEntitas={}, baselinePengaturan='', baselineSiap=false;
 function salinanTanpaFotoEntitas(e){
  var c=JSON.parse(JSON.stringify(e||{}));
@@ -950,6 +953,7 @@ function labelEntitas(jenis,e){
  if(jenis==='kunjungan'){var t=tempatById(e.tempatId);return 'Kunjungan "'+(e.kegiatan||'-')+'"'+(t?' di '+t.nama:'')+' ('+(e.tanggal||e.bulanRencana||'-')+')';}
  if(jenis==='follow')return 'Follow-up "'+(e.judul||e.id)+'"';
  if(jenis==='laporanVisit'){var tv=tempatById(e.tempatId);return 'Laporan Visit'+(tv?' "'+tv.nama+'"':'')+(e.kunjunganId?' ('+e.kunjunganId+')':'');}
+ if(jenis==='penjualanTim')return 'Rekap Penjualan "'+(e.judul||e.wilayah||e.id)+'"';
  if(jenis==='arsip')return 'Arsip '+(e.periode||'')+' '+(e.tahun||'');
  return LABEL_ENTITAS[jenis]+' '+(e.id||'');
 }
@@ -990,6 +994,7 @@ function muatUlangDataDariStorage(){
    if(!db.ujiPerangkat)db.ujiPerangkat={};
    if(!Array.isArray(db.tombstone))db.tombstone=[];
    if(!Array.isArray(db.laporanVisit))db.laporanVisit=[];db.laporanVisit.forEach(function(x){normalisasiLaporanVisit(x);});
+   if(!Array.isArray(db.penjualanTim))db.penjualanTim=[];db.penjualanTim.forEach(function(x){normalisasiPenjualanTim(x);});
    db.follow.forEach(function(f){f.status=statusFollow(f);});
    segarkanBaseline();
   }
@@ -999,7 +1004,7 @@ function muatUlangDataDariStorage(){
   if(typeof penggunaAktif==='function'&&typeof authStore!=='undefined'&&penggunaAktif()&&typeof render==='function')render();
  });
  pilihanCustomer={};editTempatId=null;prefillTempat='';
- imporCustomerData=null;imporAuditData=null;imporTimSalesData=null;
+ imporCustomerData=null;imporAuditData=null;imporTimSalesData=null;imporPenjualanTimData=null;
  restoreCalon=null;restoreSumber='';
  editPenggunaUsername=null;
 }
@@ -1137,8 +1142,8 @@ function terapkanHakAksesUI(){
   document.body.classList.toggle('aksesLihat',lihat);
   document.body.classList.toggle('bukanAdmin',!admin);
  }
- var polaMutasi=/\b(simpanTempat|simpanKunjungan|simpanDetailKunjungan|simpanTanggalKunjungan|simpanSelesai|simpanFollow|simpanLaporanVisit|lvTambahBaris|lvHapusBaris|simpanTargetKPI|simpanLaporanSelesai|simpanTitikAwal|simpanFotoFollow|simpanUji|buatRencanaBanyak|tambahKategoriManual|editDetailKunjungan|tentukanTanggal|selesaikan|jadwalkan|bacaImporCustomer|terapkanImporCustomer|bacaImporHasilAudit|jalankanImporHasilAudit|bacaImporTimSales|jalankanImporTimSales|arsipkanPeriodeIni|buatSnapshot|ubahFollow|ubahKmManual|pindahUrutan|ubahJamRute|cariDesaCuacaTempat)\b/;
- var polaAdmin=/\b(hapusTempat|hapusKunjungan|hapusFollow|hapusFotoFollow|hapusKategori|hapusArsip|hapusLogAktivitas|hapusPengguna|kosongkan|resetTitikAwalPadang|pulihkanArsip|restoreSnapshot|terimaRestore|terimaBackup)\b/;
+ var polaMutasi=/\b(simpanTempat|simpanKunjungan|simpanDetailKunjungan|simpanTanggalKunjungan|simpanSelesai|simpanFollow|simpanLaporanVisit|lvTambahBaris|lvHapusBaris|simpanTargetKPI|simpanLaporanSelesai|simpanTitikAwal|simpanFotoFollow|simpanUji|buatRencanaBanyak|tambahKategoriManual|editDetailKunjungan|tentukanTanggal|selesaikan|jadwalkan|bacaImporCustomer|terapkanImporCustomer|bacaImporHasilAudit|jalankanImporHasilAudit|bacaImporTimSales|jalankanImporTimSales|bacaImporPenjualanTim|jalankanImporPenjualanTim|arsipkanPeriodeIni|buatSnapshot|ubahFollow|ubahKmManual|pindahUrutan|ubahJamRute|cariDesaCuacaTempat)\b/;
+ var polaAdmin=/\b(hapusTempat|hapusPenjualanTim|hapusKunjungan|hapusFollow|hapusFotoFollow|hapusKategori|hapusArsip|hapusLogAktivitas|hapusPengguna|kosongkan|resetTitikAwalPadang|pulihkanArsip|restoreSnapshot|terimaRestore|terimaBackup)\b/;
  var akar=[];
  var layout=document.getElementById('appLayout');if(layout)akar.push(layout);
  var modal=document.getElementById('modalKotak');if(modal)akar.push(modal);
@@ -3000,14 +3005,40 @@ function unduhTemplateRKB(){unduhDocx('Template_Kosong_RKB_Visit_List.docx',rkbV
 function laporanVisitKosong(k){
  return {id:id(),kunjunganId:k?k.id:'',tempatId:k?k.tempatId:'',tujuan:'',agenda:'',
   peserta:[],materi:[],kondisi:[],diskusi:[],kebutuhan:'',produk:[],respon:'',
-  hasil:'',keputusan:'',tindakLanjut:[],dokumentasi:'',kesimpulan:'',dibuatPada:hariIni()};
+  hasil:'',keputusan:'',permintaanStatus:'Belum ada permintaan',permintaan:[],
+  tindakLanjut:[],dokumentasi:'',kesimpulan:'',dibuatPada:hariIni()};
 }
 function normalisasiLaporanVisit(x){
  if(!x||typeof x!=='object')return x;
  if(!x.id)x.id=id();
  ['kunjunganId','tempatId','tujuan','agenda','kebutuhan','respon','hasil','keputusan','dokumentasi','kesimpulan','dibuatPada'].forEach(function(f){if(x[f]==null)x[f]='';});
- ['peserta','materi','kondisi','diskusi','produk','tindakLanjut'].forEach(function(f){if(!Array.isArray(x[f]))x[f]=[];});
+ ['peserta','materi','kondisi','diskusi','produk','tindakLanjut','permintaan'].forEach(function(f){if(!Array.isArray(x[f]))x[f]=[];});
+ /* Data lama (sebelum v1.6.18) belum punya field Permintaan/PO: default aman. */
+ if(STATUS_PERMINTAAN_PO.indexOf(x.permintaanStatus)<0)x.permintaanStatus='Belum ada permintaan';
+ x.permintaan.forEach(function(b){
+  if(!b||typeof b!=='object')return;
+  ['produk','jumlah','tanggalPermintaan','targetPO','catatan'].forEach(function(f){if(b[f]==null)b[f]='';});
+ });
  return x;
+}
+function chipPermintaanPO(lv){
+ var st=lv?lv.permintaanStatus:'Belum ada permintaan';
+ if(st==='Ada permintaan')return '<span class="chip kuning">Ada permintaan</span>';
+ if(st==='Sudah PO')return '<span class="chip">Sudah PO</span>';
+ if(st==='Batal')return '<span class="chip merah">Permintaan batal</span>';
+ return '';
+}
+/* Rekap bulan berjalan dari Laporan Visit tersimpan (kunjungan bulan ini). */
+function rekapPermintaanPOBulanIni(){
+ var bk=hariIni().slice(0,7), hasil={sosialisasi:0,adaPermintaan:0,sudahPO:0,bulan:bk};
+ (db.laporanVisit||[]).forEach(function(lv){
+  var k=kunjunganById(lv.kunjunganId);if(!k||bulanKunjungan(k)!==bk)return;
+  if(!laporanVisitTerisi(lv))return;
+  if(String(kategoriKunjungan(k)).toLowerCase().indexOf('sosialisasi')>=0)hasil.sosialisasi++;
+  if(lv.permintaanStatus==='Ada permintaan')hasil.adaPermintaan++;
+  if(lv.permintaanStatus==='Sudah PO')hasil.sudahPO++;
+ });
+ return hasil;
 }
 function laporanVisitDariKunjungan(kid){
  return (db.laporanVisit||[]).filter(function(x){return x.kunjunganId===kid;})[0]||null;
@@ -3015,8 +3046,9 @@ function laporanVisitDariKunjungan(kid){
 function laporanVisitTerisi(lv){
  if(!lv)return false;
  var teks=[lv.tujuan,lv.agenda,lv.kebutuhan,lv.respon,lv.hasil,lv.keputusan,lv.dokumentasi,lv.kesimpulan].join('').trim();
- var baris=(lv.peserta||[]).length+(lv.materi||[]).length+(lv.kondisi||[]).length+(lv.diskusi||[]).length+(lv.produk||[]).length+(lv.tindakLanjut||[]).length;
- return !!(teks||baris);
+ var baris=(lv.peserta||[]).length+(lv.materi||[]).length+(lv.kondisi||[]).length+(lv.diskusi||[]).length+(lv.produk||[]).length+(lv.tindakLanjut||[]).length+(lv.permintaan||[]).length;
+ var po=lv.permintaanStatus&&lv.permintaanStatus!=='Belum ada permintaan';
+ return !!(teks||baris||po);
 }
 function bukaLaporanVisit(kid){
  var k=kunjunganById(kid);if(!k)return;
@@ -3035,6 +3067,7 @@ var LV_BARIS_BARU={
  kondisi:function(){return {lokasi:'',kondisi:'',masalah:''};},
  diskusi:function(){return {penanya:'',pertanyaan:'',jawaban:''};},
  produk:function(){return {produk:'',dosis:'',manfaat:''};},
+ permintaan:function(){return {produk:'',jumlah:'',tanggalPermintaan:'',targetPO:'',catatan:''};},
  tindakLanjut:function(){return {langkah:'',pic:'',target:''};}
 };
 function lvTambahBaris(jenis){
@@ -3052,11 +3085,12 @@ function simpanLaporanVisit(){
  var k=kunjunganById(lvBukaId);
  if(!k||!lvDraft){pesan('Kunjungan tidak ditemukan.');return;}
  /* Buang baris yang seluruhnya kosong supaya status terisi jujur. */
- ['peserta','materi','kondisi','diskusi','produk','tindakLanjut'].forEach(function(jenis){
+ ['peserta','materi','kondisi','diskusi','produk','tindakLanjut','permintaan'].forEach(function(jenis){
   lvDraft[jenis]=(lvDraft[jenis]||[]).filter(function(b){
    return Object.keys(b).some(function(f){return String(b[f]||'').trim();});
   });
  });
+ normalisasiLaporanVisit(lvDraft);
  lvDraft.kunjunganId=k.id;lvDraft.tempatId=k.tempatId;lvDraft.updatedAt=new Date().toISOString();
  if(!Array.isArray(db.laporanVisit))db.laporanVisit=[];
  var ada=laporanVisitDariKunjungan(k.id);
@@ -3077,13 +3111,49 @@ function simpanLaporanVisit(){
    fotoBukti:'',dibuatPada:hariIni()});
   followBaru++;
  });
+ /* Permintaan yang belum jadi PO ikut follow-up (satu saja per kunjungan,
+    ditandai dariPermintaanPO supaya tidak dobel dan tidak menyentuh
+    follow-up manual/tindak lanjut lama). Status Sudah PO/Batal (atau
+    kembali Belum ada permintaan) menutup follow-up permintaan itu. */
+ var followPOBaru=0,followPOTertutup=0;
+ var followPO=db.follow.filter(function(f){return f.kunjunganId===k.id&&f.dariPermintaanPO;});
+ if(lvDraft.permintaanStatus==='Ada permintaan'){
+  var ringkasPO=(lvDraft.permintaan||[]).map(function(b){
+   return [String(b.produk||'').trim(),String(b.jumlah||'').trim()].filter(Boolean).join(' ');
+  }).filter(Boolean).join('; ');
+  var targetPO=(lvDraft.permintaan||[]).map(function(b){return b.targetPO||'';}).filter(Boolean).sort()[0]
+   ||akhirBulanRencana(bulanKunjungan(k));
+  var judulPO='Follow up permintaan/PO'+(t?' — '+t.nama:'');
+  var catatanPO='Dari bagian Permintaan / PO Laporan Visit '+(t?t.nama:'')+' ('+kategoriKunjungan(k)+', '+labelJadwalKunjungan(k)+')'
+   +(ringkasPO?': '+ringkasPO:'')+'. Follow-up ini tertutup otomatis bila status permintaan diubah jadi Sudah PO atau Batal.';
+  var terbukaPO=followPO.filter(function(f){return followMasihTerbuka(f);})[0];
+  if(terbukaPO){terbukaPO.judul=judulPO;terbukaPO.catatan=catatanPO;terbukaPO.deadline=targetPO;terbukaPO.updatedAt=new Date().toISOString();}
+  else{
+   db.follow.push({id:id(),judul:judulPO,tempatId:k.tempatId,kunjunganId:k.id,otomatis:false,dariPermintaanPO:true,
+    pic:(t?(t.kontak||t.pic||''):''),
+    deadline:targetPO,status:'Dijadwalkan',prioritas:'Biasa',catatan:catatanPO,
+    fotoBukti:'',dibuatPada:hariIni()});
+   followPOBaru++;
+  }
+ }else{
+  followPO.forEach(function(f){
+   if(!followMasihTerbuka(f))return;
+   f.status=(lvDraft.permintaanStatus==='Sudah PO')?'Selesai':'Batal';
+   f.catatan=String(f.catatan||'')+' [Ditutup '+tglIndo(hariIni())+': status permintaan '+lvDraft.permintaanStatus+'.]';
+   f.updatedAt=new Date().toISOString();followPOTertutup++;
+  });
+ }
  simpan();
  addLog('Data','Simpan laporan visit','Laporan Visit '+(t?t.nama:'-')+' ('+kategoriKunjungan(k)+', '+labelJadwalKunjungan(k)+') disimpan: '
   +(lvDraft.peserta.length)+' peserta, '+lvDraft.materi.length+' materi, '+lvDraft.diskusi.length+' diskusi, '
-  +lvDraft.tindakLanjut.length+' tindak lanjut'+(followBaru?' ('+followBaru+' follow-up baru dibuat)':'')+'.',
+  +lvDraft.tindakLanjut.length+' tindak lanjut, status permintaan '+lvDraft.permintaanStatus
+  +(followBaru?' ('+followBaru+' follow-up baru dibuat)':'')+'.',
   {tempat:t?t.nama:'',kegiatan:k.kegiatan||kategoriKunjungan(k)});
  render();
- pesan('Laporan Visit tersimpan.'+(followBaru?' '+followBaru+' tindak lanjut jadi follow-up customer.':'')+' Sekarang bisa dipratinjau / diunduh Word atau HTML-PDF di bawah form.');
+ pesan('Laporan Visit tersimpan.'+(followBaru?' '+followBaru+' tindak lanjut jadi follow-up customer.':'')
+  +(followPOBaru?' Permintaan yang belum jadi PO masuk follow-up.':'')
+  +(followPOTertutup?' Follow-up permintaan ditutup ('+lvDraft.permintaanStatus+').':'')
+  +' Sekarang bisa dipratinjau / diunduh Word atau HTML-PDF di bawah form.');
 }
 function lvInputBaris(jenis,i,field,placeholder){
  return '<input placeholder="'+esc(placeholder)+'" value="'+esc(lvDraft[jenis][i][field]||'')+'" oninput="lvUbahBaris(\''+jenis+'\','+i+',\''+field+'\',this.value)">';
@@ -3115,8 +3185,11 @@ function halLaporanVisit(){
   if(cari&&((t?t.nama:'')+' '+(t?t.wilayah:'')+' '+kategoriKunjungan(k)+' '+(k.kegiatan||'')).toLowerCase().indexOf(cari)<0)return false;
   return true;
  });
+ var rekapPO=rekapPermintaanPOBulanIni();
  var h='<div class="card"><h2>📝 Laporan Visit</h2>'
   +'<p class="kecil">Laporan hasil visit customer dicampur bagian sosialisasi presentasi materi petani. Pilih kunjungan terjadwal/selesai, isi formnya, simpan, lalu unduh Word/HTML-PDF. Kunjungan dibuat di menu Rencana Kunjungan.</p>'
+  +'<p><b>Rekap '+esc(labelBulanKunci(rekapPO.bulan))+':</b> Sosialisasi bulan ini: <b>'+rekapPO.sosialisasi+'</b> · Ada permintaan: <b>'+rekapPO.adaPermintaan+'</b> · Sudah PO: <b>'+rekapPO.sudahPO+'</b></p>'
+  +'<p class="kecil">Dihitung dari Laporan Visit tersimpan untuk kunjungan bulan ini. Permintaan yang belum jadi PO otomatis masuk follow-up sampai statusnya berubah jadi Sudah PO atau Batal.</p>'
   +'<div class="baris"><div style="flex:2;min-width:200px"><label>Cari customer / wilayah / kegiatan</label><input placeholder="Ketik untuk mencari..." value="'+esc(lvCari)+'" oninput="lvCari=this.value;render()"></div>'
   +'<div style="flex:1;min-width:170px"><label>Status laporan</label><select onchange="lvFilter=this.value;render()">'
   +[['semua','Semua'],['belum','Belum diisi'],['terisi','Sudah diisi']].map(function(o){return '<option value="'+o[0]+'"'+(lvFilter===o[0]?' selected':'')+'>'+o[1]+'</option>';}).join('')
@@ -3125,11 +3198,11 @@ function halLaporanVisit(){
  else if(!tampil.length)h+='<p>Tidak ada kunjungan yang cocok dengan pencarian/filter ini.</p>';
  else h+='<div style="overflow-x:auto"><table><tr><th>Customer</th><th>Wilayah</th><th>Kategori</th><th>Tanggal / Bulan</th><th>Status Kunjungan</th><th>Laporan</th><th></th></tr>'
   +tampil.map(function(k){
-    var t=tempatById(k.tempatId), terisi=laporanVisitTerisi(laporanVisitDariKunjungan(k.id));
+    var t=tempatById(k.tempatId), lvBaris=laporanVisitDariKunjungan(k.id), terisi=laporanVisitTerisi(lvBaris);
     return '<tr><td><b>'+esc(t?t.nama:'-')+'</b>'+(k.kegiatan?'<br><span class="kecil">'+esc(k.kegiatan)+'</span>':'')+'</td>'
      +'<td>'+esc(t?t.wilayah:'')+'</td><td>'+chipKategori(k)+'</td><td>'+esc(labelJadwalKunjungan(k))+'</td>'
      +'<td>'+chipStatus(k.status)+'</td>'
-     +'<td>'+(terisi?'<span class="chip">Sudah diisi</span>':'<span class="chip kuning">Belum diisi</span>')+'</td>'
+     +'<td>'+(terisi?'<span class="chip">Sudah diisi</span>':'<span class="chip kuning">Belum diisi</span>')+(chipPermintaanPO(lvBaris)?'<br>'+chipPermintaanPO(lvBaris):'')+'</td>'
      +'<td><button class="btn2" onclick="bukaLaporanVisit(\''+k.id+'\')">'+(terisi?'Buka / Ubah':'Isi Laporan')+'</button></td></tr>';
    }).join('')+'</table></div>';
  return h+'</div>';
@@ -3170,11 +3243,28 @@ function halFormLaporanVisit(){
  h+=lvBagian('08','Hasil, kesimpulan & keputusan',
    lvTextarea('hasil','Hasil pembahasan','Hasil pembahasan visit / sosialisasi')
    +lvTextarea('keputusan','Kesimpulan & keputusan','Kesimpulan dan keputusan yang disepakati'));
- h+=lvBagian('09','Tindak lanjut & dokumentasi',
+ h+=lvBagian('09','Permintaan / PO hasil sosialisasi',
+   '<label>Status permintaan</label><select onchange="lvUbah(\'permintaanStatus\',this.value);render()">'
+   +STATUS_PERMINTAAN_PO.map(function(o){return '<option value="'+esc(o)+'"'+(lvDraft.permintaanStatus===o?' selected':'')+'>'+esc(o)+'</option>';}).join('')
+   +'</select>'
+   +'<div style="overflow-x:auto;margin-top:10px"><table><tr><th>No</th><th>Produk Diminta</th><th>Jumlah</th><th>Tanggal Permintaan</th><th>Target / Tanggal PO</th><th>Catatan</th><th></th></tr>'
+   +(lvDraft.permintaan.length?'':'<tr><td colspan="7"><span class="kecil">Belum ada baris produk. Tekan + Produk Diminta untuk menambah.</span></td></tr>')
+   +lvDraft.permintaan.map(function(b,i){
+     return '<tr><td>'+(i+1)+'</td>'
+      +'<td>'+lvInputBaris('permintaan',i,'produk','Produk diminta')+'</td>'
+      +'<td>'+lvInputBaris('permintaan',i,'jumlah','mis. 200 karung')+'</td>'
+      +'<td><input type="date" value="'+esc(b.tanggalPermintaan||'')+'" onchange="lvUbahBaris(\'permintaan\','+i+',\'tanggalPermintaan\',this.value)"></td>'
+      +'<td><input type="date" value="'+esc(b.targetPO||'')+'" onchange="lvUbahBaris(\'permintaan\','+i+',\'targetPO\',this.value)"></td>'
+      +'<td>'+lvInputBaris('permintaan',i,'catatan','Catatan')+'</td>'
+      +'<td><button class="btn2" onclick="lvHapusBaris(\'permintaan\','+i+')" title="Hapus baris">✕</button></td></tr>';
+    }).join('')
+   +'</table></div><div class="baris" style="margin-top:8px"><button class="btn2" onclick="lvTambahBaris(\'permintaan\')">+ Produk Diminta</button></div>'
+   +'<p class="kecil">Bisa lebih dari satu produk. Status Ada permintaan yang disimpan ikut jadi follow-up customer (tanpa dobel); ubah status jadi Sudah PO atau Batal untuk menutup follow-up itu.</p>');
+ h+=lvBagian('10','Tindak lanjut & dokumentasi',
    lvTabelForm('tindakLanjut',['Langkah Berikutnya','PIC','Target Tanggal (YYYY-MM-DD)'],['langkah','pic','target'],'+ Tindak Lanjut')
    +'<p class="kecil">Tindak lanjut yang disimpan ikut jadi follow-up customer terkait (tanpa dobel).</p>'
    +lvTextarea('dokumentasi','Dokumentasi','Keterangan foto: Gambar 1 foto kegiatan sosialisasi, Gambar 2 foto lokasi / kondisi lapangan'));
- h+=lvBagian('10','Kesimpulan',
+ h+=lvBagian('11','Kesimpulan',
    lvTextarea('kesimpulan','Kesimpulan','Kesimpulan visit bernomor'));
  h+='<div class="card" style="margin-top:14px"><div class="baris">'
   +'<button class="btn" onclick="simpanLaporanVisit()">💾 Simpan Laporan Visit</button>'
@@ -3315,11 +3405,21 @@ function laporanVisitHTMLDari(k,lv,ikutLampiran){
     ['Kesimpulan &amp; keputusan',isi(lv?lv.keputusan:'','kesimpulan dan keputusan yang disepakati')],
     ['Status kunjungan',isi(k?k.status:'','Terjadwal / Selesai / Batal')]
    ])
-  +'<h2 style="color:#123f2e">09. Tindak lanjut &amp; dokumentasi</h2>'
+  +'<h2 style="color:#123f2e">09. Permintaan / PO hasil sosialisasi</h2>'
+  +tabelLaporanHTML(['Keterangan','Isi'],[
+    ['Status permintaan',isi(lv?lv.permintaanStatus:'','Belum ada permintaan / Ada permintaan / Sudah PO / Batal')]
+   ])
+  +tabelLaporanHTML(['No','Produk Diminta','Jumlah','Tanggal Permintaan','Target / Tanggal PO','Catatan'],
+    (lv&&lv.permintaan&&lv.permintaan.some(function(b){return String(b.produk||b.jumlah||b.catatan||'').trim();}))
+     ?lv.permintaan.filter(function(b){return String(b.produk||b.jumlah||b.catatan||'').trim();})
+       .map(function(b,i){return [String(i+1),esc(b.produk||''),esc(b.jumlah||''),
+        esc(b.tanggalPermintaan?tglIndo(b.tanggalPermintaan):''),esc(b.targetPO?tglIndo(b.targetPO):''),esc(b.catatan||'')];})
+     :barisData([],['produk','jumlah','tanggalPermintaan','targetPO','catatan'],2))
+  +'<h2 style="color:#123f2e">10. Tindak lanjut &amp; dokumentasi</h2>'
   +tabelLaporanHTML(['Langkah Berikutnya','PIC','Target Tanggal'],tindakRows)
   +teks(lv?lv.dokumentasi:'','Gambar 1. Foto kegiatan sosialisasi [ keterangan ] — Gambar 2. Foto lokasi / kondisi lapangan [ keterangan ]')
   +((f&&f.fotoBukti)?'<p>Foto bukti follow-up tersedia di sistem.</p>':'')
-  +'<h2 style="color:#123f2e">10. Kesimpulan</h2>'
+  +'<h2 style="color:#123f2e">11. Kesimpulan</h2>'
   +teks(lv?lv.kesimpulan:'','Kesimpulan visit bernomor: status customer, respon, hasil, dan tindak lanjut utama.')
   +(ikutLampiran?lampiranObservasiVisitHTML():'')
   +'<p>Visit '+isi(tanggal,'tanggal visit')+'</p>';
@@ -3370,12 +3470,13 @@ function dataTimSalesHTML(){
  +'<h3>2. Impor Data Tim Sales</h3>'
  +'<p class="kecil">Pilih file CSV isian tim sales (RKB atau Laporan Periode, terdeteksi dari judul kolomnya). Pratinjau tampil dulu — belum ada data berubah sebelum tekan Gabungkan Data. Customer baru masuk Master List, rencana visit masuk rencana kunjungan + follow-up tanpa dobel (kunci customer + tanggal + PIC), progres/status memperbarui follow-up terkait.</p>'
  +'<div class="baris" style="margin-top:8px"><label class="btn" style="cursor:pointer">📥 Impor Data Tim Sales (CSV)<input type="file" accept=".csv,.txt" style="display:none" onchange="bacaImporTimSales(this)"></label></div>'
- +'<div id="pratinjauImporTimSales"></div>';
+ +'<div id="pratinjauImporTimSales"></div>'
+ +penjualanTimHTML();
 }
 function pratinjauDataTimSalesHTML(){
  return '<h2 style="color:#123f2e">Data Tim Sales</h2>'
  +'<p>Alur: kita sarankan format → tim sales mengisi template → file CSV-nya diimpor di sini → data tergabung ke Master List, rencana kunjungan, dan follow-up untuk monitoring progres dan prioritas sosialisasi.</p>'
- +'<p class="kecil">Master List saat ini: '+db.tempat.length+' customer · rencana kunjungan: '+db.kunjungan.length+' · follow-up: '+db.follow.length+'.</p>';
+ +'<p class="kecil">Master List saat ini: '+db.tempat.length+' customer · rencana kunjungan: '+db.kunjungan.length+' · follow-up: '+db.follow.length+' · rekap penjualan tim: '+(db.penjualanTim||[]).length+'.</p>';
 }
 function parseCsvTimSales(teks){
  teks=String(teks||'').replace(/^\ufeff/,'');
@@ -3590,6 +3691,175 @@ function jalankanImporTimSales(){
  pesan('Impor data tim sales selesai: '+hasil.custBaru+' customer baru, '+hasil.rencanaBaru+' rencana dibuat, '+hasil.rencanaDiperbarui+' diperbarui (tidak dobel), '+hasil.followDiperbarui+' follow-up diperbarui.');
 }
 
+/* ============================================================
+   v1.6.17 — Rekap Penjualan Tim Sales (arahan ro 24 Dec 2026):
+   rekap penjualan per sales/wilayah/produk/tren bulanan dari
+   tim sales (contoh: Bengkulu Jan-Nov 2026). Ini BUKAN data
+   per customer, jadi tidak masuk Master List dan tidak dibuat
+   customer karangan. Diimpor sebagai paket JSON
+   {format:'rencana-kerja-rekap-penjualan-tim',dataset:{...}}
+   dengan pratinjau; kunci wilayah+periodeAwal+periodeAkhir+
+   bulanRincian membuat impor ulang memperbarui, tidak dobel.
+   Ikut backup, Terima Update gabung (JENIS_ENTITAS), arsip.
+   ============================================================ */
+var imporPenjualanTimData=null;
+function kunciPenjualanTim(d){
+ return [d.wilayah||'',d.periodeAwal||'',d.periodeAkhir||'',d.bulanRincian||'']
+  .join('|').toLowerCase().replace(/\s+/g,' ').trim();
+}
+function idPenjualanTim(d){
+ return 'penjualan-'+kunciPenjualanTim(d).replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+}
+function angkaPenjualan(v){var n=parseFloat(v);return isFinite(n)?n:0;}
+function normalisasiPenjualanTim(d){
+ if(!d||typeof d!=='object')return d;
+ d.judul=String(d.judul||'Rekap Penjualan Tim Sales');
+ d.wilayah=String(d.wilayah||'');d.periodeAwal=String(d.periodeAwal||'');
+ d.periodeAkhir=String(d.periodeAkhir||'');d.bulanRincian=String(d.bulanRincian||'');
+ d.sumber=String(d.sumber||'');
+ if(!Array.isArray(d.catatan))d.catatan=d.catatan?[String(d.catatan)]:[];
+ if(!d.ringkasan||typeof d.ringkasan!=='object')d.ringkasan={};
+ ['perSales','perWilayah','qtyBlok','perProduk','perFormula','trenBulanan'].forEach(function(k){
+  if(!Array.isArray(d[k]))d[k]=[];
+ });
+ if(!d.id)d.id=idPenjualanTim(d);
+ return d;
+}
+function parseImporPenjualanTim(teks){
+ var data=null;
+ try{data=JSON.parse(String(teks||''));}catch(e){return null;}
+ var d=null;
+ if(data&&data.format==='rencana-kerja-rekap-penjualan-tim'&&data.dataset)d=data.dataset;
+ else if(data&&data.dataset&&data.dataset.perSales)d=data.dataset;
+ else if(data&&data.perSales)d=data;
+ if(!d||typeof d!=='object')return null;
+ d=normalisasiPenjualanTim(JSON.parse(JSON.stringify(d)));
+ if(!d.wilayah||!d.periodeAwal||!d.periodeAkhir)return null;
+ if(!d.perSales.length&&!d.perWilayah.length&&!d.perProduk.length&&!d.trenBulanan.length)return null;
+ d.id=idPenjualanTim(d);
+ return d;
+}
+function labelPeriodePenjualan(d){
+ function bl(b){return b?labelBulanKunci(b):'-';}
+ return bl(d.periodeAwal)+' – '+bl(d.periodeAkhir)+(d.bulanRincian?' · rincian '+bl(d.bulanRincian):'');
+}
+function ringkasanPenjualanTeks(d){
+ var r=d.ringkasan||{};
+ return 'total '+rp(angkaPenjualan(r.totalNilai))+' (pupuk '+rp(angkaPenjualan(r.totalPupuk))
+  +', pestisida '+rp(angkaPenjualan(r.totalPestisida))+')'
+  +(r.nilaiBulanRincian?', bulan rincian '+rp(angkaPenjualan(r.nilaiBulanRincian)):'');
+}
+function bacaImporPenjualanTim(input){
+ if(!guardEdit('mengimpor rekap penjualan tim sales')){input.value='';return;}
+ var file=input.files&&input.files[0];if(!file)return;
+ var reader=new FileReader();
+ reader.onload=function(){
+  var d=parseImporPenjualanTim(String(reader.result||''));
+  var kotak=document.getElementById('pratinjauImporPenjualanTim');
+  if(!d){
+   imporPenjualanTimData=null;
+   if(kotak)kotak.innerHTML='<p class="kecil">File tidak terbaca sebagai rekap penjualan tim sales. Pakai paket JSON rekap penjualan (format rencana-kerja-rekap-penjualan-tim) berisi wilayah, periode, dan tabel per sales/wilayah/produk/tren.</p>';
+   return;
+  }
+  var kunci=kunciPenjualanTim(d);
+  var ada=(db.penjualanTim||[]).filter(function(x){return kunciPenjualanTim(x)===kunci;})[0];
+  imporPenjualanTimData=d;
+  if(kotak)kotak.innerHTML='<div class="banner"><b>Pratinjau impor rekap penjualan: '+esc(d.judul)+'</b>'
+   +'<br>Wilayah '+esc(d.wilayah)+' · '+esc(labelPeriodePenjualan(d))+' · '+esc(ringkasanPenjualanTeks(d))+'.'
+   +'<br>Isi: '+d.perSales.length+' sales · '+d.perWilayah.length+' wilayah · '+d.qtyBlok.length+' blok qty · '
+   +d.perProduk.length+' produk · '+d.perFormula.length+' formula · '+d.trenBulanan.length+' bulan tren.'
+   +'<br>'+(ada?'Rekap wilayah+periode yang sama <b>sudah ada</b> — Gabungkan Data akan <b>memperbaruinya, tidak dobel</b>.':'Rekap ini <b>baru</b>, akan ditambahkan.')
+   +'<br><span class="kecil">Data ini rekap per sales/wilayah/produk, bukan per customer — Master List, rencana kunjungan, dan follow-up tidak berubah. Belum ada data berubah sebelum tekan Gabungkan Data.</span>'
+   +'<div class="baris" style="margin-top:8px"><button class="btn" onclick="jalankanImporPenjualanTim()">Gabungkan Data</button>'
+   +'<button class="btn2" onclick="imporPenjualanTimData=null;document.getElementById(\'pratinjauImporPenjualanTim\').innerHTML=\'\'">Batal</button></div></div>';
+ };
+ reader.readAsText(file);
+ input.value='';
+}
+function jalankanImporPenjualanTim(){
+ if(!guardEdit('mengimpor rekap penjualan tim sales'))return;
+ if(!imporPenjualanTimData){pesan('Belum ada file rekap penjualan yang dipilih.');return;}
+ var d=normalisasiPenjualanTim(imporPenjualanTimData);
+ if(!Array.isArray(db.penjualanTim))db.penjualanTim=[];
+ var kunci=kunciPenjualanTim(d);
+ var i=-1;
+ db.penjualanTim.forEach(function(x,j){if(kunciPenjualanTim(x)===kunci)i=j;});
+ var diperbarui=i>=0;
+ if(diperbarui){d.id=db.penjualanTim[i].id||d.id;db.penjualanTim[i]=d;}
+ else db.penjualanTim.push(d);
+ imporPenjualanTimData=null;
+ simpan();
+ addLog('Data','Impor rekap penjualan tim sales','Rekap penjualan "'+d.judul+'" ('+d.wilayah+', '+labelPeriodePenjualan(d)+') '
+  +(diperbarui?'diperbarui (kunci wilayah+periode sama, tidak dobel)':'ditambahkan')
+  +' — '+ringkasanPenjualanTeks(d)+'; '+d.perSales.length+' sales, '+d.perWilayah.length+' wilayah, '
+  +d.perProduk.length+' produk, '+d.trenBulanan.length+' bulan tren. Master List tidak berubah.');
+ render();
+ pesan('Rekap penjualan '+(diperbarui?'diperbarui (tidak dobel)':'tersimpan')+': '+d.judul+'.');
+}
+function hapusPenjualanTim(x){
+ if(!guardAdmin('menghapus rekap penjualan tim sales'))return;
+ var d=(db.penjualanTim||[]).filter(function(v){return v.id===x;})[0];
+ konfirmasiModal('Hapus rekap penjualan "'+esc(d?d.judul:x)+'"? Master List dan data lain tidak berubah.',function(){
+  if(!guardAdmin('menghapus rekap penjualan tim sales'))return;
+  catatTombstone('penjualanTim',x);
+  db.penjualanTim=(db.penjualanTim||[]).filter(function(v){return v.id!==x;});
+  simpan();
+  addLog('Data','Hapus rekap penjualan tim sales','Rekap penjualan "'+(d?d.judul:x)+'" dihapus.');
+  render();
+ });
+}
+function tabelPenjualanHTML(judul,kolom,baris){
+ if(!baris.length)return '';
+ return '<h4>'+esc(judul)+'</h4><div style="overflow:auto"><table><tr>'
+  +kolom.map(function(k){return '<th>'+esc(k)+'</th>';}).join('')+'</tr>'
+  +baris.map(function(r){return '<tr>'+r.map(function(c){return '<td>'+c+'</td>';}).join('')+'</tr>';}).join('')
+  +'</table></div>';
+}
+function penjualanTimHTML(){
+ var daftar=(db.penjualanTim||[]).slice().sort(function(a,b){
+  return String(b.periodeAkhir||'')<String(a.periodeAkhir||'')?-1:1;});
+ var h='<h3>3. Rekap Penjualan Tim Sales</h3>'
+  +'<p class="kecil">Rekap penjualan per <b>sales / wilayah / produk / tren bulanan</b> dari tim sales (bukan per customer, jadi tidak masuk Master List). Impor paket JSON rekapnya di sini dengan pratinjau dulu; impor ulang wilayah+periode yang sama memperbarui rekap yang ada, tidak dobel. Rekap tersimpan ikut backup dan Terima Update gabung.</p>'
+  +'<div class="baris" style="margin-top:8px"><label class="btn" style="cursor:pointer">📥 Impor Rekap Penjualan (JSON)<input type="file" accept=".json,.txt" style="display:none" onchange="bacaImporPenjualanTim(this)"></label></div>'
+  +'<div id="pratinjauImporPenjualanTim"></div>';
+ if(!daftar.length)return h+'<p class="kecil">Belum ada rekap penjualan tersimpan.</p>';
+ h+=daftar.map(function(d){
+  var r=d.ringkasan||{};
+  var x='<div class="banner" style="margin-top:12px"><b>'+esc(d.judul)+'</b>'
+   +'<br><span class="kecil">'+esc(d.wilayah)+' · '+esc(labelPeriodePenjualan(d))
+   +(d.sumber?' · sumber: '+esc(d.sumber):'')+'</span>'
+   +'<br>Total '+rp(angkaPenjualan(r.totalNilai))+' · pupuk '+rp(angkaPenjualan(r.totalPupuk))
+   +' · pestisida '+rp(angkaPenjualan(r.totalPestisida))
+   +(r.nilaiBulanRincian?'<br>Bulan rincian '+rp(angkaPenjualan(r.nilaiBulanRincian))
+     +' (pupuk '+rp(angkaPenjualan(r.pupukBulanRincian))+', pestisida '+rp(angkaPenjualan(r.pestisidaBulanRincian))+')':'')
+   +(r.qtyNagaMerahTotal?'<br>Qty Naga Merah total '+Number(r.qtyNagaMerahTotal).toLocaleString('id-ID'):'')
+   +(d.catatan&&d.catatan.length?'<br><span class="kecil">'+d.catatan.map(esc).join('<br>')+'</span>':'')
+   +'<div class="baris" style="margin-top:8px"><button class="btnMerah" onclick="hapusPenjualanTim(\''+d.id+'\')">Hapus Rekap</button></div></div>';
+  x+=tabelPenjualanHTML('Per Sales / SE',['Sales','Wilayah blok','Nilai total','Kontribusi','Pupuk','Pestisida','Nilai bulan rincian'],
+   d.perSales.map(function(v){return [esc((v.kode?v.kode+' · ':'')+(v.nama||'')),esc(v.wilayahBlok||''),
+    rp(angkaPenjualan(v.nilaiTotal)),angkaPenjualan(v.kontribusi).toLocaleString('id-ID')+'%',
+    rp(angkaPenjualan(v.pupuk)),rp(angkaPenjualan(v.pestisida)),rp(angkaPenjualan(v.nilaiBulan))];}));
+  x+=tabelPenjualanHTML('Per Wilayah (bulan rincian)',['Wilayah','Nilai','Kontribusi','Pupuk','Pestisida'],
+   d.perWilayah.map(function(v){return [esc(v.wilayah||''),rp(angkaPenjualan(v.nilaiBulan)),
+    angkaPenjualan(v.kontribusi).toLocaleString('id-ID')+'%',rp(angkaPenjualan(v.pupukBulan)),rp(angkaPenjualan(v.pestisidaBulan))];}));
+  x+=tabelPenjualanHTML('Qty per Blok Sales-Wilayah',['Sales','Wilayah','Qty total','Qty bulan rincian'],
+   d.qtyBlok.map(function(v){return [esc(v.sales||''),esc(v.wilayah||''),
+    Number(angkaPenjualan(v.qtyTotal)).toLocaleString('id-ID'),Number(angkaPenjualan(v.qtyBulan)).toLocaleString('id-ID')];}));
+  x+=tabelPenjualanHTML('Per Produk (bulan rincian)',['Produk','Kelompok','Qty','Nilai'],
+   d.perProduk.map(function(v){return [esc(v.produk||''),esc(v.kelompok||''),
+    Number(angkaPenjualan(v.qtyBulan)).toLocaleString('id-ID'),rp(angkaPenjualan(v.nilaiBulan))];}));
+  x+=tabelPenjualanHTML('Per Formula Naga Merah',['Formula','Qty total','Kontribusi'],
+   d.perFormula.map(function(v){return [esc(v.formula||''),
+    Number(angkaPenjualan(v.qtyTotal)).toLocaleString('id-ID'),angkaPenjualan(v.kontribusi).toLocaleString('id-ID')+'%'];}));
+  x+=tabelPenjualanHTML('Tren Bulanan',['Bulan','Total','Pupuk','Pestisida','Porsi pupuk'],
+   d.trenBulanan.map(function(v){return [esc(v.label||v.bulan||''),rp(angkaPenjualan(v.total)),
+    rp(angkaPenjualan(v.pupuk)),rp(angkaPenjualan(v.pestisida)),angkaPenjualan(v.porsiPupuk).toLocaleString('id-ID')+'%'];}));
+  return x;
+ }).join('');
+ return h;
+}
+
+
 function setModeLaporan(m){modeLaporan=m;render();}
 function halLaporan(){
  var rencana=(modeLaporan==='rencana'), jadwal=(modeLaporan==='jadwal');
@@ -3605,7 +3875,7 @@ function halLaporan(){
     return '<option value="k:'+k.id+'"'+(visitPilihan==='k:'+k.id?' selected':'')+'>Kunjungan: '+esc(labelKegiatan(k))+'</option>';}).join('')
    +db.follow.slice().map(function(f){var t=tempatById(f.tempatId);
     return '<option value="f:'+f.id+'"'+(visitPilihan==='f:'+f.id?' selected':'')+'>Follow-up: '+esc(f.judul)+' — '+esc(t?t.nama:'-')+' ('+esc(statusFollow(f))+')</option>';}).join('');
-  kontrol='<p class="kecil">Format laporan hasil visit customer campuran sosialisasi (01–10), gaya dan kop seperti report Kali Dareh. Isi formnya di menu 📝 Laporan Visit; di sini pilih kunjungan/follow-up untuk pratinjau dan unduh memakai data form yang sama.</p>'
+  kontrol='<p class="kecil">Format laporan hasil visit customer campuran sosialisasi (01–11), gaya dan kop seperti report Kali Dareh. Isi formnya di menu 📝 Laporan Visit; di sini pilih kunjungan/follow-up untuk pratinjau dan unduh memakai data form yang sama.</p>'
   +'<div class="baris" style="margin-top:10px"><div style="flex:2;min-width:240px"><label>Kunjungan / Follow-up</label><select onchange="visitPilihan=this.value;render()">'
   +(opsiVisit||'<option value="">Belum ada kunjungan/follow-up — buat dulu di Rencana Kunjungan</option>')+'</select></div>'
   +'<div style="flex:1;min-width:190px"><label>Lampiran Observasi A–H</label><select onchange="visitLampiran=this.value===\'1\';render()"><option value="1"'+(visitLampiran?' selected':'')+'>Ikutkan lampiran A–H</option><option value="0"'+(!visitLampiran?' selected':'')+'>Tanpa lampiran</option></select></div>'
@@ -5169,7 +5439,7 @@ function snapshotOtomatis(){
  snapshotSedang=false;
 }
 function ringkasData(d){
- return (d.tempat||[]).length+' tempat · '+(d.kunjungan||[]).length+' kunjungan · '+(d.follow||[]).length+' follow-up · '+(d.laporanVisit||[]).length+' laporan visit · '+(d.arsip||[]).length+' arsip';
+ return (d.tempat||[]).length+' tempat · '+(d.kunjungan||[]).length+' kunjungan · '+(d.follow||[]).length+' follow-up · '+(d.laporanVisit||[]).length+' laporan visit · '+(d.penjualanTim||[]).length+' rekap penjualan tim · '+(d.arsip||[]).length+' arsip';
 }
 /* Rencana gabung Terima Update: bandingkan data file dengan data
    perangkat per entitas. Hasil: data gabungan + ringkasan angka +
@@ -5329,6 +5599,7 @@ function terimaRestore(mode){
  if(Array.isArray(db.arsip))db.arsip.forEach(function(a){if(a)delete a.laporanHTML;});
  if(!Array.isArray(db.tombstone))db.tombstone=[];
  if(!Array.isArray(db.laporanVisit))db.laporanVisit=[];db.laporanVisit.forEach(function(x){normalisasiLaporanVisit(x);});
+ if(!Array.isArray(db.penjualanTim))db.penjualanTim=[];db.penjualanTim.forEach(function(x){normalisasiPenjualanTim(x);});
  restoreCalon=null;restoreSumber='';tutupModal();
  segarkanBaseline();
  simpan();
@@ -5529,7 +5800,7 @@ function halLainnya(){
  h+='<div class="card"><h2>🔎 Validasi Data</h2>'
  +(masalah.length?'<div class="banner merahb"><b>'+masalah.length+' masalah ditemukan:</b><br>'+masalah.map(esc).join('<br>')+'</div>':'<p>✅ Tidak ada masalah: tidak ada jadwal dobel, tanggal kosong, kontak kosong, atau tempat dobel.</p>')
  +'<p class="kecil">Aturan yang dijaga saat input: tempat dobel ditolak, kontak kosong ditolak, jadwal dobel (tempat+tanggal+kegiatan sama) ditolak, tanggal kosong ditolak.</p>'
- +'<h3>Data</h3><p class="kecil">v1.6.16 mengelompokkan menu sidebar/nav (desain ACC ro 23 Dec 2026): Dashboard sendiri paling atas, lalu Customer &amp; Rencana (Master List Tempat, Rencana Kunjungan + Follow-up, Laporan Visit, Peta Rute Kunjungan), Kinerja &amp; Perjalanan (Target &amp; Realisasi KPI, Mobilisasi &amp; Jarak Perjalanan, Prakiraan Cuaca, Kalender Tahunan, Riwayat per Tempat), Laporan (Laporan, Arsip Periode / Tahun), dan Lainnya (Info Login, Log Aktivitas khusus admin, Lainnya: PWA, Backup &amp; Uji). Semua menu tetap ada dan berfungsi, hanya tampilan yang dikelompokkan. v1.6.15 menambah menu baru 📝 Laporan Visit (keputusan ro 23 Dec 2026): daftar kunjungan terjadwal/selesai dengan status laporan Belum/Sudah diisi, form per kunjungan tersimpan di sistem (identitas & profil otomatis, tujuan dan agenda, peserta sosialisasi dengan jumlah otomatis, materi & pokok pembahasan, kondisi di lapangan, diskusi/tanya jawab, kebutuhan & pembahasan produk & respon, hasil kesimpulan & keputusan, tindak lanjut yang ikut jadi follow-up customer tanpa dobel, dokumentasi, kesimpulan), pratinjau + unduh Word .docx/HTML-PDF laporan visit campuran sosialisasi kop hijau, Lampiran Observasi Kebun A–H tetap di akhir dengan pilihan ikutkan/tanpa; data laporan visit ikut backup, Terima Update gabung, arsip, dan penanda hapus. Laporan Visit Customer di menu Laporan memakai data form yang sama. v1.6.14 menyertai tabel isian kosong pada Lampiran Observasi Kebun A–H di Laporan Hasil Visit Customer (Area Statement, Topografi, Pengamatan fisik tanaman, Perawatan tanaman, Hasil Sensus Produksi, Perkiraan Losses Panen Tahunan, Temuan dan Tindak lanjut, Kesimpulan dan saran), siap diisi di Word/PDF. v1.6.13 mengubah Laporan Periode Tim Sales dan RKB Visit List Tim Sales sesuai keputusan ro 23 Dec 2026: dua format itu kebutuhan tim sales, mereka yang mengisi, jadi bukan lagi output laporan kita. Menu Laporan sekarang punya bagian Data Tim Sales: unduh template kosong CSV (dan Word) Laporan Periode mingguan/bulanan/triwulan + RKB Visit List untuk diisi tim sales, lalu Impor Data Tim Sales menerima file CSV isian mereka dengan pratinjau dulu (baris terbaca, customer baru vs sudah ada, rencana baru vs sudah ada, yang tidak terbaca) sebelum Gabungkan. Customer baru masuk Master List (kategori/PIC/status/prioritas ikut bila kolomnya diisi), rencana visit masuk rencana kunjungan + follow-up tanpa dobel (kunci customer+tanggal+PIC), progres/status memperbarui follow-up terkait; Batal tidak mengubah apa-apa dan akun Lihat saja tidak boleh impor. v1.6.12 memperbaiki layar blank v1.6.11 saat membuka data lama (konstanta kategori/PIC/status/prioritas customer sekarang dimuat sebelum normalisasi data, jadi customer lama tanpa field baru terbuka normal, data tidak berubah). v1.6.11 menambah master customer per PIC (arahan bapak, ACC ro 23 Dec 2026): tiap customer di Master List bisa diisi kategori (KUD/Retail/Corporate), PIC customer, status (Existing/Repeat Order/Sesekali Beli/Belum Pernah Beli), dan prioritas sosialisasi (Segera ditandai merah/Biasa) — tampil di Master List dan Pilih Customer, bisa difilter di keduanya, dan ikut backup/gabung; data lama tanpa isian ini tetap aman (kosong/Biasa) dan impor customer tidak menghapusnya. Menu Laporan menambah tiga format tim sales: Laporan Periode Tim Sales (Mingguan/Bulanan/Triwulan: ringkasan capaian visit, tabel per PIC dan per wilayah, progres 4 kelompok status customer, kendala dari follow-up belum selesai/menunggu respons, tindak lanjut), RKB Visit List Tim Sales per bulan dan PIC (tanggal rencana, customer, wilayah, PIC, tujuan visit, keterangan follow up, progres), dan Laporan Visit Customer 10 poin kop hijau terisi otomatis dari customer/kunjungan/follow-up plus lampiran observasi A–H opsional. Ketiganya bisa diunduh Word .docx, HTML untuk PDF, dan template kosong Word untuk diisi tim sales. v1.6.10 mengubah semua output Word menjadi .docx dan Excel menjadi .xlsx asli format Office 2021 (OOXML, dibuat di perangkat tanpa internet): Word Laporan Terpadu, Laporan Rencana Kunjungan, dan Laporan Jadwal Kunjungan — termasuk gambar peta yang tertanam di dalam file Word — serta Excel database di paket ZIP (satu sheet per tabel: Master List, Kunjungan, Follow-up, Mobilisasi Km, KPI 12 Bulan). Isi laporan, kop Periode/Tahun/PIC, tabel, nama file dasar, dan alur unduh tetap sama; PDF, CSV, ZIP, dan JSON tidak berubah. v1.6.9 menambah Terima Update gabung: menerima file backup sekarang menampilkan pratinjau gabung dulu — data baru ditambahkan, data sama yang isinya beda diambil yang terakhir diubah, data yang cuma ada di perangkat ini tetap tidak hilang, dan data yang sudah dihapus di file ikut terhapus (penanda hapus ikut di backup) — lalu tekan Gabungkan Data, atau Timpa Semua untuk cara lama. Data lama tanpa jam ubah tidak ditimpa/dihapus diam-diam, melainkan dipertahankan dan ditandai di pratinjau. v1.6.8 memindahkan foto bukti follow-up (dan bukti nota lama dari data anggaran, termasuk salinannya di arsip periode dan snapshot lokal) dari penyimpanan data ke gudang berkas browser (IndexedDB) di perangkat ini, supaya penyimpanan data tidak cepat penuh oleh foto; foto lama berpindah otomatis saat aplikasi dibuka, tampilan dan cara tambah/hapus foto tidak berubah, foto tetap dikompres otomatis seperti sebelumnya, dan backup JSON tetap membawa foto. v1.6.6 membatasi Log Aktivitas hanya untuk admin utama (username admin): anggota Bisa isi &amp; edit maupun Lihat saja — termasuk yang jabatannya Admin — tidak melihat menu/tombol Log Aktivitas dan tidak bisa membuka halamannya lewat nav, tombol, maupun hash/route langsung; pencatatan log tetap berjalan di belakang untuk admin. v1.6.5 menutup celah hak akses: perubahan tampilan laporan/cuaca akun Lihat saja (PIC, periode, pilihan kunjungan, wilayah cuaca) hanya berlaku selama sesinya — saat keluar atau ganti pengguna, data dimuat ulang dari penyimpanan sehingga perubahan itu tidak ikut tersimpan ketika pengguna berikutnya menyimpan. v1.6.4 menambah hak akses dan tombol Minta PPT. v1.6.3: tombol 📊 Minta PPT ke Nagisa di Laporan (Terpadu, Rencana Kunjungan, Jadwal Kunjungan) membuat satu paket JSON dari laporan yang sedang aktif — baris kunjungan terpilih/terfilter, KPI periode, rute &amp; total km, cuaca yang sudah tersimpan, dan follow-up terkait — untuk di-share/diunduh lalu dikirim ke Nagisa, yang membuatkan PPT di Google Slides. Laporan kosong tidak membuat paket. Format laporan lama tidak berubah. v1.6.3 menambah hak akses login untuk tim dengan data bersama satu kunci (anggota login melanjutkan data yang ada): admin utama (admin) selalu akses penuh dan satu-satunya yang bisa Kelola Pengguna, hapus data, reset data, dan restore; anggota default Bisa isi &amp; edit (tambah/edit/simpan/impor boleh, hapus/reset tidak), atau Lihat saja (lihat/cari/filter/ekspor/laporan boleh, tambah/edit/simpan/impor/hapus/reset ditolak). Pengguna lama tanpa hak akses dianggap Bisa isi &amp; edit. Info Login menampilkan username, peran/hak akses, dan Data bersama tim; log mencatat username, hak akses, dan aksi termasuk perubahan hak akses dan reset password. v1.5.6: follow-up muncul otomatis setelah customer dipilih/direncanakan (Buat Rencana Bulan Ini dan Impor Hasil Audit membuat satu follow-up per rencana, tidak dobel, terhubung ke kunjungannya) dengan alur status Dijadwalkan → Sudah Dihubungi → Sudah Follow Up → Menunggu Respons → Selesai, plus Batal; status lama Baru/Diproses terbaca sebagai Dijadwalkan/Sudah Follow Up. Daftar Follow-up Kegiatan bisa difilter per status dan urut mengikuti alur, laporan terpadu dan ekspor CSV follow-up memakai status baru. v1.5.5 menyesuaikan KPI dengan kategori kegiatan yang ada saja: kartu, form target, rekap 12 bulan, KPI Periode Laporan Terpadu, dan ekspor hanya per kategori (awal Kunjungan dan Sosialisasi, kategori tambahan sendiri otomatis ikut) plus Total Kegiatan Selesai, dihitung dari kegiatan Selesai saja; kartu/target Tempat Order 2+, Total Order Terkunjungi, dan Laporan Selesai dihapus (data lama tetap di backup). v1.5.4 membuat format Rencana Kunjungan persis contoh ro: judul Rencana Kunjungan, kepala Periode/Tahun/Wilayah, judul tabel Rencana Kunjungan yang Akan Dilakukan tanpa keterangan tambahan. v1.5.3 membuat isi Laporan Rencana Kunjungan otomatis mengikuti Master List (semua customer urut Total Order terbanyak, filter provinsi/minimal order/cari tetap berlaku; bulan, tanggal, kegiatan, kategori, status kosong untuk diisi manual atau terisi dari rencana yang sudah dibuat). v1.5.2 menghapus form Buat Rencana Kunjungan satuan di bawah Pilih Customer (rencana dibuat dari Pilih Customer dan hasil audit atasan), bagian Follow-up Kegiatan tetap ada untuk tindak lanjut terkait kegiatan. v1.5.1 menghapus bagian Tempat Belum Ada Rencana dari Laporan Rencana Kunjungan dan mengganti judul tabelnya menjadi Rencana Kunjungan yang Akan Dilakukan. v1.5.0 menerapkan flow audit atasan dan menghapus fitur anggaran: menu Anggaran Perjalanan diganti Mobilisasi &amp; Jarak Perjalanan — total km otomatis dari titik awal Padang (bisa diganti) lanjut ke tempat terdekat berikutnya, jarak haversine dari koordinat GPS atau perkiraan titik tengah wilayah, km per rute bisa diubah manual. Kategori kegiatan awalnya hanya Kunjungan dan Sosialisasi, bisa tambah kategori sendiri; KPI dihitung hanya dari kegiatan Selesai dirinci per kategori dengan target per kategori per bulan. Impor Hasil Audit menerima file CSV/JSON berisi nama, tanggal, kontak, kategori, kegiatan dengan pratinjau, mengisi kontak ke Master List dan membuat/memperbarui rencana bertanggal tanpa dobel; template hasil audit bisa diunduh untuk diisi atasan. Data anggaran lama tetap tersimpan di backup tetapi tidak ditampilkan lagi. v1.4.9 membuat filter wilayah mengikuti provinsi (Master List, Pilih Customer, Laporan Rencana Kunjungan): pilih Semua provinsi atau kab/kota di bawahnya. v1.4.8 menghapus daftar nama tempat belum/lama tidak dikunjungi dari Notifikasi Dashboard. v1.4.7 menyamakan kolom kedua tabel Laporan Rencana Kunjungan (Bulan, Tanggal, Tempat, Wilayah, Kegiatan, Kontak, Total Order, Status) dan menambahkan filter laporan: wilayah, minimal Total Order, dan cari customer — berlaku untuk pratinjau dan file yang diunduh, urutan tetap Total Order terbanyak. v1.4.6 membuat output laporan landscape A4 (cetak/PDF dari aplikasi, HTML laporan, paket ZIP, dan Word Laporan Rencana Kunjungan + Laporan Terpadu) dan kolom Kontak yang kosong tampil kosong, tidak lagi tanda -. v1.4.5 menerapkan flow rencana dari Total Order: menu Rencana Kunjungan diawali daftar Pilih Customer urut Total Order terbanyak ke terkecil dengan filter wilayah/status rencana/minimal order/cari, centang banyak customer lalu Buat Rencana Bulan Ini (per bulan, tanggal &amp; kegiatan menyusul setelah jadwal pasti pimpinan, tidak dobel), tombol Edit Detail untuk kegiatan/jam/urutan/durasi/status manual, jadwal dan Laporan Rencana Kunjungan urut Total Order terbesar dalam bulannya. Kunci jadwal (Tentukan Tanggal, notifikasi 30 hari, kalender) sama seperti sistem awal. v1.4.4 mengganti Status Order menjadi angka Total Order di Master List (urut terbesar, chip Total Order di kartu rencana), menambah Impor Customer dengan pratinjau (nama sama diperbarui wilayah &amp; total ordernya, tidak dobel), tabel Laporan Terpadu menjadi Bulan/Tanggal/Tempat/Wilayah/Total Order/Status tanpa ringkasan periode, dan KPI Repeat/Prospek menjadi Tempat Order 2+ dan Total Order Terkunjungi. Status order lama tetap tersimpan di backup tetapi tidak ditampilkan. v1.4.3 memisahkan Bulan, Tahun, dan Tanggal di form rencana: tanggal boleh kosong untuk rencana awal per bulan (tampil "Belum ditentukan" di Laporan Rencana Kunjungan), lalu ditentukan menyusul lewat tombol Tentukan Tanggal. v1.4.2 membuat desa cuaca tempat otomatis mengikuti kolom Wilayah: isi nama desa (cth Surantih), saat Simpan sistem mencari desa itu dan memakainya untuk cuaca kartu kunjungan; kalau ada beberapa desa bernama sama, pilih lewat tombol Cari Desa Cuaca. v1.4.1 memperbaiki target KPI supaya tersimpan terpisah per bulan dan tahun. v1.4.0 menambah login lokal, Info Login, Kelola Pengguna, dan Log Aktivitas sama AgroCore; data tetap real kosong seperti v1.3.2 (data lama &amp; data contoh dikosongkan satu kali, termasuk arsip dan snapshot). Data baru yang kamu isi sesudahnya tersimpan normal. Reset mengosongkan semua data rencana kerja di perangkat ini, tetapi akun, sesi login, dan log aktivitas tetap ada.</p><div class="baris"><button class="btnMerah" onclick="kosongkan()">Reset Kosongkan</button></div>'
+ +'<h3>Data</h3><p class="kecil">v1.6.18 menambah bagian 09. Permintaan / PO hasil sosialisasi di Laporan Visit (form jadi 01–11): status Belum ada permintaan/Ada permintaan/Sudah PO/Batal, baris produk bisa lebih dari satu (produk, jumlah, tanggal permintaan, target/tanggal PO, catatan), rekap bulan ini di menu Laporan Visit, permintaan yang belum jadi PO masuk follow-up tanpa dobel dan tertutup saat Sudah PO/Batal, ikut backup/Terima Update gabung dan output Word/HTML-PDF. Data lama tanpa bagian ini terbuka normal dengan status Belum ada permintaan.</p><p class="kecil">v1.6.17 menambah Rekap Penjualan Tim Sales di menu Laporan → Data Tim Sales: file rekap penjualan per sales/wilayah/produk/tren bulanan (bukan per customer, jadi tidak masuk Master List) diimpor sebagai paket JSON dengan pratinjau dulu, lalu Gabungkan Data; kunci wilayah + periode membuat impor ulang file yang sama memperbarui rekap yang ada, tidak dobel. Rekap tersimpan tampil sebagai tabel per sales, per wilayah, per produk/formula, dan tren bulanan, ikut backup, Terima Update gabung, arsip, dan penanda hapus; akun Lihat saja tidak boleh impor dan hapus rekap hanya admin. v1.6.16 mengelompokkan menu sidebar/nav (desain ACC ro 23 Dec 2026): Dashboard sendiri paling atas, lalu Customer &amp; Rencana (Master List Tempat, Rencana Kunjungan + Follow-up, Laporan Visit, Peta Rute Kunjungan), Kinerja &amp; Perjalanan (Target &amp; Realisasi KPI, Mobilisasi &amp; Jarak Perjalanan, Prakiraan Cuaca, Kalender Tahunan, Riwayat per Tempat), Laporan (Laporan, Arsip Periode / Tahun), dan Lainnya (Info Login, Log Aktivitas khusus admin, Lainnya: PWA, Backup &amp; Uji). Semua menu tetap ada dan berfungsi, hanya tampilan yang dikelompokkan. v1.6.15 menambah menu baru 📝 Laporan Visit (keputusan ro 23 Dec 2026): daftar kunjungan terjadwal/selesai dengan status laporan Belum/Sudah diisi, form per kunjungan tersimpan di sistem (identitas & profil otomatis, tujuan dan agenda, peserta sosialisasi dengan jumlah otomatis, materi & pokok pembahasan, kondisi di lapangan, diskusi/tanya jawab, kebutuhan & pembahasan produk & respon, hasil kesimpulan & keputusan, tindak lanjut yang ikut jadi follow-up customer tanpa dobel, dokumentasi, kesimpulan), pratinjau + unduh Word .docx/HTML-PDF laporan visit campuran sosialisasi kop hijau, Lampiran Observasi Kebun A–H tetap di akhir dengan pilihan ikutkan/tanpa; data laporan visit ikut backup, Terima Update gabung, arsip, dan penanda hapus. Laporan Visit Customer di menu Laporan memakai data form yang sama. v1.6.14 menyertai tabel isian kosong pada Lampiran Observasi Kebun A–H di Laporan Hasil Visit Customer (Area Statement, Topografi, Pengamatan fisik tanaman, Perawatan tanaman, Hasil Sensus Produksi, Perkiraan Losses Panen Tahunan, Temuan dan Tindak lanjut, Kesimpulan dan saran), siap diisi di Word/PDF. v1.6.13 mengubah Laporan Periode Tim Sales dan RKB Visit List Tim Sales sesuai keputusan ro 23 Dec 2026: dua format itu kebutuhan tim sales, mereka yang mengisi, jadi bukan lagi output laporan kita. Menu Laporan sekarang punya bagian Data Tim Sales: unduh template kosong CSV (dan Word) Laporan Periode mingguan/bulanan/triwulan + RKB Visit List untuk diisi tim sales, lalu Impor Data Tim Sales menerima file CSV isian mereka dengan pratinjau dulu (baris terbaca, customer baru vs sudah ada, rencana baru vs sudah ada, yang tidak terbaca) sebelum Gabungkan. Customer baru masuk Master List (kategori/PIC/status/prioritas ikut bila kolomnya diisi), rencana visit masuk rencana kunjungan + follow-up tanpa dobel (kunci customer+tanggal+PIC), progres/status memperbarui follow-up terkait; Batal tidak mengubah apa-apa dan akun Lihat saja tidak boleh impor. v1.6.12 memperbaiki layar blank v1.6.11 saat membuka data lama (konstanta kategori/PIC/status/prioritas customer sekarang dimuat sebelum normalisasi data, jadi customer lama tanpa field baru terbuka normal, data tidak berubah). v1.6.11 menambah master customer per PIC (arahan bapak, ACC ro 23 Dec 2026): tiap customer di Master List bisa diisi kategori (KUD/Retail/Corporate), PIC customer, status (Existing/Repeat Order/Sesekali Beli/Belum Pernah Beli), dan prioritas sosialisasi (Segera ditandai merah/Biasa) — tampil di Master List dan Pilih Customer, bisa difilter di keduanya, dan ikut backup/gabung; data lama tanpa isian ini tetap aman (kosong/Biasa) dan impor customer tidak menghapusnya. Menu Laporan menambah tiga format tim sales: Laporan Periode Tim Sales (Mingguan/Bulanan/Triwulan: ringkasan capaian visit, tabel per PIC dan per wilayah, progres 4 kelompok status customer, kendala dari follow-up belum selesai/menunggu respons, tindak lanjut), RKB Visit List Tim Sales per bulan dan PIC (tanggal rencana, customer, wilayah, PIC, tujuan visit, keterangan follow up, progres), dan Laporan Visit Customer 10 poin kop hijau terisi otomatis dari customer/kunjungan/follow-up plus lampiran observasi A–H opsional. Ketiganya bisa diunduh Word .docx, HTML untuk PDF, dan template kosong Word untuk diisi tim sales. v1.6.10 mengubah semua output Word menjadi .docx dan Excel menjadi .xlsx asli format Office 2021 (OOXML, dibuat di perangkat tanpa internet): Word Laporan Terpadu, Laporan Rencana Kunjungan, dan Laporan Jadwal Kunjungan — termasuk gambar peta yang tertanam di dalam file Word — serta Excel database di paket ZIP (satu sheet per tabel: Master List, Kunjungan, Follow-up, Mobilisasi Km, KPI 12 Bulan). Isi laporan, kop Periode/Tahun/PIC, tabel, nama file dasar, dan alur unduh tetap sama; PDF, CSV, ZIP, dan JSON tidak berubah. v1.6.9 menambah Terima Update gabung: menerima file backup sekarang menampilkan pratinjau gabung dulu — data baru ditambahkan, data sama yang isinya beda diambil yang terakhir diubah, data yang cuma ada di perangkat ini tetap tidak hilang, dan data yang sudah dihapus di file ikut terhapus (penanda hapus ikut di backup) — lalu tekan Gabungkan Data, atau Timpa Semua untuk cara lama. Data lama tanpa jam ubah tidak ditimpa/dihapus diam-diam, melainkan dipertahankan dan ditandai di pratinjau. v1.6.8 memindahkan foto bukti follow-up (dan bukti nota lama dari data anggaran, termasuk salinannya di arsip periode dan snapshot lokal) dari penyimpanan data ke gudang berkas browser (IndexedDB) di perangkat ini, supaya penyimpanan data tidak cepat penuh oleh foto; foto lama berpindah otomatis saat aplikasi dibuka, tampilan dan cara tambah/hapus foto tidak berubah, foto tetap dikompres otomatis seperti sebelumnya, dan backup JSON tetap membawa foto. v1.6.6 membatasi Log Aktivitas hanya untuk admin utama (username admin): anggota Bisa isi &amp; edit maupun Lihat saja — termasuk yang jabatannya Admin — tidak melihat menu/tombol Log Aktivitas dan tidak bisa membuka halamannya lewat nav, tombol, maupun hash/route langsung; pencatatan log tetap berjalan di belakang untuk admin. v1.6.5 menutup celah hak akses: perubahan tampilan laporan/cuaca akun Lihat saja (PIC, periode, pilihan kunjungan, wilayah cuaca) hanya berlaku selama sesinya — saat keluar atau ganti pengguna, data dimuat ulang dari penyimpanan sehingga perubahan itu tidak ikut tersimpan ketika pengguna berikutnya menyimpan. v1.6.4 menambah hak akses dan tombol Minta PPT. v1.6.3: tombol 📊 Minta PPT ke Nagisa di Laporan (Terpadu, Rencana Kunjungan, Jadwal Kunjungan) membuat satu paket JSON dari laporan yang sedang aktif — baris kunjungan terpilih/terfilter, KPI periode, rute &amp; total km, cuaca yang sudah tersimpan, dan follow-up terkait — untuk di-share/diunduh lalu dikirim ke Nagisa, yang membuatkan PPT di Google Slides. Laporan kosong tidak membuat paket. Format laporan lama tidak berubah. v1.6.3 menambah hak akses login untuk tim dengan data bersama satu kunci (anggota login melanjutkan data yang ada): admin utama (admin) selalu akses penuh dan satu-satunya yang bisa Kelola Pengguna, hapus data, reset data, dan restore; anggota default Bisa isi &amp; edit (tambah/edit/simpan/impor boleh, hapus/reset tidak), atau Lihat saja (lihat/cari/filter/ekspor/laporan boleh, tambah/edit/simpan/impor/hapus/reset ditolak). Pengguna lama tanpa hak akses dianggap Bisa isi &amp; edit. Info Login menampilkan username, peran/hak akses, dan Data bersama tim; log mencatat username, hak akses, dan aksi termasuk perubahan hak akses dan reset password. v1.5.6: follow-up muncul otomatis setelah customer dipilih/direncanakan (Buat Rencana Bulan Ini dan Impor Hasil Audit membuat satu follow-up per rencana, tidak dobel, terhubung ke kunjungannya) dengan alur status Dijadwalkan → Sudah Dihubungi → Sudah Follow Up → Menunggu Respons → Selesai, plus Batal; status lama Baru/Diproses terbaca sebagai Dijadwalkan/Sudah Follow Up. Daftar Follow-up Kegiatan bisa difilter per status dan urut mengikuti alur, laporan terpadu dan ekspor CSV follow-up memakai status baru. v1.5.5 menyesuaikan KPI dengan kategori kegiatan yang ada saja: kartu, form target, rekap 12 bulan, KPI Periode Laporan Terpadu, dan ekspor hanya per kategori (awal Kunjungan dan Sosialisasi, kategori tambahan sendiri otomatis ikut) plus Total Kegiatan Selesai, dihitung dari kegiatan Selesai saja; kartu/target Tempat Order 2+, Total Order Terkunjungi, dan Laporan Selesai dihapus (data lama tetap di backup). v1.5.4 membuat format Rencana Kunjungan persis contoh ro: judul Rencana Kunjungan, kepala Periode/Tahun/Wilayah, judul tabel Rencana Kunjungan yang Akan Dilakukan tanpa keterangan tambahan. v1.5.3 membuat isi Laporan Rencana Kunjungan otomatis mengikuti Master List (semua customer urut Total Order terbanyak, filter provinsi/minimal order/cari tetap berlaku; bulan, tanggal, kegiatan, kategori, status kosong untuk diisi manual atau terisi dari rencana yang sudah dibuat). v1.5.2 menghapus form Buat Rencana Kunjungan satuan di bawah Pilih Customer (rencana dibuat dari Pilih Customer dan hasil audit atasan), bagian Follow-up Kegiatan tetap ada untuk tindak lanjut terkait kegiatan. v1.5.1 menghapus bagian Tempat Belum Ada Rencana dari Laporan Rencana Kunjungan dan mengganti judul tabelnya menjadi Rencana Kunjungan yang Akan Dilakukan. v1.5.0 menerapkan flow audit atasan dan menghapus fitur anggaran: menu Anggaran Perjalanan diganti Mobilisasi &amp; Jarak Perjalanan — total km otomatis dari titik awal Padang (bisa diganti) lanjut ke tempat terdekat berikutnya, jarak haversine dari koordinat GPS atau perkiraan titik tengah wilayah, km per rute bisa diubah manual. Kategori kegiatan awalnya hanya Kunjungan dan Sosialisasi, bisa tambah kategori sendiri; KPI dihitung hanya dari kegiatan Selesai dirinci per kategori dengan target per kategori per bulan. Impor Hasil Audit menerima file CSV/JSON berisi nama, tanggal, kontak, kategori, kegiatan dengan pratinjau, mengisi kontak ke Master List dan membuat/memperbarui rencana bertanggal tanpa dobel; template hasil audit bisa diunduh untuk diisi atasan. Data anggaran lama tetap tersimpan di backup tetapi tidak ditampilkan lagi. v1.4.9 membuat filter wilayah mengikuti provinsi (Master List, Pilih Customer, Laporan Rencana Kunjungan): pilih Semua provinsi atau kab/kota di bawahnya. v1.4.8 menghapus daftar nama tempat belum/lama tidak dikunjungi dari Notifikasi Dashboard. v1.4.7 menyamakan kolom kedua tabel Laporan Rencana Kunjungan (Bulan, Tanggal, Tempat, Wilayah, Kegiatan, Kontak, Total Order, Status) dan menambahkan filter laporan: wilayah, minimal Total Order, dan cari customer — berlaku untuk pratinjau dan file yang diunduh, urutan tetap Total Order terbanyak. v1.4.6 membuat output laporan landscape A4 (cetak/PDF dari aplikasi, HTML laporan, paket ZIP, dan Word Laporan Rencana Kunjungan + Laporan Terpadu) dan kolom Kontak yang kosong tampil kosong, tidak lagi tanda -. v1.4.5 menerapkan flow rencana dari Total Order: menu Rencana Kunjungan diawali daftar Pilih Customer urut Total Order terbanyak ke terkecil dengan filter wilayah/status rencana/minimal order/cari, centang banyak customer lalu Buat Rencana Bulan Ini (per bulan, tanggal &amp; kegiatan menyusul setelah jadwal pasti pimpinan, tidak dobel), tombol Edit Detail untuk kegiatan/jam/urutan/durasi/status manual, jadwal dan Laporan Rencana Kunjungan urut Total Order terbesar dalam bulannya. Kunci jadwal (Tentukan Tanggal, notifikasi 30 hari, kalender) sama seperti sistem awal. v1.4.4 mengganti Status Order menjadi angka Total Order di Master List (urut terbesar, chip Total Order di kartu rencana), menambah Impor Customer dengan pratinjau (nama sama diperbarui wilayah &amp; total ordernya, tidak dobel), tabel Laporan Terpadu menjadi Bulan/Tanggal/Tempat/Wilayah/Total Order/Status tanpa ringkasan periode, dan KPI Repeat/Prospek menjadi Tempat Order 2+ dan Total Order Terkunjungi. Status order lama tetap tersimpan di backup tetapi tidak ditampilkan. v1.4.3 memisahkan Bulan, Tahun, dan Tanggal di form rencana: tanggal boleh kosong untuk rencana awal per bulan (tampil "Belum ditentukan" di Laporan Rencana Kunjungan), lalu ditentukan menyusul lewat tombol Tentukan Tanggal. v1.4.2 membuat desa cuaca tempat otomatis mengikuti kolom Wilayah: isi nama desa (cth Surantih), saat Simpan sistem mencari desa itu dan memakainya untuk cuaca kartu kunjungan; kalau ada beberapa desa bernama sama, pilih lewat tombol Cari Desa Cuaca. v1.4.1 memperbaiki target KPI supaya tersimpan terpisah per bulan dan tahun. v1.4.0 menambah login lokal, Info Login, Kelola Pengguna, dan Log Aktivitas sama AgroCore; data tetap real kosong seperti v1.3.2 (data lama &amp; data contoh dikosongkan satu kali, termasuk arsip dan snapshot). Data baru yang kamu isi sesudahnya tersimpan normal. Reset mengosongkan semua data rencana kerja di perangkat ini, tetapi akun, sesi login, dan log aktivitas tetap ada.</p><div class="baris"><button class="btnMerah" onclick="kosongkan()">Reset Kosongkan</button></div>'
 
   +'</div>';
  return h+'</div>';
