@@ -106,13 +106,13 @@ body.belumLogin #loginGate{display:flex;min-height:100vh;align-items:center;just
 <div id="loginGate" aria-live="polite"></div>
 <div class="layout" id="appLayout">
 <aside>
-<div class="logo">🌴 RENCANA<span> KERJA</span></div><div class="sub">Rencana Kerja Agronomis · v1.6.44</div>
+<div class="logo">🌴 RENCANA<span> KERJA</span></div><div class="sub">Rencana Kerja Agronomis · v1.6.45</div>
 <nav id="nav"></nav>
 <div id="profilSidebar"></div>
 <p class="kecil" style="margin-top:16px">Data bersama tim, akun, sesi, dan log tersimpan di perangkat ini (offline). Anggota yang login melanjutkan data yang sudah ada.</p>
 </aside>
 <main>
-<div class="kepala"><div><h1>Rencana Kerja Agronomis<br><span>v1.6.44</span></h1>
+<div class="kepala"><div><h1>Rencana Kerja Agronomis<br><span>v1.6.45</span></h1>
 <div class="kecil" id="tglHariIni"></div></div>
 <div class="baris">
 <button class="btn2" onclick="backupJSON()">Backup JSON</button>
@@ -126,7 +126,7 @@ body.belumLogin #loginGate{display:flex;min-height:100vh;align-items:center;just
 
 <script>
 var KUNCI='kegiatanAgronomisV3';
-var VERSI='1.6.44';
+var VERSI='1.6.45';
 /* Konstanta customer WAJIB di atas: dipakai normalisasiCustomer saat data lama dimuat (perbaikan blank v1.6.11). */
 var KATEGORI_CUSTOMER=['KUD','Retail','Corporate'];
 /* WAJIB di atas: dipakai normalisasiLaporanVisit saat data lama dimuat. */
@@ -428,7 +428,8 @@ function barisKPIKategoriHTML(target,real){
 /* ---------- Mobilisasi: jarak km otomatis dari titik awal ---------- */
 var TITIK_AWAL_DEFAULT={nama:'Padang',lat:-0.9492,lng:100.3543};
 var KOORD_WILAYAH={
- 'agam':[-0.305,100.175],'dharmasraya':[-1.017,101.507],'kuantan singingi':[-0.535,101.575],
+ 'agam':[-0.305,100.175],'dharmasraya':[-1.017,101.507],'kuantan singingi':[-0.535,101.575],'teluk kuantan':[-0.535,101.575],
+ 'kapur ix':[0.083,100.633],'kapur sembilan':[0.083,100.633],'kapur 9':[0.083,100.633],
  'lima puluh kota':[-0.223,100.633],'merangin':[-2.083,102.267],'muko-muko':[-2.568,101.132],
  'muko muko':[-2.568,101.132],'bungo':[-1.492,102.117],'muaro bungo':[-1.492,102.117],
  'pasaman barat':[0.067,99.85],'pesisir selatan':[-1.35,100.567],'sijunjung':[-0.683,101.0],
@@ -459,7 +460,7 @@ function koordinatTempat(t){
  if(!t)return null;
  var lat=parseFloat(t.lat), lng=parseFloat(t.lng);
  if(isFinite(lat)&&isFinite(lng)&&(lat!==0||lng!==0))return {lat:lat,lng:lng,sumber:'GPS'};
- var kunci=String(t.wilayah||'').toLowerCase().replace(/^(kab\.|kabupaten|kota)\s+/,'').trim();
+ var kunci=String(t.wilayah||'').toLowerCase().replace(/^(kab\.|kabupaten|kota|kec\.|kecamatan)\s+/,'').trim();
  var k=KOORD_WILAYAH[kunci];
  if(k)return {lat:k[0],lng:k[1],sumber:'wilayah'};
  return null;
@@ -472,7 +473,7 @@ function haversineKm(a,b){
 function fmtKm(km){return (Math.round((+km||0)*10)/10).toFixed(1).replace('.',',');}
 /* Urutan nearest-neighbor dari titik awal; list = kunjungan.
    ctx opsional untuk data arsip. Override manual di ctx.kmManual. */
-function ruteMobilisasi(list,ctx){
+function ruteMobilisasi(list,ctx,urutanTanggal){
  var d=ctx||db;
  var tempatList=(d.tempat||[]);
  function tById(x){for(var i=0;i<tempatList.length;i++)if(tempatList[i].id===x)return tempatList[i];return null;}
@@ -486,11 +487,18 @@ function ruteMobilisasi(list,ctx){
  var sisa=unik.slice(), legs=[], urutan=[], kini={nama:awal.nama,lat:awal.lat,lng:awal.lng,id:'awal'};
  while(sisa.length){
    var terbaik=-1, jarakTerbaik=null;
-   sisa.forEach(function(u,i){
-     if(!u.koord)return;
-     var j=haversineKm(kini,u.koord);
-     if(jarakTerbaik===null||j<jarakTerbaik){jarakTerbaik=j;terbaik=i;}
-   });
+   if(urutanTanggal){
+     /* v1.6.45: urutan tanggal jadwal (Laporan Jadwal Kunjungan),
+        bukan tempat terdekat berikutnya. */
+     terbaik=0;
+     jarakTerbaik=(sisa[0].koord&&kini.lat!=null)?haversineKm(kini,sisa[0].koord):null;
+   }else{
+     sisa.forEach(function(u,i){
+       if(!u.koord)return;
+       var j=haversineKm(kini,u.koord);
+       if(jarakTerbaik===null||j<jarakTerbaik){jarakTerbaik=j;terbaik=i;}
+     });
+   }
    var pilih;
    if(terbaik>=0){pilih=sisa.splice(terbaik,1)[0];}
    else{pilih=sisa.shift();jarakTerbaik=null;}
@@ -554,8 +562,8 @@ function ubahKmManual(kunci,v){
 }
 function halMobilisasi(){
  var dipilih=kunjunganACC();
- var sumber='kunjungan terpilih Laporan Terpadu';
- if(!dipilih.length){dipilih=db.kunjungan.filter(function(k){return k.status==='Terjadwal'&&kunjunganDalamPeriode(k);});sumber='rencana Terjadwal periode '+(db.periodeACC||'Q1')+' '+(db.tahunLaporan||'');}
+ var sumber='jadwal laporan (Rencana/Terjadwal/Selesai, sama seperti Dashboard)';
+ if(!dipilih.length){sumber='belum ada jadwal bertanggal';}else{sumber='jadwal laporan (Rencana/Terjadwal/Selesai, sama seperti Dashboard)';}
  var r=ruteMobilisasi(dipilih), awal=r.awal;
  var h='<div class="card"><h2>🚗 Mobilisasi &amp; Jarak Perjalanan</h2>'
   +'<p class="kecil">Mobilisasi hanya mengukur jauh perjalanan (km), bukan anggaran biaya. Urutan rute otomatis: dari titik awal ke tempat terdekat, lalu ke tempat terdekat berikutnya. Jarak haversine dari koordinat GPS tempat; tempat tanpa GPS memakai perkiraan dari titik tengah wilayahnya. Km per rute bisa diubah manual.</p>'
@@ -3146,12 +3154,12 @@ function rencanaKunjunganHTML(){
  var bulan=bulanPeriode(periode);
  function cocokFilterLaporan(t){return t&&cocokFilterWilayah(t,lapWilayah)&&totalOrderTempat(t)>=lapMinOrder&&(t.nama+' '+(t.wilayah||'')).toLowerCase().indexOf(String(lapCari||'').toLowerCase())>=0;}
  var rencanaPerTempat={};
- db.kunjungan.filter(function(k){return k.status==='Terjadwal'&&kunjunganDalamPeriode(k);}).forEach(function(k){if(!rencanaPerTempat[k.tempatId])rencanaPerTempat[k.tempatId]=k;});
+ db.kunjungan.filter(function(k){return k.tempatId&&statusJadwalTampil(k.status)&&k.tanggal&&jadwalDalamPeriodeLaporan(k);}).forEach(function(k){if(!rencanaPerTempat[k.tempatId])rencanaPerTempat[k.tempatId]=k;});
  var daftar=db.tempat.filter(cocokFilterLaporan).slice().sort(function(a,b){
    var d=totalOrderTempat(b)-totalOrderTempat(a);
    return d!==0?d:String(a.nama||'').localeCompare(String(b.nama||''));
  });
- var kunjWilayahPeriode=db.kunjungan.filter(function(k){return !k.tempatId&&STATUS_KUNJUNGAN.indexOf(k.status)>=0&&kunjunganDalamPeriode(k);}).sort(urutKunjungan);
+ var kunjWilayahPeriode=db.kunjungan.filter(function(k){return !k.tempatId&&statusJadwalTampil(k.status)&&k.tanggal&&jadwalDalamPeriodeLaporan(k);}).sort(urutKunjungan);
  var barisWilayah=kunjWilayahPeriode.map(function(k){
    return '<tr><td>'+esc(labelBulanKunci(bulanKunjungan(k)))+'</td><td>'+(k.tanggal?esc(labelRentangKunjungan(k)):'Belum ditentukan')+'</td><td>'+esc(namaKunjungan(k))+'</td><td>'+esc(wilayahKunjungan(k))+'</td><td>'+esc(k.kegiatan)+'</td><td>'+esc(kategoriKunjungan(k))+'</td><td></td><td>'+cakupanWilayah(wilayahKunjungan(k),k.tanggal).cakupan+' customer</td><td>'+esc(k.status)+'</td></tr>';
  }).join('');
@@ -3166,7 +3174,7 @@ function rencanaKunjunganHTML(){
  return '<h1 style="color:#123f2e">Rencana Kunjungan</h1>'
  +'<p><b>Periode:</b> '+esc(periode)+' &nbsp; <b>Tahun:</b> '+tahun+' &nbsp; <b>Wilayah:</b> '+(lapWilayah?esc(labelFilterWilayah(lapWilayah).replace(/^provinsi /,'Provinsi ').replace(/^wilayah /,'')):'')+'</p>'
  +'<h2 style="color:#123f2e">Rencana Kunjungan yang Akan Dilakukan</h2>'+tabel
- +lampiranEstimasiWilayahHTML(db.kunjungan.filter(function(k){return statusJadwalTampil(k.status)&&k.tanggal&&kunjunganDalamPeriode(k);}));
+ +lampiranEstimasiWilayahHTML(db.kunjungan.filter(function(k){return statusJadwalTampil(k.status)&&k.tanggal&&jadwalDalamPeriodeLaporan(k);}));
 }
 function unduhHTMLLaporan(mode){
  muatSemuaBerkas().then(function(){unduhHTMLLaporanSiap(mode);});
@@ -5054,7 +5062,7 @@ function setModeLaporan(m){modeLaporan=m;render();}
 function halLaporan(){
  var rencana=(modeLaporan==='rencana'), jadwal=(modeLaporan==='jadwal');
  var timsales=(modeLaporan==='timsales'), visit=(modeLaporan==='visit');
- var list=db.kunjungan.filter(function(k){return k.status==='Terjadwal';}).sort(urutKunjungan);
+ var list=jadwalBertanggalTampil();
  function tombolMode(m,label){return '<button class="'+(modeLaporan===m?'btn':'btn2')+'" onclick="setModeLaporan(\''+m+'\')">'+label+'</button>';}
  function opsiBulan(sel){return BLN_PANJANG.map(function(b,i){return '<option value="'+(i+1)+'"'+(sel===i+1?' selected':'')+'>'+b+'</option>';}).join('');}
  var kontrol='';
@@ -5080,11 +5088,13 @@ function halLaporan(){
   +'<div class="baris" style="margin-top:10px"><button class="btn" onclick="unduhHTMLLaporan(\'rencana\')">Unduh HTML Laporan Rencana Kunjungan (untuk PDF)</button><button class="btn2" onclick="unduhWordRencana()">Unduh Word Laporan Rencana Kunjungan</button>'+tombolMintaPPTHTML()+'</div>'
   +'<p class="kecil">Output ini untuk diaudit atasan. Hasil audit (tanggal, kontak, kategori kegiatan) diisi di template lalu diimpor kembali:</p>'+tombolAuditHTML();
  }else if(jadwal){
-  kontrol=(list.length?'<h3>Pilih Kunjungan Terjadwal</h3><table><tr><th>Pilih</th><th>Tanggal</th><th>Tempat</th><th>Kegiatan</th><th>Status</th></tr>'+list.map(function(k){var t=tempatById(k.tempatId);return '<tr><td><input type="checkbox" style="width:auto" '+(k.dipilihACC!==false?'checked':'')+' onchange="pilihKunjunganACC(\''+k.id+'\',this.checked)"></td><td>'+labelJadwalKunjungan(k)+'</td><td>'+esc(namaKunjungan(k))+'</td><td>'+chipKategori(k)+' '+esc(k.kegiatan)+'</td><td>'+chipStatus(k.status)+'</td></tr>';}).join('')+'</table>':'<p class="kecil">Belum ada kunjungan Terjadwal. Buat dulu di Rencana Kunjungan.</p>')
+  pemicuCuacaLaporan(kunjunganACC());
+  kontrol=(list.length?'<h3>Pilih Jadwal Kunjungan</h3><p class="kecil">Jadwal yang sama seperti Dashboard: status Rencana, Terjadwal, dan Selesai yang bertanggal. Hilangkan centang untuk mengeluarkan jadwal dari laporan.</p><table><tr><th>Pilih</th><th>Tanggal</th><th>Wilayah Kunjungan</th><th>Kategori</th><th>Kegiatan</th><th>Status</th></tr>'+list.map(function(k){return '<tr><td><input type="checkbox" style="width:auto" '+(k.dipilihACC!==false?'checked':'')+' onchange="pilihKunjunganACC(\''+k.id+'\',this.checked)"></td><td>'+labelJadwalKunjungan(k)+'</td><td>'+esc(wilayahKunjungan(k)||namaKunjungan(k))+'</td><td>'+chipKategori(k)+'</td><td>'+esc(k.kegiatan)+'</td><td>'+chipStatus(k.status)+'</td></tr>';}).join('')+'</table>':'<p class="kecil">Belum ada jadwal bertanggal. Buat dulu di Rencana Kunjungan.</p>')
   +'<div class="baris" style="margin-top:10px"><button class="btn" onclick="unduhHTMLLaporan(\'jadwal\')">Unduh HTML Laporan Jadwal Kunjungan (untuk PDF)</button><button class="btn2" onclick="unduhWordJadwal()">Unduh Word Laporan Jadwal Kunjungan</button>'+tombolMintaPPTHTML()+'</div>'
-  +'<p class="kecil">Isi laporan: Rencana Kunjungan Terpilih, Peta Rute &amp; Total Km dengan gambaran map skematik, dan Cuaca BMKG Kunjungan Terpilih.</p>';
+  +'<p class="kecil">Isi laporan: jadwal Dashboard (Rencana/Terjadwal/Selesai) dengan cuaca BMKG dan jarak km tiap jadwal, Peta Rute &amp; Total Km urutan tanggal dari Padang, dan rincian cuaca. Periode kosong otomatis menampilkan jadwal 50 hari ke depan seperti Dashboard.</p>';
  }else{
-  kontrol=(list.length?'<h3>Pilih Kunjungan Terjadwal</h3><table><tr><th>Pilih</th><th>Tanggal</th><th>Tempat</th><th>Kegiatan</th><th>Status</th></tr>'+list.map(function(k){var t=tempatById(k.tempatId);return '<tr><td><input type="checkbox" style="width:auto" '+(k.dipilihACC!==false?'checked':'')+' onchange="pilihKunjunganACC(\''+k.id+'\',this.checked)"></td><td>'+labelJadwalKunjungan(k)+'</td><td>'+esc(namaKunjungan(k))+'</td><td>'+chipKategori(k)+' '+esc(k.kegiatan)+'</td><td>'+chipStatus(k.status)+'</td></tr>';}).join('')+'</table>':'<p class="kecil">Belum ada kunjungan Terjadwal. Buat dulu di Rencana Kunjungan.</p>')
+  pemicuCuacaLaporan(kunjunganACC());
+  kontrol=(list.length?'<h3>Pilih Jadwal Kunjungan</h3><p class="kecil">Jadwal yang sama seperti Dashboard: status Rencana, Terjadwal, dan Selesai yang bertanggal.</p><table><tr><th>Pilih</th><th>Tanggal</th><th>Wilayah Kunjungan</th><th>Kategori</th><th>Kegiatan</th><th>Status</th></tr>'+list.map(function(k){return '<tr><td><input type="checkbox" style="width:auto" '+(k.dipilihACC!==false?'checked':'')+' onchange="pilihKunjunganACC(\''+k.id+'\',this.checked)"></td><td>'+labelJadwalKunjungan(k)+'</td><td>'+esc(wilayahKunjungan(k)||namaKunjungan(k))+'</td><td>'+chipKategori(k)+'</td><td>'+esc(k.kegiatan)+'</td><td>'+chipStatus(k.status)+'</td></tr>';}).join('')+'</table>':'<p class="kecil">Belum ada jadwal bertanggal. Buat dulu di Rencana Kunjungan.</p>')
   +'<div class="baris" style="margin-top:10px"><button class="btn" onclick="exportPaketLaporan()">📦 Export Paket Laporan ZIP (PDF + Word + Excel)</button><button class="btn2" onclick="arsipkanPeriodeIni()">🗄️ Arsipkan Periode Ini</button><button class="btn2" onclick="buka(\'arsip\')">Lihat Arsip</button></div>'
   +'<p class="kecil">Satu ZIP berisi: PDF Laporan Terpadu, Word Laporan Terpadu, Word Laporan Rencana Kunjungan, Excel database (.xlsx + CSV kunjungan &amp; mobilisasi km), dan HTML laporan untuk cetak. Header tetap Periode / Tahun / PIC, Total Order persis Master List.</p>'
   +'<div class="baris"><button class="btn2" onclick="unduhHTMLLaporan(\'terpadu\')">Unduh HTML Laporan Terpadu (untuk PDF)</button><button class="btn2" onclick="unduhWord()">Unduh Word Laporan Terpadu</button><button class="btn2" onclick="unduhExcel()">Unduh Excel CSV</button>'+tombolMintaPPTHTML()+'</div>';
@@ -5108,10 +5118,106 @@ function ubahTahunLaporan(v){var asal=db.tahunLaporan||new Date().getFullYear();
 function ubahPicLaporan(v){var asal=db.pic||db.namaAgronomis||'';db.pic=v;db.namaAgronomis=v;if(!bolehEdit()){render();return;}simpan();addLog('Data','Ubah PIC laporan','PIC laporan diubah "'+(asal||'-')+'" → "'+(v||'-')+'" untuk periode '+(db.periodeACC||'Q1')+' '+(db.tahunLaporan||'')+'.');render();}
 function pilihKunjungan(x,v){var kPilih=null;db.kunjungan.forEach(function(k){if(k.id===x){k.dipilih=v;kPilih=k;}});if(!bolehEdit()){render();return;}simpan();if(kPilih)addLog('Data',v?'Pilih kunjungan laporan':'Batal pilih kunjungan laporan','Kunjungan '+labelKegiatan(kPilih)+' '+(v?'dipilih':'dikeluarkan')+' dari laporan.',konteksKunjungan(kPilih));render();}
 
-/* ---------- Laporan Terpadu: kunjungan Terjadwal yang dipilih ---------- */
+/* ---------- v1.6.45 Laporan disesuaikan Dashboard (keputusan ro
+   26 Dec 2026): Laporan Jadwal Kunjungan kosong karena hanya
+   mengambil status Terjadwal, padahal jadwal Dashboard berstatus
+   Rencana. Sumber laporan sekarang jadwal wilayah yang sama
+   seperti Dashboard: Rencana + Terjadwal + Selesai bertanggal,
+   tanpa wajib customer/tempat. Periode terpilih dipakai bila ada
+   isinya; periode kosong tidak menelan jadwal Dashboard, laporan
+   menampilkan jadwal 50 hari ke depan (lalu jadwal berikutnya)
+   dengan catatan jelas di laporan. Berlaku juga Laporan Terpadu,
+   Mobilisasi, paket laporan, dan Minta PPT yang memakai sumber
+   yang sama. ---------- */
+function batasPeriodeLaporan(){
+ var bulan=bulanPeriode(db.periodeACC), tahun=+db.tahunLaporan||new Date().getFullYear();
+ var awalBulan=bulan[0], akhirBulan=bulan[bulan.length-1];
+ var tglAkhir=new Date(tahun,akhirBulan,0).getDate();
+ function pad(n){return String(n).padStart(2,'0');}
+ return {periode:db.periodeACC||'Q1',tahun:tahun,
+  awal:tahun+'-'+pad(awalBulan)+'-01',akhir:tahun+'-'+pad(akhirBulan)+'-'+pad(tglAkhir)};
+}
+function jadwalBertanggalTampil(){
+ return db.kunjungan.filter(function(k){return statusJadwalTampil(k.status)&&k.tanggal;})
+  .slice().sort(urutKunjungan);
+}
+function jadwalDalamPeriodeLaporan(k){
+ if(!k||!k.tanggal)return false;
+ var b=batasPeriodeLaporan();
+ return k.tanggal<=b.akhir&&tanggalSelesaiKunjungan(k)>=b.awal;
+}
+function jadwalLaporanData(){
+ var semua=jadwalBertanggalTampil().filter(function(k){return k.dipilihACC!==false;});
+ var b=batasPeriodeLaporan(), labelPeriode=b.periode+' '+b.tahun;
+ var periode=semua.filter(jadwalDalamPeriodeLaporan);
+ if(periode.length)return {list:periode,sumber:'periode',
+  catatan:'Menampilkan '+periode.length+' jadwal periode '+labelPeriode+' (Rencana, Terjadwal, Selesai), sama seperti Dashboard.'};
+ var batas=batas50Hari(), hari=hariIni();
+ var limaPuluh=semua.filter(function(k){return k.tanggal<=batas&&tanggalSelesaiKunjungan(k)>=hari;});
+ if(limaPuluh.length)return {list:limaPuluh,sumber:'50hari',
+  catatan:'Periode '+labelPeriode+' belum ada jadwal, jadi laporan menampilkan jadwal 50 hari ke depan seperti Dashboard ('+limaPuluh.length+' jadwal). Ganti Periode/Tahun di atas untuk melihat periode lain.'};
+ var berikut=semua.filter(function(k){return tanggalSelesaiKunjungan(k)>=hari;});
+ if(berikut.length)return {list:berikut,sumber:'berikutnya',
+  catatan:'Periode '+labelPeriode+' kosong dan belum ada jadwal 50 hari ke depan, jadi laporan menampilkan jadwal berikutnya yang ada di Dashboard ('+berikut.length+' jadwal). Ganti Periode/Tahun di atas untuk melihat periode lain.'};
+ if(semua.length)return {list:semua,sumber:'semua',
+  catatan:'Periode '+labelPeriode+' kosong, jadi laporan menampilkan semua jadwal bertanggal yang ada ('+semua.length+' jadwal). Ganti Periode/Tahun di atas untuk melihat periode lain.'};
+ return {list:[],sumber:'kosong',catatan:'Belum ada jadwal bertanggal. Buat dulu di Rencana Kunjungan.'};
+}
 function kunjunganACC(){
- return db.kunjungan.filter(function(k){return k.status==='Terjadwal'&&k.dipilihACC!==false;})
-  .sort(urutKunjungan);
+ return jadwalLaporanData().list;
+}
+/* Jarak berurutan tanggal untuk Laporan Jadwal Kunjungan: mulai
+   dari titik awal (Padang), lalu antar wilayah berurutan sesuai
+   tanggal jadwal. Km manual yang sudah ada tetap dihormati. */
+function titikJadwal(k){
+ var t=tempatById(k.tempatId);
+ if(t)return {id:t.id,nama:t.nama,wilayah:t.wilayah||'',koord:koordinatTempat(t)};
+ var w=wilayahKunjungan(k);
+ return {id:'wilayah:'+normalWilayah(w),nama:namaKunjungan(k),wilayah:w,
+  koord:koordinatTempat({wilayah:w})};
+}
+function jarakBerurutanJadwal(list){
+ var awal=titikAwalMobilisasi();
+ var kini={id:'awal',nama:awal.nama,koord:{lat:awal.lat,lng:awal.lng,sumber:'awal'}};
+ var perId={}, legs=[], total=0;
+ (list||[]).forEach(function(k){
+  var tujuan=titikJadwal(k), leg;
+  if(tujuan.id===kini.id){
+   leg={dariNama:kini.nama,keNama:tujuan.nama,km:0,kmOtomatis:0,manual:false,
+    perkiraanWilayah:false,tanpaKoordinat:false,tetap:true};
+  }else{
+   var otomatis=(kini.koord&&tujuan.koord)?haversineKm(kini.koord,tujuan.koord):null;
+   var kunci=kini.id+'->'+tujuan.id;
+   var manual=(db.kmManual&&db.kmManual[kunci]!=null)?+db.kmManual[kunci]:null;
+   var km=(manual!=null&&isFinite(manual))?manual:(otomatis==null?0:otomatis);
+   leg={dariNama:kini.nama,keNama:tujuan.nama,km:km,kmOtomatis:otomatis,
+    manual:manual!=null,perkiraanWilayah:!!(tujuan.koord&&tujuan.koord.sumber==='wilayah'),
+    tanpaKoordinat:otomatis==null,kunci:kunci};
+   legs.push(leg);
+  }
+  perId[k.id]=leg; total+=leg.km;
+  kini={id:tujuan.id,nama:tujuan.nama,koord:tujuan.koord||kini.koord};
+ });
+ return {awal:awal,legs:legs,perId:perId,total:total};
+}
+function keteranganJarakLeg(l){
+ if(!l)return '';
+ if(l.tetap)return 'tetap di wilayah yang sama';
+ if(l.manual)return 'diubah manual';
+ if(l.tanpaKoordinat)return 'koordinat wilayah belum dikenal, km belum dihitung';
+ if(l.perkiraanWilayah)return 'perkiraan dari titik tengah wilayah';
+ return 'dari koordinat GPS';
+}
+function jarakMobilisasiJadwalHTML(list){
+ var j=jarakBerurutanJadwal(list||[]);
+ var baris=j.legs.length?j.legs.map(function(l){
+  return '<tr><td>'+esc(l.dariNama)+' → '+esc(l.keNama)+'</td>'
+   +'<td style="text-align:right"><b>'+fmtKm(l.km)+' km</b></td><td>'+esc(keteranganJarakLeg(l))+'</td></tr>';
+ }).join(''):'<tr><td colspan="3">Belum ada jadwal.</td></tr>';
+ return '<h2 style="color:#123f2e">Jarak / Mobilisasi Berurutan Tanggal</h2>'
+  +'<p>Dihitung berurutan tanggal jadwal dari <b>'+esc(j.awal.nama)+'</b>, lalu antar wilayah berikutnya (jarak garis lurus haversine; wilayah tanpa koordinat GPS memakai perkiraan titik tengah wilayah). Km yang diubah manual di menu Mobilisasi tetap dipakai.</p>'
+  +'<table border="1" cellspacing="0" cellpadding="6" style="width:100%;border-collapse:collapse"><tr><th>Dari → Ke</th><th>Km</th><th>Keterangan</th></tr>'+baris
+  +'<tr><td><b>Total jarak jadwal terpilih</b></td><td style="text-align:right"><b>'+fmtKm(j.total)+' km</b></td><td></td></tr></table>';
 }
 function bulanPeriode(periode){
  var q={'Q1':[1,2,3],'Q2':[4,5,6],'Q3':[7,8,9],'Q4':[10,11,12]}[periode||'Q1'];
@@ -5134,11 +5240,11 @@ function kpiPeriodeHTML(){
 }
 function cuacaTerpilihHTML(dipilih){
  var baris=dipilih.length?dipilih.map(function(k){
-   var t=tempatById(k.tempatId), teks=cuacaKunjunganTeks(k);
-   return '<tr><td>'+labelJadwalKunjungan(k)+'</td><td>'+esc(namaKunjungan(k))+'</td><td>'+esc(labelDesaKunjungan(k))+'</td><td>'+(k.tanggal?(teks?esc(teks):'Belum diambil / di luar jangkauan 3 hari BMKG. Ambil di kartu kunjungan saat tanggalnya masuk 3 hari.'):'Tanggal belum ditentukan — cuaca tampil setelah tanggal pasti.')+'</td></tr>';
- }).join(''):'<tr><td colspan="4">Belum ada kunjungan Terjadwal yang dipilih.</td></tr>';
- return '<h2 style="color:#123f2e">Cuaca BMKG Kunjungan Terpilih</h2>'
- +'<table border="1" cellspacing="0" cellpadding="6" style="width:100%;border-collapse:collapse"><tr><th>Tanggal</th><th>Tempat</th><th>Desa Cuaca</th><th>Prakiraan</th></tr>'+baris+'</table>';
+   return '<tr><td>'+labelJadwalKunjungan(k)+'</td><td>'+esc(wilayahKunjungan(k)||namaKunjungan(k))+'</td><td>'+esc(labelDesaKunjungan(k))+'</td><td>'+esc(cuacaLaporanTeks(k))+'</td></tr>';
+ }).join(''):'<tr><td colspan="4">Belum ada jadwal.</td></tr>';
+ return '<h2 style="color:#123f2e">Cuaca BMKG Jadwal Terpilih</h2>'
+ +'<p>Prakiraan BMKG hanya 3 hari ke depan. Jadwal yang tanggalnya masih jauh ditulis jujur prakiraan belum tersedia, cek lagi mendekati hari H.</p>'
+ +'<table border="1" cellspacing="0" cellpadding="6" style="width:100%;border-collapse:collapse"><tr><th>Tanggal</th><th>Wilayah Kunjungan</th><th>Desa Cuaca</th><th>Prakiraan</th></tr>'+baris+'</table>';
 }
 function belumDikunjungiHTML(){
  var belum=peringatanList();
@@ -5160,15 +5266,15 @@ function followTerpilihHTML(dipilih){
  +'<table border="1" cellspacing="0" cellpadding="6" style="width:100%;border-collapse:collapse"><tr><th>Tindak Lanjut</th><th>Tempat</th><th>PIC / Kontak</th><th>Target</th><th>Status</th><th>Catatan</th></tr>'+baris+'</table>';
 }
 
-function petaRuteSVGHTML(dipilih){
- var r=ruteMobilisasi(dipilih||[]);
+function petaRuteSVGHTML(dipilih,urutanTanggal){
+ var r=ruteMobilisasi(dipilih||[],null,urutanTanggal);
  var titik=[{nama:r.awal.nama,lat:r.awal.lat,lng:r.awal.lng,awal:true,urutan:0}];
  var perkiraan=false, tanpaKoord=[];
  r.urutan.forEach(function(u,i){
    if(u.koord){titik.push({nama:u.tempat.nama,lat:u.koord.lat,lng:u.koord.lng,urutan:i+1,perkiraan:u.koord.sumber==='wilayah'});if(u.koord.sumber==='wilayah')perkiraan=true;}
    else tanpaKoord.push(u.tempat.nama);
  });
- if(titik.length<2)return '<p>Belum ada titik rute yang bisa digambar. Isi koordinat GPS atau wilayah customer di Master List.</p>';
+ if(titik.length<2)return '<p>Belum ada titik rute yang bisa digambar. Wilayah jadwal belum dikenal koordinatnya.</p>';
  var W=920,H=520,PAD=70;
  var lats=titik.map(function(t){return t.lat;}),lngs=titik.map(function(t){return t.lng;});
  var minLat=Math.min.apply(null,lats),maxLat=Math.max.apply(null,lats),minLng=Math.min.apply(null,lngs),maxLng=Math.max.apply(null,lngs);
@@ -5204,8 +5310,8 @@ function petaRuteSVGHTML(dipilih){
 
 /* ---------- v1.6.2 Peta rute jalan asli (OSRM + tile OpenStreetMap) ---------- */
 var petaJalanCache={kunci:'',status:'',dataUrl:'',kmJalan:0,durasiDetik:0};
-function titikRuteJalan(dipilih){
- var r=ruteMobilisasi(dipilih||[]);
+function titikRuteJalan(dipilih,urutanTanggal){
+ var r=ruteMobilisasi(dipilih||[],null,urutanTanggal);
  var titik=[{nama:r.awal.nama,lat:r.awal.lat,lng:r.awal.lng,awal:true,urutan:0}];
  r.urutan.forEach(function(u,i){if(u.koord)titik.push({nama:u.tempat.nama,lat:u.koord.lat,lng:u.koord.lng,urutan:i+1,perkiraan:u.koord.sumber==='wilayah'});});
  return {titik:titik,totalLurus:r.total,awal:r.awal};
@@ -5218,12 +5324,12 @@ function formatDurasiJalan(detik){
  if(jam)return jam+' jam';
  return sisa+' mnt';
 }
-function petaJalanHTML(dipilih){
- var info=titikRuteJalan(dipilih), titik=info.titik;
- if(titik.length<2)return petaRuteSVGHTML(dipilih);
+function petaJalanHTML(dipilih,urutanTanggal){
+ var info=titikRuteJalan(dipilih,urutanTanggal), titik=info.titik;
+ if(titik.length<2)return petaRuteSVGHTML(dipilih,urutanTanggal);
  var kunci=kunciPetaJalan(titik);
  if(petaJalanCache.kunci===kunci&&petaJalanCache.status==='siap'){
-  return '<p>Jarak jalan dari '+esc(info.awal.nama)+' mengikuti jalan raya (tempat terdekat berikutnya): <b>'+fmtKm(petaJalanCache.kmJalan)+' km</b> · perkiraan waktu tempuh <b>'+formatDurasiJalan(petaJalanCache.durasiDetik)+'</b>. Pembanding garis lurus: '+fmtKm(info.totalLurus)+' km.</p>'
+  return '<p>Jarak jalan dari '+esc(info.awal.nama)+' mengikuti jalan raya '+(urutanTanggal?'(urutan tanggal jadwal)':'(tempat terdekat berikutnya)')+': <b>'+fmtKm(petaJalanCache.kmJalan)+' km</b> · perkiraan waktu tempuh <b>'+formatDurasiJalan(petaJalanCache.durasiDetik)+'</b>. Pembanding garis lurus: '+fmtKm(info.totalLurus)+' km.</p>'
    +'<img src="'+petaJalanCache.dataUrl+'" alt="Peta rute jalan kunjungan" style="width:100%;max-width:920px;border:1px solid #cfe0d2;border-radius:12px">'
    +'<p style="font-size:12px;color:#4a5d50">Peta © OpenStreetMap contributors · rute jalan OSRM. Titik customer memakai koordinat GPS bila ada, selain itu perkiraan titik tengah wilayah.</p>';
  }
@@ -5236,7 +5342,7 @@ function petaJalanHTML(dipilih){
  var catatan=petaJalanCache.kunci===kunci&&petaJalanCache.status==='gagal'
   ?'<p>Peta jalan asli belum bisa dimuat (butuh internet). Di bawah ini peta skematik cadangan; buka lagi saat online untuk peta jalan mengikuti jalan raya.</p>'
   :'<p>Memuat peta jalan asli mengikuti jalan raya… tunggu sampai petanya tampil sebelum mengunduh laporan. Sementara ini peta skematik cadangan:</p>';
- return catatan+petaRuteSVGHTML(dipilih);
+ return catatan+petaRuteSVGHTML(dipilih,urutanTanggal);
 }
 function muatPetaJalan(titik,kunci){
  fetch(urlOSRM(titik)).then(function(r){return r.json();}).then(function(j){
@@ -5306,30 +5412,40 @@ function gambarPetaJalan(titik,coords,kmJalan,durasiDetik){
  });
 }
 function jadwalKunjunganHTML(){
- var dipilih=kunjunganACC();
- var tabel='<table border="1" cellspacing="0" cellpadding="6" style="width:100%;border-collapse:collapse"><tr><th>Bulan</th><th>Tanggal</th><th>Tempat</th><th>Wilayah</th><th>Kategori Kegiatan</th><th>Total Order</th><th>Status</th></tr>'
- +(dipilih.length?dipilih.map(function(k){var t=tempatById(k.tempatId);
-   return '<tr><td>'+esc(labelBulanKunci(bulanKunjungan(k)))+'</td><td>'+(k.tanggal?esc(labelRentangKunjungan(k)):'Belum ditentukan')+'</td><td>'+esc(namaKunjungan(k))+'</td><td>'+esc(wilayahKunjungan(k)||'-')+'</td><td>'+esc(kategoriKunjungan(k))+'</td><td style="text-align:right"><b>'+(t?totalOrderTempat(t):cakupanWilayah(wilayahKunjungan(k),k.tanggal).cakupan+' customer')+'</b></td><td>'+esc(k.status)+'</td></tr>';}).join('')
-  :'<tr><td colspan="7">Belum ada kunjungan Terjadwal yang dipilih.</td></tr>')+'</table>';
- var belumTanggal=dipilih.filter(function(k){return !k.tanggal;}).length;
+ var data=jadwalLaporanData(), dipilih=data.list;
+ var jarak=jarakBerurutanJadwal(dipilih);
+ var tabel='<table border="1" cellspacing="0" cellpadding="6" style="width:100%;border-collapse:collapse"><tr><th>Tanggal</th><th>Wilayah Kunjungan</th><th>Kategori</th><th>Kegiatan</th><th>Status</th><th>Jarak</th><th>Cuaca BMKG</th></tr>'
+ +(dipilih.length?dipilih.map(function(k){
+   var leg=jarak.perId[k.id];
+   var mundur=labelHitungMundur(k);
+   return '<tr><td>'+esc(labelRentangKunjungan(k))+(mundur?'<br><span style="font-size:12px;color:#5a6962">'+esc(mundur)+'</span>':'')+'</td>'
+    +'<td><b>'+esc(wilayahKunjungan(k)||namaKunjungan(k))+'</b>'+(k.tempatId?'<br><span style="font-size:12px;color:#5a6962">'+esc(namaKunjungan(k))+'</span>':'')+'</td>'
+    +'<td>'+esc(kategoriKunjungan(k))+'</td><td>'+esc(k.kegiatan)+'</td><td>'+esc(k.status)+'</td>'
+    +'<td style="text-align:right"><b>'+(leg?fmtKm(leg.km)+' km':'-')+'</b>'+(leg?'<br><span style="font-size:12px;color:#5a6962">'+esc(leg.dariNama)+' → '+esc(leg.keNama)+'<br>'+esc(keteranganJarakLeg(leg))+'</span>':'')+'</td>'
+    +'<td>'+esc(cuacaLaporanTeks(k))+'</td></tr>';
+  }).join('')
+  :'<tr><td colspan="7">Belum ada jadwal bertanggal. Buat dulu di Rencana Kunjungan.</td></tr>')+'</table>';
  return '<h1 style="color:#123f2e">Jadwal Kunjungan</h1>'
  +headerLaporanHTML()
- +'<h2 style="color:#123f2e">Rencana Kunjungan Terpilih ('+dipilih.length+')</h2>'+tabel
+ +'<p>'+esc(data.catatan)+'</p>'
+ +'<h2 style="color:#123f2e">Jadwal Kunjungan ('+dipilih.length+')</h2>'+tabel
  +'<h2 style="color:#123f2e">Peta Rute &amp; Total Km</h2>'
- +petaJalanHTML(dipilih)
- +(dipilih.length?'<p><a href="'+esc(linkRuteGMaps(dipilih))+'">Buka rute di Google Maps</a></p>':'')
- +(belumTanggal?'<p>'+(belumTanggal===dipilih.length?'Belum ada kunjungan terpilih yang tanggalnya sudah ditentukan. Rencana per bulan masuk rute setelah tanggalnya ditentukan.':belumTanggal+' kunjungan terpilih tanggalnya belum ditentukan; peta dan total km tetap dihitung dari customer terpilih.')+'</p>':'')
+ +'<p>Total jarak berurutan tanggal dari '+esc(jarak.awal.nama)+' antar wilayah jadwal terpilih: <b>'+fmtKm(jarak.total)+' km</b> (garis lurus haversine; jarak jalan tampil di peta bila termuat).</p>'
+ +petaJalanHTML(dipilih,true)
+ +(dipilih.length?'<p><a href="'+esc(linkRuteGMaps(dipilih,true))+'">Buka rute di Google Maps</a></p>':'')
+ +jarakMobilisasiJadwalHTML(dipilih)
  +cuacaTerpilihHTML(dipilih)
  +lampiranEstimasiWilayahHTML(dipilih);
 }
 function laporanTerpaduHTML(){
- var dipilih=kunjunganACC();
+ var dataLaporan=jadwalLaporanData(), dipilih=dataLaporan.list;
  var tabel='<table border="1" cellspacing="0" cellpadding="6" style="width:100%;border-collapse:collapse"><tr><th>Bulan</th><th>Tanggal</th><th>Tempat</th><th>Wilayah</th><th>Kategori Kegiatan</th><th>Total Order</th><th>Status</th></tr>'
  +(dipilih.length?dipilih.map(function(k){var t=tempatById(k.tempatId);
    return '<tr><td>'+esc(labelBulanKunci(bulanKunjungan(k)))+'</td><td>'+(k.tanggal?esc(labelRentangKunjungan(k)):'Belum ditentukan')+'</td><td>'+esc(namaKunjungan(k))+'<br><span class="kecil">'+esc(k.kegiatan)+'</span></td><td>'+esc(wilayahKunjungan(k)||'-')+'</td><td>'+esc(kategoriKunjungan(k))+'</td><td style="text-align:right"><b>'+(t?totalOrderTempat(t):cakupanWilayah(wilayahKunjungan(k),k.tanggal).cakupan+' customer')+'</b></td><td>'+esc(k.status)+'</td></tr>';}).join('')
-  :'<tr><td colspan="7">Belum ada kunjungan Terjadwal yang dipilih.</td></tr>')+'</table>';
+  :'<tr><td colspan="7">Belum ada jadwal bertanggal.</td></tr>')+'</table>';
  return '<h1 style="color:#123f2e">Laporan Terpadu</h1>'
  +headerLaporanHTML()
+ +'<p>'+esc(dataLaporan.catatan)+'</p>'
  +'<h2 style="color:#123f2e">Rencana Kunjungan Terpilih ('+dipilih.length+')</h2>'+tabel
  +ruteHTML(dipilih)
  +cuacaTerpilihHTML(dipilih)
@@ -5343,14 +5459,14 @@ function laporanTerpaduHTML(){
 function halLaporanACC(){modeLaporan='terpadu';return halLaporan();}
 function pilihKunjunganACC(x,v){var kPilih=null;db.kunjungan.forEach(function(k){if(k.id===x){k.dipilihACC=v;kPilih=k;}});if(!bolehEdit()){render();return;}simpan();if(kPilih)addLog('Data',v?'Pilih kunjungan Laporan Terpadu':'Batal pilih kunjungan Laporan Terpadu','Kunjungan '+labelKegiatan(kPilih)+' '+(v?'dipilih':'dikeluarkan')+' dari Laporan Terpadu '+(db.periodeACC||'Q1')+' '+(db.tahunLaporan||'')+'.',konteksKunjungan(kPilih));render();}
 function unduhWordACC(){unduhWord();}
-/* ---------- v1.6.3 Minta PPT ke Nagisa ---------- */
+/* ---------- v1.6.3 Minta PPT ke Ethéa ---------- */
 /* Tombol di Laporan: membuat SATU paket JSON dari laporan yang sedang
    aktif (mode + periode/filter/pilihan yang sama dengan pratinjau)
-   untuk dikirim ro ke Nagisa. Tidak ada panggilan server baru: cuaca
+   untuk dikirim ro ke Ethéa. Tidak ada panggilan server baru: cuaca
    hanya dari cache yang sudah ada di laporan, peta jalan hanya bila
    sudah termuat di laporan sebelum paket dibuat. */
 function tombolMintaPPTHTML(){
- return '<button class="btn" onclick="mintaPPTNagisa()">📊 Minta PPT ke Nagisa</button>';
+ return '<button class="btn" onclick="mintaPPTNagisa()">📊 Minta PPT ke Ethéa</button>';
 }
 function sanitasiNamaFilePPT(s){
  var x=String(s==null?'':s);
@@ -5444,7 +5560,7 @@ function buatPaketPPTNagisa(){
  var filter, periodeTeks, wilayahKepala='';
  if(mode==='rencana'){
   var rencanaPerTempat={};
-  db.kunjungan.filter(function(k){return k.status==='Terjadwal'&&kunjunganDalamPeriode(k);})
+  db.kunjungan.filter(function(k){return k.tempatId&&statusJadwalTampil(k.status)&&k.tanggal&&jadwalDalamPeriodeLaporan(k);})
    .forEach(function(k){if(!rencanaPerTempat[k.tempatId])rencanaPerTempat[k.tempatId]=k;});
   var daftar=db.tempat.filter(function(t){
    return t&&cocokFilterWilayah(t,lapWilayah)&&totalOrderTempat(t)>=lapMinOrder
@@ -5473,17 +5589,22 @@ function buatPaketPPTNagisa(){
  }else{
   var dipilih=kunjunganACC();
   if(!dipilih.length){
-   pesan('Belum ada kunjungan Terjadwal yang dipilih untuk '+jenisLaporan+'. Pilih dulu kunjungan di daftar Pilih Kunjungan Terjadwal, lalu tekan lagi tombol Minta PPT ke Nagisa. Paket PPT tidak dibuat.');
+   pesan('Belum ada jadwal yang dipilih untuk '+jenisLaporan+'. Centang dulu jadwal di daftar Pilih Jadwal Kunjungan, lalu tekan lagi tombol Minta PPT ke Ethéa. Paket PPT tidak dibuat.');
    return null;
   }
   listRute=dipilih;
-  filter={mode:mode,keterangan:'Kunjungan Terjadwal yang dipilih di Laporan ('+dipilih.length+' kunjungan), sama seperti pratinjau '+jenisLaporan+'. Kunjungan yang tidak dicentang tidak ikut paket.'};
-  periodeTeks=periodeACC+' '+tahun+(pic?' · PIC: '+pic:'')+' · '+dipilih.length+' kunjungan Terjadwal terpilih';
+  filter={mode:mode,keterangan:'Jadwal Rencana/Terjadwal/Selesai yang dipilih di Laporan ('+dipilih.length+' jadwal), sama seperti Dashboard dan pratinjau '+jenisLaporan+'. Jadwal yang tidak dicentang tidak ikut paket.'};
+  periodeTeks=periodeACC+' '+tahun+(pic?' · PIC: '+pic:'')+' · '+dipilih.length+' jadwal terpilih';
   dipilih.forEach(function(k){
    var t=tempatById(k.tempatId);
-   baris.push(barisKunjunganPPT(k,t));
-   tempatIds[k.tempatId]=1;
+   var barisK=barisKunjunganPPT(k,t);
+   if(!t){barisK.tempat=namaKunjungan(k);barisK.wilayah=wilayahKunjungan(k);}
+   barisK.tanggalTeks=labelRentangKunjungan(k);
+   barisK.cuaca=cuacaLaporanTeks(k);
+   baris.push(barisK);
+   if(k.tempatId)tempatIds[k.tempatId]=1;
    if(t){customerUnik[t.id]=t;if(t.wilayah)wilayahSet[t.wilayah]=1;}
+   else if(wilayahKunjungan(k))wilayahSet[wilayahKunjungan(k)]=1;
   });
   wilayahKepala=Object.keys(wilayahSet).sort().join(', ');
  }
@@ -5495,8 +5616,8 @@ function buatPaketPPTNagisa(){
   cuaca=listRute.map(function(k){
    var t=tempatById(k.tempatId), teks=cuacaKunjunganTeks(k);
    return {tanggal:k.tanggal||'',tanggalTeks:k.tanggal?tglIndo(k.tanggal):'Belum ditentukan',
-    tempat:t?(t.nama||''):'',desaCuaca:labelDesaKunjungan(k),
-    prakiraan:teks||(k.tanggal?'Belum diambil / di luar jangkauan 3 hari BMKG.':'Tanggal belum ditentukan — cuaca tampil setelah tanggal pasti.')};
+    tempat:t?(t.nama||''):namaKunjungan(k),wilayah:wilayahKunjungan(k),desaCuaca:labelDesaKunjungan(k),
+    prakiraan:cuacaLaporanTeks(k)};
   });
   catatanCuaca='Cuaca hanya dari data BMKG/Open-Meteo yang sudah tersimpan di perangkat saat paket dibuat; tombol ini tidak mengambil cuaca baru.';
  }
@@ -5528,7 +5649,7 @@ function buatPaketPPTNagisa(){
   ]
  };
  var paket={
-  paket:'minta-ppt-nagisa',versiPaket:1,sistem:'Rencana Kerja Agronomis',
+  paket:'minta-ppt-ethea',versiPaket:1,sistem:'Rencana Kerja Agronomis',
   jenisLaporan:jenisLaporan,
   judul:jenisLaporan+' — '+periodeACC+' '+tahun,
   periode:periodeTeks,
@@ -5562,7 +5683,7 @@ function mintaPPTNagisa(){
  var isi=JSON.stringify(hasil.paket,null,2);
  var blob=new Blob([isi],{type:'application/json'});
  function catat(cara){
-  addLog('Ekspor','Minta PPT ke Nagisa','Paket PPT '+hasil.jenisLaporan+' ('+hasil.periodeTeks+') '+cara+': '+hasil.namaFile+' ('+hasil.jumlahBaris+' baris laporan). Isi data tidak dicatat di log.');
+  addLog('Ekspor','Minta PPT ke Ethéa','Paket PPT '+hasil.jenisLaporan+' ('+hasil.periodeTeks+') '+cara+': '+hasil.namaFile+' ('+hasil.jumlahBaris+' baris laporan). Isi data tidak dicatat di log.');
  }
  function unduhSaja(){
   unduhPaketPPT(hasil.namaFile,blob);
@@ -5576,10 +5697,10 @@ function mintaPPTNagisa(){
   try{bisa=navigator.canShare({files:[file]});}catch(e){bisa=false;}
   if(bisa){
    navigator.share({files:[file],title:hasil.paket.judul,
-     text:'Paket laporan untuk dibuatkan PPT oleh Nagisa: '+hasil.paket.judul})
+     text:'Paket laporan untuk dibuatkan PPT oleh Ethéa: '+hasil.paket.judul})
     .then(function(){
      catat('dibagikan lewat share');
-     pesan('Paket laporan dibagikan. Kirim ke Nagisa, nanti PPT-nya dibuatkan di Google Slides.');
+     pesan('Paket laporan dibagikan. Kirim ke Ethéa, nanti PPT-nya dibuatkan di Google Slides.');
     })
     .catch(function(){unduhSaja();});
    return;
@@ -5635,7 +5756,7 @@ function databaseExcelSheets(){
   +' \u00b7 PIC: '+(db.pic||db.namaAgronomis||'');
  var master=db.tempat.map(function(t){return [t.nama,t.jenis,t.wilayah||'',t.pic||'',t.kontak||'',totalOrderTempat(t),t.prioritas||'',terakhirDikunjungi(t.id)||'Belum pernah',t.kategoriCustomer||'',t.picCustomer||'',t.statusCustomer||'',t.prioritasSosialisasi||'Biasa'];});
  var kunj=db.kunjungan.slice().sort(urutKunjungan).map(function(k){var t=tempatById(k.tempatId);
-  return [k.tanggal||'Belum ditentukan',bulanKunjungan(k),k.jam||'',t?t.nama:'',t?t.jenis:'',t?t.wilayah||'':'',k.kegiatan,kategoriKunjungan(k),t?(t.kontak||t.pic||''):'',t?totalOrderTempat(t):'',k.status,(k.status==='Terjadwal'&&k.dipilihACC!==false)?'Ya':'Tidak',k.temuan||'',k.rekomendasi||''];});
+  return [k.tanggal||'Belum ditentukan',bulanKunjungan(k),k.jam||'',t?t.nama:namaKunjungan(k),t?t.jenis:'',wilayahKunjungan(k),k.kegiatan,kategoriKunjungan(k),t?(t.kontak||t.pic||''):'',t?totalOrderTempat(t):'',k.status,(statusJadwalTampil(k.status)&&k.tanggal&&k.dipilihACC!==false)?'Ya':'Tidak',k.temuan||'',k.rekomendasi||''];});
  var fu=db.follow.slice().sort(function(a,b){return urutanStatusFollow(a)-urutanStatusFollow(b);}).map(function(f){var t=tempatById(f.tempatId),kFu=f.kunjunganId?kunjunganById(f.kunjunganId):null;return [f.judul,t?t.nama:'',kFu?kategoriKunjungan(kFu):'',kFu?labelJadwalKunjungan(kFu):'',f.pic||'',f.deadline,statusFollow(f),f.prioritas||'',f.catatan||'',f.fotoBukti?'Ada':'Belum ada'];});
  var rMob=ruteMobilisasi(kunjunganACC());
  var mob=rMob.legs.map(function(l,i){return [i+1,l.dariNama,l.keNama,{v:Math.round(l.km*10)/10,f:'km'},l.kmOtomatis==null?'':{v:Math.round(l.kmOtomatis*10)/10,f:'km'},l.manual?'diubah manual':(l.tanpaKoordinat?'tanpa koordinat':(l.perkiraanWilayah?'perkiraan dari titik tengah wilayah':'koordinat GPS'))];});
@@ -5684,11 +5805,11 @@ function laporanPDFBaris(){
  tambah('LAPORAN TERPADU');kosong();
  tambah('Periode: '+(db.periodeACC||'Q1')+'   Tahun: '+(db.tahunLaporan||'')+'   PIC: '+(db.pic||db.namaAgronomis||'-'));
  kosong();tambah('JADWAL KUNJUNGAN TERPILIH ('+dipilih.length+')');
- if(!dipilih.length)tambah('- Belum ada kunjungan Terjadwal yang dipilih.');
+ if(!dipilih.length)tambah('- Belum ada jadwal bertanggal.');
  dipilih.forEach(function(k,i){var t=tempatById(k.tempatId);
-   tambah((i+1)+'. '+labelJadwalKunjungan(k)+' '+(k.jam||'')+' - '+(t?t.nama:'-')+' ('+(t?t.wilayah||'-':'-')+') - '+k.kegiatan);
-   tambah('   Kontak: '+(t?(t.kontak||t.pic||''):'')+' | Kategori: '+kategoriKunjungan(k)+' | Total Order: '+totalOrderTempat(t)+' | Status: '+k.status);
-   var c=cuacaKunjunganTeks(k);if(c)tambah('   Cuaca: '+c);
+   tambah((i+1)+'. '+labelJadwalKunjungan(k)+' - '+namaKunjungan(k)+' ('+(wilayahKunjungan(k)||'-')+') - '+k.kegiatan);
+   tambah('   Kategori: '+kategoriKunjungan(k)+' | Status: '+k.status+(t?' | Total Order: '+totalOrderTempat(t):''));
+   tambah('   Cuaca: '+cuacaLaporanTeks(k));
  });
  kosong();tambah('RUTE & TOTAL KM');
  tambah('Total jarak terpilih dari '+titikAwalMobilisasi().nama+' (tempat terdekat berikutnya): '+fmtKm(totalKm(dipilih))+' km');
@@ -5974,9 +6095,9 @@ function estimasiLeg(t1,t2){
 }
 function fmtMenit(m){if(m==null)return '-';var j=Math.floor(m/60),sisa=m%60;return j?j+' jam'+(sisa?' '+sisa+' mnt':''):sisa+' mnt';}
 function titikMaps(t){var k=koordinatTempat(t);return k?(k.lat+','+k.lng):((t?t.nama:'')+' '+(t?t.wilayah||'':''));}
-function linkRuteGMaps(list){
+function linkRuteGMaps(list,urutanTanggal){
  if(!list.length)return '';
- var r=ruteMobilisasi(list);
+ var r=ruteMobilisasi(list,null,urutanTanggal);
  var titik=r.urutan.map(function(u){return titikMaps(u.tempat);});
  var tujuan=titik[titik.length-1], tengah=titik.slice(0,-1);
  return 'https://www.google.com/maps/dir/?api=1&travelmode=driving&origin='+encodeURIComponent(r.awal.lat+','+r.awal.lng)
@@ -6280,16 +6401,46 @@ function ringkasCuacaHari(hari){
  return utama+(suhu.length?' · '+Math.min.apply(null,suhu)+'–'+Math.max.apply(null,suhu)+' °C':'')
   +(jamHujan.length?' · hujan ±'+jamHujan.join(', '):' · tidak ada slot hujan');
 }
-function cuacaKunjunganTeks(k){
+function cuacaKunjunganTeksTanggal(k,tgl){
  var adm4=adm4Kunjungan(k), c=cacheCuacaSemua()[adm4];
  if(!c||!c.data)return '';
  var parsed=c.sumber==='Open-Meteo'?parseCuacaOpenMeteo(c.data):parseCuacaBMKG(c.data);
- var hari=parsed.hari.filter(function(h){return h.tanggal===k.tanggal;})[0];
+ var hari=parsed.hari.filter(function(h){return h.tanggal===tgl;})[0];
  if(!hari)return '';
  return ringkasCuacaHari(hari)+' ('+(c.sumber==='Open-Meteo'?'cadangan Open-Meteo':'BMKG')+', '+labelDesaKunjungan(k)+')';
 }
+function cuacaKunjunganTeks(k){
+ return cuacaKunjunganTeksTanggal(k,k.tanggal);
+}
+/* v1.6.45: cuaca per jadwal laporan, jujur soal jangkauan BMKG. */
+function cuacaLaporanTeks(k){
+ if(!k||!k.tanggal)return 'Tanggal belum ditentukan — cuaca tampil setelah tanggal pasti.';
+ var rentang=tanggalRentangKunjungan(k);
+ for(var i=0;i<rentang.length;i++){
+  var teks=cuacaKunjunganTeksTanggal(k,rentang[i]);
+  if(teks)return tglIndo(rentang[i])+': '+teks;
+ }
+ var hari=hariIni();
+ if(tanggalSelesaiKunjungan(k)<hari)return 'Sudah lewat — prakiraan BMKG tidak ditampilkan untuk tanggal yang sudah lewat.';
+ var batas=new Date(hari+'T00:00:00');batas.setDate(batas.getDate()+2);
+ var batasTeks=batas.getFullYear()+'-'+String(batas.getMonth()+1).padStart(2,'0')+'-'+String(batas.getDate()).padStart(2,'0');
+ if(k.tanggal>batasTeks)return 'Prakiraan belum tersedia — BMKG hanya 3 hari ke depan. Cek lagi mendekati hari H ('+tglIndo(k.tanggal)+').';
+ return 'Belum diambil — prakiraan BMKG '+labelDesaKunjungan(k)+' untuk tanggal ini tampil setelah diambil saat online (kartu kunjungan di Dashboard / menu Prakiraan Cuaca).';
+}
+function pemicuCuacaLaporan(list){
+ (list||[]).forEach(function(k){
+  if(!k.tanggal||k.status==='Selesai')return;
+  var selisih=hariLalu(k.tanggal);
+  if(selisih==null||selisih>0||selisih<-2)return;
+  var adm4=adm4Kunjungan(k);
+  if(adm4&&!cuacaKunjunganTeks(k)&&!cuacaCobaKartu[adm4]&&typeof fetch==='function'){
+   cuacaCobaKartu[adm4]=1;
+   setTimeout(function(){ambilCuacaKunjungan(k.id);},60);
+  }
+ });
+}
 function cuacaKunjunganHTML(k){
- if(k.status!=='Terjadwal')return '';
+ if(k.status==='Selesai')return '';
  if(!k.tanggal)return '<div class="cuacaMini">🌦️ Cuaca BMKG tampil setelah tanggal kunjungan ditentukan.</div>';
  var adm4=adm4Kunjungan(k);
  var teks=cuacaKunjunganTeks(k);
@@ -6303,7 +6454,7 @@ function cuacaKunjunganHTML(k){
  }
  var pesanCuaca;
  if(cuacaSedangKartu[adm4])pesanCuaca='Mengambil prakiraan BMKG untuk '+esc(labelDesaKunjungan(k))+'…';
- else if(!dalam3Hari&&selisih!=null&&selisih<-2)pesanCuaca='Prakiraan BMKG hanya 3 hari ke depan. Cuaca '+esc(labelDesaKunjungan(k))+' untuk '+tglIndo(k.tanggal)+' tampil otomatis saat tanggalnya masuk 3 hari.';
+ else if(!dalam3Hari&&selisih!=null&&selisih<-2)pesanCuaca='Prakiraan belum tersedia — BMKG hanya 3 hari ke depan. Cuaca '+esc(labelDesaKunjungan(k))+' untuk '+tglIndo(k.tanggal)+' cek lagi mendekati hari H.';
  else if(c)pesanCuaca='Data cuaca tersimpan belum mencakup '+tglIndo(k.tanggal)+'. Ambil ulang saat online.';
  else pesanCuaca='Cuaca BMKG '+esc(labelDesaKunjungan(k))+' belum diambil.';
  return '<div class="cuacaMini">🌦️ '+pesanCuaca+' <button class="btn2" onclick="ambilCuacaKunjungan(\''+k.id+'\')">Ambil Cuaca BMKG</button></div>';
@@ -6908,7 +7059,7 @@ var UJI_ITEMS=[
  ['cuacaKartu','Cuaca BMKG di kartu kunjungan','Di Rencana Kunjungan, kunjungan dalam 3 hari menampilkan cuaca desa/tanggalnya (BMKG atau cadangan terlabel).','rencana'],
  ['fotoFollow','Foto bukti follow-up','Tambah foto bukti di follow-up dari kamera/galeri HP, foto tampil dan tetap ada setelah aplikasi dibuka lagi.','rencana'],
  ['paketZip','Export Paket Laporan ZIP','Di Laporan Terpadu tekan Export Paket ZIP, buka ZIP-nya: PDF, Word .docx, Excel .xlsx database, CSV kunjungan & mobilisasi km ada di dalam dan bisa dibuka.','laporan'],
- ['mintaPPT','Tombol Minta PPT ke Nagisa','Di Laporan (Terpadu/Rencana/Jadwal) tekan 📊 Minta PPT ke Nagisa: paket JSON laporan yang sedang aktif ter-share atau terunduh, lalu kirim file itu ke Nagisa.','laporan'],
+ ['mintaPPT','Tombol Minta PPT ke Ethéa','Di Laporan (Terpadu/Rencana/Jadwal) tekan 📊 Minta PPT ke Ethéa: paket JSON laporan yang sedang aktif ter-share atau terunduh, lalu kirim file itu ke Ethéa.','laporan'],
  ['arsipPeriode','Arsip per Periode / Tahun','Di menu Arsip: arsipkan periode aktif, lihat laporan arsip, export paket ZIP arsip, dan coba Pulihkan (preview dulu).','arsip'],
  ['mobilisasiKm','Mobilisasi km otomatis + kategori + impor hasil audit','Di Mobilisasi: total km dari Padang tampil dan km rute bisa diubah manual. Di Rencana: kategori Kunjungan/Sosialisasi/Mobilisasi bisa dipilih, kategori baru bisa ditambah, template hasil audit bisa diunduh dan file hasil audit bisa diimpor dengan pratinjau.','mobilisasi'],
  ['pwa','Install PWA + Cek Update','Dari GitHub Pages: install ke layar utama, buka lagi, tekan Cek Update di Lainnya.','lainnya'],
@@ -6943,7 +7094,7 @@ function manifestPWA(){
  return JSON.stringify({name:'Rencana Kerja Agronomis',short_name:'Rencana Kerja',description:'Login lokal, master tempat, rencana kunjungan, follow-up, KPI per kategori, mobilisasi km, laporan, log aktivitas, dan prakiraan cuaca BMKG.',lang:'id',start_url:'./index.html',scope:'./',display:'standalone',orientation:'portrait',background_color:'#f7f2e3',theme_color:'#123f2e',icons:[{src:'icon-192.png',sizes:'192x192',type:'image/png',purpose:'any maskable'},{src:'icon-512.png',sizes:'512x512',type:'image/png',purpose:'any maskable'},{src:'icon.svg',sizes:'any',type:'image/svg+xml'}]},null,2);
 }
 function serviceWorkerPWA(){
- return "const CACHE='rencana-kerja-agronomis-v71';\n"
+ return "const CACHE='rencana-kerja-agronomis-v72';\n"
  +"const PREFIX='rencana-kerja-agronomis-';\n"
  +"const ASSETS=['./','index.html','manifest.webmanifest','icon-192.png','icon-512.png','icon.svg'];\n"
  +"self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(ASSETS)).then(()=>self.skipWaiting()));});\n"
@@ -6962,7 +7113,7 @@ function serviceWorkerPWA(){
  +"  );\n"
  +"});\n";
  return "/* Rencana Kerja Agronomis v"+VERSI+" — service worker GitHub Pages */\n"
- +"var CACHE='rencana-kerja-agronomis-v71';\n"
+ +"var CACHE='rencana-kerja-agronomis-v72';\n"
  +"var PREFIX='rencana-kerja-agronomis-';\n"
  +"var ASET=['./','./index.html','./manifest.webmanifest','./icon.svg','./icon-192.png','./icon-512.png'];\n"
  +"self.addEventListener('install',function(e){e.waitUntil(caches.open(CACHE).then(function(c){return c.addAll(ASET);}).then(function(){return self.skipWaiting();}));});\n"
@@ -7057,7 +7208,7 @@ function halLainnya(){
  h+='<div class="card"><h2>🔎 Validasi Data</h2>'
  +(masalah.length?'<div class="banner merahb"><b>'+masalah.length+' masalah ditemukan:</b><br>'+masalah.map(esc).join('<br>')+'</div>':'<p>✅ Tidak ada masalah: tidak ada jadwal dobel, tanggal kosong, kontak kosong, atau tempat dobel.</p>')
  +'<p class="kecil">Aturan yang dijaga saat input: tempat dobel ditolak, kontak kosong ditolak, jadwal dobel (tempat+tanggal+kegiatan sama) ditolak, tanggal kosong ditolak.</p>'
-  +'<h3>Data</h3><p class="kecil">v1.6.44 memindahkan simbol status kalender ke sudut kanan bawah sel (keputusan ro 26 Dec 2026): tanda ? Rencana dan centang Terjadwal/Selesai di kalender notifikasi Dashboard dan PDF Kalender &amp; Tabel sekarang di kanan bawah, bukan kanan atas, dengan ruang bawah sel dicadangkan supaya nama jadwal tidak tertimpa. Di sheet Kalender Excel simbolnya di akhir baris jadwal sesudah nama wilayah, karena satu sel teks Excel tidak bisa menaruh simbol mutlak di pojok kanan bawah. Legenda kategori dan legenda status tetap.</p><p class="kecil">v1.6.43 mengubah tombol PDF Kalender &amp; Tabel menjadi unduh PDF langsung (ACC ro 26 Dec 2026): menekan tombolnya sekarang langsung mengunduh file Kalender_dan_Tabel_Kunjungan.pdf asli, bukan file HTML yang harus dibuka lalu dicetak lagi. Isinya sama seperti sebelumnya: kop hijau, kalender 50 hari berwarna kategori dengan nama hari, Sabtu/Minggu dan tanggal merah bold merah berketerangan libur, hari ini bold hitam, centang Terjadwal, tanda ? Rencana border putus-putus, Selesai redup, legenda kategori dan legenda status lengkap tanpa kurung, lalu tabel Rencana Terdekat dengan hitungan mundur; tabel yang panjang lanjut ke halaman berikutnya. PDF dibuat langsung di sistem tanpa internet dan tanpa library tambahan.</p><p class="kecil">v1.6.42 menghapus baris legenda tanggal dari kalender notifikasi Dashboard, PDF Kalender &amp; Tabel, dan sheet Kalender Excel (keputusan ro 26 Dec 2026), dan mengoreksi legenda status menjadi lengkap lagi: ✓ Terjadwal, ? Rencana, ✓ Selesai, tanpa keterangan dalam kurung. Legenda kategori tetap, tampilan kalendernya sendiri tidak berubah: Sabtu/Minggu dan tanggal merah tetap bold merah berketerangan libur, hari ini bold hitam, Rencana tetap putus-putus.</p><p class="kecil">v1.6.41 menyederhanakan legenda status kalender (keputusan ro 26 Dec 2026): legenda status di Dashboard, PDF Kalender &amp; Tabel, dan sheet Kalender Excel sekarang cukup ? Rencana saja, tanpa keterangan dalam kurung dan tanpa item Terjadwal/Selesai. Legenda kategori dan legenda tanggal tetap, tanda centang/? di sel kalender tidak berubah.</p><p class="kecil">v1.6.40 menandai tanggal merah di kalender notifikasi Dashboard, PDF Kalender &amp; Tabel, dan sheet Kalender Excel (keputusan ro 26 Dec 2026): hari Sabtu dan Minggu nama hari+tanggalnya bold merah, tanggal libur nasional dan cuti bersama Indonesia 2026–2027 (SKB 3 Menteri) bold merah lengkap dengan keterangan nama liburnya di sel, dan hari ini diganti bold hitam dengan label Hari ini (tepi merah khusus dicabut, diganti penanda hitam tegas). Status Rencana tetap border putus-putus dan tanda ? seperti v1.6.39, termasuk gabungannya: jadwal Rencana di Sabtu/Minggu atau tanggal merah tampil border putus-putus dengan nama hari+tanggal bold merah. Di Excel keterangan libur dan warna merahnya rumus/conditional formatting membaca tanggal sel dan daftar libur tersembunyi di Data Jadwal, jadi tetap menyesuaikan bila tanggal mulai diganti.</p><p class="kecil">v1.6.39 menerapkan saran kalender nomor 1, 2, 5, dan 7 (ACC ro 26 Dec 2026): status jadwal terbaca di kalender notifikasi Dashboard, PDF Kalender &amp; Tabel, dan sheet Kalender Excel — Terjadwal ada centang ✓ dengan warna kategori penuh dan tepi tegas, Rencana ada tanda ? dengan warna kategori lebih muda dan tepi putus-putus, Selesai centang ✓ redup di latar gelap. Hari ini ditandai label Hari ini dan tepi merah khusus di ketiga kalender. Legenda status tampil sejajar legenda kategori. Tabel Rencana Terdekat di Dashboard, PDF, dan Excel menambah hitungan mundur dari tanggal mulai: hari ini, besok, sekian hari lagi, atau sedang berjalan untuk jadwal rentang yang sudah mulai. Di Excel tanda ✓/? ikut rumus Data Jadwal, warna muda dan tepi putus-putus Rencana serta redup Selesai lewat conditional formatting, dan jadwal Selesai dalam 50 hari ikut terisi di Data Jadwal supaya tampil di kalender (tabel Rencana Terdekat Excel tetap Rencana/Terjadwal saja).</p><p class="kecil">v1.6.38 memperjelas kotak-kotak kalender (keputusan ro 26 Dec 2026): tepi sel kalender notifikasi Dashboard dan PDF Kalender &amp; Tabel lebih tebal dan lebih gelap, sel kosong latar putih bertepi hijau-abu gelap, sel jadwal berwarna kategori tepinya senada lebih gelap, kalender bulan Dashboard dan sheet Kalender Excel ikut diperjelas tepinya. Isi kalender tidak berubah.</p><p class="kecil">v1.6.37 menghapus judul Kalender Jadwal 50 Hari ke Depan dari output PDF Kalender &amp; Tabel (keputusan ro 26 Dec 2026): PDF langsung menampilkan kalender 50 hari berwarna kategori dengan nama hari, legenda kategori, dan daftar Rencana Terdekat di bawah kop hijau.</p><p class="kecil">v1.6.36 memperbaiki file Excel Kalender &amp; Tabel yang di Excel 2021 asli membuka prompt repair (laporan ro 26 Dec 2026): rumus sekarang ditulis penuh di tiap sel tanpa shared formula, gabungan beberapa jadwal di hari yang sama tidak lagi memakai TEXTJOIN melainkan kolom pembantu bertahap di Data Jadwal, urutan elemen worksheet Kalender (printOptions) dan urutan elemen font di styles disesuaikan skema OOXML, dan area cetak dibuat statis mengikuti jumlah jadwal saat file dibuat (bukan rumus dinamis). Isi dan cara pakai Excel-nya sama: 3 sheet Kalender, Rencana Terdekat, Data Jadwal, tambah lokasi/rencana baru atau ganti jadwal di Data Jadwal langsung menyesuaikan kalender dan tabelnya. PDF Kalender &amp; Tabel juga dibersihkan: baris Tanggal cetak dan kotak petunjuk cetak dihapus, judul Kalender Jadwal 50 Hari ke Depan tetap. Kalender notifikasi Dashboard, PDF, dan sheet Kalender Excel sekarang menyebut nama harinya juga, misalnya Sabtu, 26 Des.</p><p class="kecil">v1.6.35 menambah tombol Excel Kalender &amp; Tabel di kartu notifikasi Dashboard (ACC ro 26 Dec 2026): file .xlsx berisi sheet Kalender 50 hari, Rencana Terdekat, dan Data Jadwal. Kalender dan Rencana Terdekat isinya rumus yang membaca Data Jadwal (siap sampai baris 204) dengan warna kategori Sosialisasi hijau, Kunjungan biru, Mobilisasi oranye lewat conditional formatting, jadi tambah lokasi/rencana baru atau ganti tanggal, wilayah, kategori, kegiatan, dan status di Data Jadwal langsung menyesuaikan kalender dan tabelnya di Excel tanpa generate ulang. Jadwal awal terisi dari jadwal Rencana/Terjadwal 50 hari di sistem plus baris kosong tambahan; perubahan di Excel tidak balik masuk ke sistem. Tombol PDF Kalender &amp; Tabel tetap ada.</p><p class="kecil">v1.6.34 menghapus tabel Wilayah Kunjungan &amp; Cakupan Customer dari output PDF Kalender &amp; Tabel (keputusan ro 26 Dec 2026): PDF sekarang berisi kalender 50 hari berwarna kategori, legenda kategori, dan daftar Rencana Terdekat 50 hari saja, kop hijau landscape A4 dan tanggal cetak tetap. Tabel Wilayah Kunjungan &amp; Cakupan Customer tetap ada di Dashboard seperti sebelumnya.</p><p class="kecil">v1.6.33 membesarkan kalender Dashboard sedikit (keputusan ro 26 Dec 2026): sel kalender Notifikasi Jadwal 50 Hari ke Depan dan kalender bulan Wilayah Kunjungan lebih tinggi dengan tulisan lebih besar, tetap rapi di HP. Cakupan notifikasi dan daftar Rencana Terdekat diperpanjang dari 30 menjadi 50 hari ke depan, dan semua jadwal dalam 50 hari itu masuk tabel Rencana Terdekat tanpa terpotong jumlah baris. Tombol PDF Kalender &amp; Tabel di kartu notifikasi Dashboard membuat output cetak landscape A4 kop hijau berisi kalender 50 hari berwarna kategori, daftar Rencana Terdekat, dan tabel Wilayah Kunjungan &amp; Cakupan Customer bulan yang sedang dibuka, lengkap tanggal cetak; alurnya sama seperti laporan lain, unduh HTML lalu Cetak → Simpan sebagai PDF.</p><p class="kecil">v1.6.32 mengubah latar kartu Notifikasi Jadwal 30 Hari ke Depan di Dashboard menjadi putih (keputusan ro 26 Dec 2026): judul dan tanggal kosong terbaca gelap di atas putih, sel kosong latar terang bertepi, sel jadwal tetap berwarna kategori penuh (Sosialisasi hijau, Kunjungan biru, Mobilisasi oranye) dengan teks putih. v1.6.32 juga menambah input foto di tiap poin Laporan Visit 01–11 (keputusan ro 26 Dec 2026): tiap poin punya kotak Foto poin NN dengan tombol Tambah Foto (kamera/galeri, bisa beberapa sekaligus, dikompres otomatis), thumbnail yang bisa diketuk untuk lihat besar, keterangan per foto, dan nomor Gambar NN.1, NN.2, dan seterusnya. Foto tersimpan di gudang berkas perangkat (IndexedDB) seperti foto bukti follow-up, ikut backup JSON, Terima Update gabung per foto tanpa dobel dan foto yang dihapus tidak muncul lagi dari file lama, arsip, dan snapshot; reset jadwal saja/reset kosong membersihkannya. Di pratinjau, Word .docx, dan HTML-PDF foto tampil di bawah isi poinnya masing-masing dengan caption Gambar NN.1 dan keterangannya; poin tanpa foto bersih. Daftar Laporan Visit menampilkan jumlah foto per laporan. Anggota Bisa isi &amp; edit boleh tambah foto dan keterangan, hapus foto khusus admin utama, akun Lihat saja hanya melihat. Laporan lama tanpa foto terbuka normal.</p><p class="kecil">v1.6.31 memindahkan kartu Rencana Terdekat di Dashboard tepat di bawah kartu Notifikasi Jadwal 30 Hari ke Depan (keputusan ro 26 Dec 2026), sebelum pengingat backup, validasi data, dan kartu lain; isi dan fungsinya sama.</p><p class="kecil">v1.6.30 menambah tombol Kembali ke Padang di form Jadwal Kunjungan Wilayah (keputusan ro 24 Dec 2026): satu baris tanggal kembali mulai–selesai, default sehari sesudah jadwal terakhir, tombolnya membuat jadwal kategori Mobilisasi wilayah Padang kegiatan Kembali ke Padang status Rencana (bisa diganti Terjadwal lewat tombol Jadikan Terjadwal), tampil oranye Mobilisasi Padang di kalender, ikut backup/Terima Update gabung dan log; akun Lihat saja tidak bisa. v1.6.29 memindahkan waktu ke penjelasan visit (keputusan ro 24 Dec 2026): jam mulai dan estimasi durasi dihapus dari daftar Jadwal &amp; Hasil, form Jadwal Kunjungan Wilayah, dan Edit Detail jadwal, sehingga jadwal cukup wilayah, kategori, rentang tanggal, kegiatan, dan status. Jam mulai dan durasi hari acara sekarang diisi di form Laporan Visit bagian 01 Identitas visit, tersimpan di laporan visit, dan tampil di output laporan visit; nilai jam/durasi lama dari kunjungan terbaca sebagai isian awal dan data lama tetap aman.</p><p class="kecil">v1.6.28 menghapus Urutan rute dari tampilan daftar Jadwal &amp; Hasil dan form Edit Detail (keputusan ro 24 Dec 2026; data urutan lama tetap terbaca, tidak ditampilkan/diminta lagi) dan membuat nama jadwal wilayah mengikuti kategorinya: Mobilisasi tampil "Mobilisasi &lt;Wilayah&gt;", Sosialisasi "Sosialisasi &lt;Wilayah&gt;", Kunjungan "Kunjungan &lt;Wilayah&gt;" di daftar jadwal, kalender Dashboard/Notifikasi 30 hari, tabel Wilayah Kunjungan &amp; Cakupan Customer, Laporan Visit, dan laporan, chip kategori tetap. Form Jadwal Kunjungan Wilayah memberi peringatan kecil bila kegiatan mengandung kata perjalanan/mobilisasi tetapi kategori masih Sosialisasi/Kunjungan, menyarankan kategori Mobilisasi untuk perjalanan supaya kalender tampil Mobilisasi oranye; kategori tidak diubah otomatis.</p><p class="kecil">v1.6.27 menambah tombol Jadikan Terjadwal (keputusan ro 24 Dec 2026): jadwal berstatus Rencana bisa sekali tekan diubah menjadi Terjadwal dari kolom Aksi daftar Jadwal &amp; Hasil Kunjungan, tabel Wilayah Kunjungan &amp; Cakupan Customer di Dashboard, dan panel Lampiran Estimasi Customer Wilayah; perubahan langsung tersimpan, tercatat di Log Aktivitas, chip status berubah biru, dan kalender tetap berwarna kategori. Jadwal Terjadwal bisa dikembalikan ke Rencana dengan tombol Kembalikan ke Rencana, jadwal Selesai tidak berubah, dan akun Lihat saja tidak bisa mengubah status.</p><p class="kecil">v1.6.26 mengoreksi status Rencana (keputusan ro 24 Dec 2026): Rencana = sudah masuk jadwal tetapi masih bisa berubah, jadi tampil sama seperti Terjadwal di kalender Dashboard, kalender Notifikasi 30 Hari ke Depan, tabel Wilayah Kunjungan &amp; Cakupan Customer, Lampiran Estimasi Customer Wilayah, dan daftar Laporan Visit, dengan seluruh rentang tanggalnya terisi warna kategori penuh. Chip status tetap beda warna: Rencana abu-abu, Terjadwal biru, Selesai hijau. KPI tetap hanya menghitung Selesai.</p><p class="kecil">v1.6.25 memperbaiki kalender Dashboard (keputusan ro 24 Dec 2026): jadwal kunjungan rentang beberapa hari sekarang seluruh tanggal rentangnya terisi warna kategori (Sosialisasi hijau, Kunjungan biru, Mobilisasi oranye, kategori lain abu-abu), bukan hanya tanggal mulai yang berwarna, lengkap dengan angka tanggal dan nama wilayah yang tetap terbaca. Tanggal dengan beberapa jadwal beda kategori tampil pita beberapa warna plus titik penanda tiap kategori. Status Rencana tetap tidak tampil di kalender dan legenda kategori tetap ada.</p><p class="kecil">v1.6.24 menetapkan status jadwal kunjungan menjadi Rencana, Terjadwal, dan Selesai (keputusan ro 24 Dec 2026) di form Jadwal Kunjungan Wilayah dan Edit Detail kunjungan: Rencana = rencana awal belum pasti, Terjadwal = sudah pasti tanggal, Selesai = sudah dilakukan; status Batal lama tetap terbaca bila data lama memakainya. Chip status beda warna: Rencana abu-abu, Terjadwal biru, Selesai hijau. Kalender Dashboard, tabel cakupan, dan Lampiran Estimasi Customer Wilayah hanya menampilkan Terjadwal dan Selesai, status Rencana tidak masuk estimasi terjadwal; daftar Laporan Visit tetap Terjadwal/Selesai dan KPI tetap hanya menghitung Selesai. Laporan menampilkan status apa adanya.</p><p class="kecil">v1.6.23 menambah opsi Reset Jadwal Saja (keputusan ro 24 Dec 2026) di menu Rencana Kunjungan dan di Lainnya dekat Reset Kosongkan, khusus admin dengan konfirmasi dua langkah yang menyebut persis yang dihapus dan yang tetap. Yang dihapus: semua jadwal kunjungan (wilayah dan customer lama), semua follow-up, dan Laporan Visit yang menempel pada jadwal itu supaya tidak yatim, dicatat sebagai penanda hapus (tombstone) supaya Terima Update gabung tidak menghidupkan lagi, dan tercatat di Log Aktivitas. Yang tetap utuh: Master List customer lengkap (nama, wilayah, kategori, PIC, status, prioritas, Total Order, kontak), Data Tim Sales/rekap penjualan, target KPI, kategori kegiatan, akun, sesi login, dan log. Akun anggota dan Lihat saja tidak bisa memakai tombol ini.</p><p class="kecil">v1.6.22 menghapus kartu Pilih Customer untuk Direncanakan dari menu Rencana Kunjungan (keputusan ro 24 Dec 2026): menu langsung Jadwal Kunjungan Wilayah, Jadwal &amp; Hasil, dan Follow-up, flow audit atasan tetap ada. Form Jadwal Kunjungan Wilayah sekarang dropdown wilayah dari Master List yang sudah masuk plus tambah wilayah baru ketik bebas (cakupan customer 0 dulu), kategori Sosialisasi/Kunjungan/Mobilisasi, dan rentang waktu Tanggal Mulai–Tanggal Selesai (1 hari boleh sama); Mobilisasi adalah kategori jadwal sendiri yang bisa 1 hari atau rentang hari, bukan sisipan. Kalender Dashboard memberi penanda warna kategori di semua tanggal rentang, tabel Wilayah Kunjungan &amp; Cakupan Customer menampilkan rentang tanggal dan penjelasan customernya (jumlah + nama customer teratas wilayah itu), klik baris membuka daftar lengkap. Laporan menampilkan rentang tanggal kunjungan wilayah dan Lampiran Estimasi Customer Wilayah tetap ikut. Data lama satu tanggal/per customer tetap terbaca.</p><p class="kecil">v1.6.21 mengelompokkan sidebar menjadi dua konsep satu sistem (keputusan ro 24 Dec 2026): Dashboard sendiri paling atas, lalu Agronomis (Rencana Kunjungan + Follow-up, Laporan Visit, Peta Rute Kunjungan, Target &amp; Realisasi KPI, Mobilisasi &amp; Jarak Perjalanan, Prakiraan Cuaca, Kalender Tahunan, Riwayat per Tempat), Sales (Master List Tempat dan menu sidebar Data Tim Sales yang membuka template RKB, template Laporan Periode, impor isian tim sales, dan Rekap Penjualan Tim Sales yang sama seperti mode Data Tim Sales di menu Laporan), Laporan (Laporan, Arsip Periode / Tahun), dan Lainnya (Info Login, Log Aktivitas khusus admin, Lainnya: PWA, Backup &amp; Uji). Dasar datanya tetap master customer yang sama untuk kunjungan agronomis dan RKB/laporan sales; semua menu lama tetap berfungsi, hanya pengelompokan tampilannya yang berubah.</p><p class="kecil">v1.6.20 menambah kategori kegiatan bawaan Mobilisasi (keputusan ro 24 Dec 2026), jadi pilihan kategori saat bikin jadwal kunjungan sekarang Kunjungan, Sosialisasi, dan Mobilisasi — di form Jadwal Kunjungan Wilayah, Edit Detail kunjungan, dan pilihan kategori lain; kategori tambahan sendiri tetap bisa ditambah dan kategori bawaan tidak bisa dihapus. Kalender Dashboard memberi penanda berwarna per kategori kunjungan terjadwal hari itu (Sosialisasi hijau, Kunjungan biru, Mobilisasi oranye, kategori lain abu-abu) dengan legenda warna di bawah kalender; tanggal dengan beberapa kategori menampilkan beberapa penanda warna, nama wilayah tetap tampil. Tabel Wilayah Kunjungan &amp; Cakupan Customer menambah kolom Kategori dengan chip berwarna sama, dan chip kategori berwarna sama tampil di Jadwal &amp; Hasil serta daftar Laporan Visit. Data lama kategori Kunjungan/Sosialisasi dan kategori lain tetap terbaca.</p><p class="kecil">v1.6.19 menambah kunjungan per wilayah (keputusan ro 24 Dec 2026): nama KUD/customer tetap di Master List, jadwal kunjungan cukup ambil wilayahnya lewat form Jadwal Kunjungan Wilayah di menu Rencana Kunjungan (tanggal, wilayah dari daftar Master List atau ketik bebas, kategori, kegiatan, status) tanpa wajib memilih customer. Dashboard menampilkan kalender bulan berjalan dengan tanggal terjadwal berpenanda merah + nama wilayah, di bawahnya tabel Wilayah Kunjungan &amp; Cakupan Customer; klik tanggal/baris membuka Lampiran Estimasi Customer Wilayah (customer Master List wilayah itu urut Total Order, yang terjadwal ditandai Terjadwal, sisanya Estimasi). Lampiran estimasi yang sama ikut Laporan Rencana Kunjungan, Laporan Terpadu, Laporan Jadwal Kunjungan, dan Laporan Visit (rencana belum bertanggal tidak masuk). Kunjungan lama per customer tetap terbaca, wilayahnya dari customer. Master List, menu Data Tim Sales (template RKB + Laporan Periode mingguan/bulanan/triwulan + impor isian tim sales) tidak diubah: master customer tetap sumber RKB/laporan mingguan sales dan cakupan estimasi.</p><p class="kecil">v1.6.18 menambah bagian 09. Permintaan / PO hasil sosialisasi di Laporan Visit (form jadi 01–11): status Belum ada permintaan/Ada permintaan/Sudah PO/Batal, baris produk bisa lebih dari satu (produk, jumlah, tanggal permintaan, target/tanggal PO, catatan), rekap bulan ini di menu Laporan Visit, permintaan yang belum jadi PO masuk follow-up tanpa dobel dan tertutup saat Sudah PO/Batal, ikut backup/Terima Update gabung dan output Word/HTML-PDF. Data lama tanpa bagian ini terbuka normal dengan status Belum ada permintaan.</p><p class="kecil">v1.6.17 menambah Rekap Penjualan Tim Sales di menu Laporan → Data Tim Sales: file rekap penjualan per sales/wilayah/produk/tren bulanan (bukan per customer, jadi tidak masuk Master List) diimpor sebagai paket JSON dengan pratinjau dulu, lalu Gabungkan Data; kunci wilayah + periode membuat impor ulang file yang sama memperbarui rekap yang ada, tidak dobel. Rekap tersimpan tampil sebagai tabel per sales, per wilayah, per produk/formula, dan tren bulanan, ikut backup, Terima Update gabung, arsip, dan penanda hapus; akun Lihat saja tidak boleh impor dan hapus rekap hanya admin. v1.6.16 mengelompokkan menu sidebar/nav (desain ACC ro 23 Dec 2026): Dashboard sendiri paling atas, lalu Customer &amp; Rencana (Master List Tempat, Rencana Kunjungan + Follow-up, Laporan Visit, Peta Rute Kunjungan), Kinerja &amp; Perjalanan (Target &amp; Realisasi KPI, Mobilisasi &amp; Jarak Perjalanan, Prakiraan Cuaca, Kalender Tahunan, Riwayat per Tempat), Laporan (Laporan, Arsip Periode / Tahun), dan Lainnya (Info Login, Log Aktivitas khusus admin, Lainnya: PWA, Backup &amp; Uji). Semua menu tetap ada dan berfungsi, hanya tampilan yang dikelompokkan. v1.6.15 menambah menu baru 📝 Laporan Visit (keputusan ro 23 Dec 2026): daftar kunjungan terjadwal/selesai dengan status laporan Belum/Sudah diisi, form per kunjungan tersimpan di sistem (identitas & profil otomatis, tujuan dan agenda, peserta sosialisasi dengan jumlah otomatis, materi & pokok pembahasan, kondisi di lapangan, diskusi/tanya jawab, kebutuhan & pembahasan produk & respon, hasil kesimpulan & keputusan, tindak lanjut yang ikut jadi follow-up customer tanpa dobel, dokumentasi, kesimpulan), pratinjau + unduh Word .docx/HTML-PDF laporan visit campuran sosialisasi kop hijau, Lampiran Observasi Kebun A–H tetap di akhir dengan pilihan ikutkan/tanpa; data laporan visit ikut backup, Terima Update gabung, arsip, dan penanda hapus. Laporan Visit Customer di menu Laporan memakai data form yang sama. v1.6.14 menyertai tabel isian kosong pada Lampiran Observasi Kebun A–H di Laporan Hasil Visit Customer (Area Statement, Topografi, Pengamatan fisik tanaman, Perawatan tanaman, Hasil Sensus Produksi, Perkiraan Losses Panen Tahunan, Temuan dan Tindak lanjut, Kesimpulan dan saran), siap diisi di Word/PDF. v1.6.13 mengubah Laporan Periode Tim Sales dan RKB Visit List Tim Sales sesuai keputusan ro 23 Dec 2026: dua format itu kebutuhan tim sales, mereka yang mengisi, jadi bukan lagi output laporan kita. Menu Laporan sekarang punya bagian Data Tim Sales: unduh template kosong CSV (dan Word) Laporan Periode mingguan/bulanan/triwulan + RKB Visit List untuk diisi tim sales, lalu Impor Data Tim Sales menerima file CSV isian mereka dengan pratinjau dulu (baris terbaca, customer baru vs sudah ada, rencana baru vs sudah ada, yang tidak terbaca) sebelum Gabungkan. Customer baru masuk Master List (kategori/PIC/status/prioritas ikut bila kolomnya diisi), rencana visit masuk rencana kunjungan + follow-up tanpa dobel (kunci customer+tanggal+PIC), progres/status memperbarui follow-up terkait; Batal tidak mengubah apa-apa dan akun Lihat saja tidak boleh impor. v1.6.12 memperbaiki layar blank v1.6.11 saat membuka data lama (konstanta kategori/PIC/status/prioritas customer sekarang dimuat sebelum normalisasi data, jadi customer lama tanpa field baru terbuka normal, data tidak berubah). v1.6.11 menambah master customer per PIC (arahan bapak, ACC ro 23 Dec 2026): tiap customer di Master List bisa diisi kategori (KUD/Retail/Corporate), PIC customer, status (Existing/Repeat Order/Sesekali Beli/Belum Pernah Beli), dan prioritas sosialisasi (Segera ditandai merah/Biasa) — tampil di Master List dan Pilih Customer, bisa difilter di keduanya, dan ikut backup/gabung; data lama tanpa isian ini tetap aman (kosong/Biasa) dan impor customer tidak menghapusnya. Menu Laporan menambah tiga format tim sales: Laporan Periode Tim Sales (Mingguan/Bulanan/Triwulan: ringkasan capaian visit, tabel per PIC dan per wilayah, progres 4 kelompok status customer, kendala dari follow-up belum selesai/menunggu respons, tindak lanjut), RKB Visit List Tim Sales per bulan dan PIC (tanggal rencana, customer, wilayah, PIC, tujuan visit, keterangan follow up, progres), dan Laporan Visit Customer 10 poin kop hijau terisi otomatis dari customer/kunjungan/follow-up plus lampiran observasi A–H opsional. Ketiganya bisa diunduh Word .docx, HTML untuk PDF, dan template kosong Word untuk diisi tim sales. v1.6.10 mengubah semua output Word menjadi .docx dan Excel menjadi .xlsx asli format Office 2021 (OOXML, dibuat di perangkat tanpa internet): Word Laporan Terpadu, Laporan Rencana Kunjungan, dan Laporan Jadwal Kunjungan — termasuk gambar peta yang tertanam di dalam file Word — serta Excel database di paket ZIP (satu sheet per tabel: Master List, Kunjungan, Follow-up, Mobilisasi Km, KPI 12 Bulan). Isi laporan, kop Periode/Tahun/PIC, tabel, nama file dasar, dan alur unduh tetap sama; PDF, CSV, ZIP, dan JSON tidak berubah. v1.6.9 menambah Terima Update gabung: menerima file backup sekarang menampilkan pratinjau gabung dulu — data baru ditambahkan, data sama yang isinya beda diambil yang terakhir diubah, data yang cuma ada di perangkat ini tetap tidak hilang, dan data yang sudah dihapus di file ikut terhapus (penanda hapus ikut di backup) — lalu tekan Gabungkan Data, atau Timpa Semua untuk cara lama. Data lama tanpa jam ubah tidak ditimpa/dihapus diam-diam, melainkan dipertahankan dan ditandai di pratinjau. v1.6.8 memindahkan foto bukti follow-up (dan bukti nota lama dari data anggaran, termasuk salinannya di arsip periode dan snapshot lokal) dari penyimpanan data ke gudang berkas browser (IndexedDB) di perangkat ini, supaya penyimpanan data tidak cepat penuh oleh foto; foto lama berpindah otomatis saat aplikasi dibuka, tampilan dan cara tambah/hapus foto tidak berubah, foto tetap dikompres otomatis seperti sebelumnya, dan backup JSON tetap membawa foto. v1.6.6 membatasi Log Aktivitas hanya untuk admin utama (username admin): anggota Bisa isi &amp; edit maupun Lihat saja — termasuk yang jabatannya Admin — tidak melihat menu/tombol Log Aktivitas dan tidak bisa membuka halamannya lewat nav, tombol, maupun hash/route langsung; pencatatan log tetap berjalan di belakang untuk admin. v1.6.5 menutup celah hak akses: perubahan tampilan laporan/cuaca akun Lihat saja (PIC, periode, pilihan kunjungan, wilayah cuaca) hanya berlaku selama sesinya — saat keluar atau ganti pengguna, data dimuat ulang dari penyimpanan sehingga perubahan itu tidak ikut tersimpan ketika pengguna berikutnya menyimpan. v1.6.4 menambah hak akses dan tombol Minta PPT. v1.6.3: tombol 📊 Minta PPT ke Nagisa di Laporan (Terpadu, Rencana Kunjungan, Jadwal Kunjungan) membuat satu paket JSON dari laporan yang sedang aktif — baris kunjungan terpilih/terfilter, KPI periode, rute &amp; total km, cuaca yang sudah tersimpan, dan follow-up terkait — untuk di-share/diunduh lalu dikirim ke Nagisa, yang membuatkan PPT di Google Slides. Laporan kosong tidak membuat paket. Format laporan lama tidak berubah. v1.6.3 menambah hak akses login untuk tim dengan data bersama satu kunci (anggota login melanjutkan data yang ada): admin utama (admin) selalu akses penuh dan satu-satunya yang bisa Kelola Pengguna, hapus data, reset data, dan restore; anggota default Bisa isi &amp; edit (tambah/edit/simpan/impor boleh, hapus/reset tidak), atau Lihat saja (lihat/cari/filter/ekspor/laporan boleh, tambah/edit/simpan/impor/hapus/reset ditolak). Pengguna lama tanpa hak akses dianggap Bisa isi &amp; edit. Info Login menampilkan username, peran/hak akses, dan Data bersama tim; log mencatat username, hak akses, dan aksi termasuk perubahan hak akses dan reset password. v1.5.6: follow-up muncul otomatis setelah customer dipilih/direncanakan (Buat Rencana Bulan Ini dan Impor Hasil Audit membuat satu follow-up per rencana, tidak dobel, terhubung ke kunjungannya) dengan alur status Dijadwalkan → Sudah Dihubungi → Sudah Follow Up → Menunggu Respons → Selesai, plus Batal; status lama Baru/Diproses terbaca sebagai Dijadwalkan/Sudah Follow Up. Daftar Follow-up Kegiatan bisa difilter per status dan urut mengikuti alur, laporan terpadu dan ekspor CSV follow-up memakai status baru. v1.5.5 menyesuaikan KPI dengan kategori kegiatan yang ada saja: kartu, form target, rekap 12 bulan, KPI Periode Laporan Terpadu, dan ekspor hanya per kategori (awal Kunjungan dan Sosialisasi, kategori tambahan sendiri otomatis ikut) plus Total Kegiatan Selesai, dihitung dari kegiatan Selesai saja; kartu/target Tempat Order 2+, Total Order Terkunjungi, dan Laporan Selesai dihapus (data lama tetap di backup). v1.5.4 membuat format Rencana Kunjungan persis contoh ro: judul Rencana Kunjungan, kepala Periode/Tahun/Wilayah, judul tabel Rencana Kunjungan yang Akan Dilakukan tanpa keterangan tambahan. v1.5.3 membuat isi Laporan Rencana Kunjungan otomatis mengikuti Master List (semua customer urut Total Order terbanyak, filter provinsi/minimal order/cari tetap berlaku; bulan, tanggal, kegiatan, kategori, status kosong untuk diisi manual atau terisi dari rencana yang sudah dibuat). v1.5.2 menghapus form Buat Rencana Kunjungan satuan di bawah Pilih Customer (rencana dibuat dari Pilih Customer dan hasil audit atasan), bagian Follow-up Kegiatan tetap ada untuk tindak lanjut terkait kegiatan. v1.5.1 menghapus bagian Tempat Belum Ada Rencana dari Laporan Rencana Kunjungan dan mengganti judul tabelnya menjadi Rencana Kunjungan yang Akan Dilakukan. v1.5.0 menerapkan flow audit atasan dan menghapus fitur anggaran: menu Anggaran Perjalanan diganti Mobilisasi &amp; Jarak Perjalanan — total km otomatis dari titik awal Padang (bisa diganti) lanjut ke tempat terdekat berikutnya, jarak haversine dari koordinat GPS atau perkiraan titik tengah wilayah, km per rute bisa diubah manual. Kategori kegiatan awalnya hanya Kunjungan dan Sosialisasi, bisa tambah kategori sendiri; KPI dihitung hanya dari kegiatan Selesai dirinci per kategori dengan target per kategori per bulan. Impor Hasil Audit menerima file CSV/JSON berisi nama, tanggal, kontak, kategori, kegiatan dengan pratinjau, mengisi kontak ke Master List dan membuat/memperbarui rencana bertanggal tanpa dobel; template hasil audit bisa diunduh untuk diisi atasan. Data anggaran lama tetap tersimpan di backup tetapi tidak ditampilkan lagi. v1.4.9 membuat filter wilayah mengikuti provinsi (Master List, Pilih Customer, Laporan Rencana Kunjungan): pilih Semua provinsi atau kab/kota di bawahnya. v1.4.8 menghapus daftar nama tempat belum/lama tidak dikunjungi dari Notifikasi Dashboard. v1.4.7 menyamakan kolom kedua tabel Laporan Rencana Kunjungan (Bulan, Tanggal, Tempat, Wilayah, Kegiatan, Kontak, Total Order, Status) dan menambahkan filter laporan: wilayah, minimal Total Order, dan cari customer — berlaku untuk pratinjau dan file yang diunduh, urutan tetap Total Order terbanyak. v1.4.6 membuat output laporan landscape A4 (cetak/PDF dari aplikasi, HTML laporan, paket ZIP, dan Word Laporan Rencana Kunjungan + Laporan Terpadu) dan kolom Kontak yang kosong tampil kosong, tidak lagi tanda -. v1.4.5 menerapkan flow rencana dari Total Order: menu Rencana Kunjungan diawali daftar Pilih Customer urut Total Order terbanyak ke terkecil dengan filter wilayah/status rencana/minimal order/cari, centang banyak customer lalu Buat Rencana Bulan Ini (per bulan, tanggal &amp; kegiatan menyusul setelah jadwal pasti pimpinan, tidak dobel), tombol Edit Detail untuk kegiatan/jam/urutan/durasi/status manual, jadwal dan Laporan Rencana Kunjungan urut Total Order terbesar dalam bulannya. Kunci jadwal (Tentukan Tanggal, notifikasi 30 hari, kalender) sama seperti sistem awal. v1.4.4 mengganti Status Order menjadi angka Total Order di Master List (urut terbesar, chip Total Order di kartu rencana), menambah Impor Customer dengan pratinjau (nama sama diperbarui wilayah &amp; total ordernya, tidak dobel), tabel Laporan Terpadu menjadi Bulan/Tanggal/Tempat/Wilayah/Total Order/Status tanpa ringkasan periode, dan KPI Repeat/Prospek menjadi Tempat Order 2+ dan Total Order Terkunjungi. Status order lama tetap tersimpan di backup tetapi tidak ditampilkan. v1.4.3 memisahkan Bulan, Tahun, dan Tanggal di form rencana: tanggal boleh kosong untuk rencana awal per bulan (tampil "Belum ditentukan" di Laporan Rencana Kunjungan), lalu ditentukan menyusul lewat tombol Tentukan Tanggal. v1.4.2 membuat desa cuaca tempat otomatis mengikuti kolom Wilayah: isi nama desa (cth Surantih), saat Simpan sistem mencari desa itu dan memakainya untuk cuaca kartu kunjungan; kalau ada beberapa desa bernama sama, pilih lewat tombol Cari Desa Cuaca. v1.4.1 memperbaiki target KPI supaya tersimpan terpisah per bulan dan tahun. v1.4.0 menambah login lokal, Info Login, Kelola Pengguna, dan Log Aktivitas sama AgroCore; data tetap real kosong seperti v1.3.2 (data lama &amp; data contoh dikosongkan satu kali, termasuk arsip dan snapshot). Data baru yang kamu isi sesudahnya tersimpan normal. Reset mengosongkan semua data rencana kerja di perangkat ini, tetapi akun, sesi login, dan log aktivitas tetap ada.</p><div class="baris"><button class="btnMerah" onclick="resetJadwalSaja()">Reset Jadwal Saja</button><button class="btnMerah" onclick="kosongkan()">Reset Kosongkan</button></div><p class="kecil">Reset Jadwal Saja hanya menghapus jadwal kunjungan, follow-up, dan Laporan Visit terkait; Master List customer tidak ikut terhapus. Reset Kosongkan menghapus semua data termasuk master.</p>'
+  +'<h3>Data</h3><p class="kecil">v1.6.45 menyesuaikan Laporan Jadwal Kunjungan dengan Dashboard (keputusan ro 26 Dec 2026): laporan tidak lagi hanya mengambil status Terjadwal, sekarang jadwal wilayah yang sama seperti Dashboard tampil semua — Rencana, Terjadwal, dan Selesai bertanggal, tanpa wajib customer/tempat — dengan kolom Tanggal rentang + hitungan mundur, Wilayah Kunjungan, Kategori, Kegiatan, Status, Jarak, dan Cuaca BMKG. Periode terpilih dipakai bila ada isinya; periode kosong tidak menelan jadwal Dashboard, laporan menampilkan jadwal 50 hari ke depan seperti Dashboard (lalu jadwal berikutnya) dengan catatan jelas, dan Periode/Tahun tetap bisa diganti untuk periode lain. Tiap jadwal ada prakiraan cuaca BMKG wilayah/tanggalnya bila dalam jangkauan 3 hari; yang masih jauh ditulis jujur prakiraan belum tersedia, cek lagi mendekati hari H. Jarak dihitung berurutan tanggal dari Padang lalu antar wilayah berikutnya, lengkap rincian leg, total km, peta rute urutan tanggal, dan link Google Maps; km manual menu Mobilisasi tetap dipakai. Laporan Terpadu, Laporan Rencana Kunjungan, Mobilisasi, paket laporan, dan Minta PPT memakai sumber jadwal yang sama; tombol Minta PPT ke Nagisa diganti Minta PPT ke Ethéa. Output HTML dan Word Laporan Jadwal Kunjungan ikut data yang sama.</p><p class="kecil">v1.6.44 memindahkan simbol status kalender ke sudut kanan bawah sel (keputusan ro 26 Dec 2026): tanda ? Rencana dan centang Terjadwal/Selesai di kalender notifikasi Dashboard dan PDF Kalender &amp; Tabel sekarang di kanan bawah, bukan kanan atas, dengan ruang bawah sel dicadangkan supaya nama jadwal tidak tertimpa. Di sheet Kalender Excel simbolnya di akhir baris jadwal sesudah nama wilayah, karena satu sel teks Excel tidak bisa menaruh simbol mutlak di pojok kanan bawah. Legenda kategori dan legenda status tetap.</p><p class="kecil">v1.6.43 mengubah tombol PDF Kalender &amp; Tabel menjadi unduh PDF langsung (ACC ro 26 Dec 2026): menekan tombolnya sekarang langsung mengunduh file Kalender_dan_Tabel_Kunjungan.pdf asli, bukan file HTML yang harus dibuka lalu dicetak lagi. Isinya sama seperti sebelumnya: kop hijau, kalender 50 hari berwarna kategori dengan nama hari, Sabtu/Minggu dan tanggal merah bold merah berketerangan libur, hari ini bold hitam, centang Terjadwal, tanda ? Rencana border putus-putus, Selesai redup, legenda kategori dan legenda status lengkap tanpa kurung, lalu tabel Rencana Terdekat dengan hitungan mundur; tabel yang panjang lanjut ke halaman berikutnya. PDF dibuat langsung di sistem tanpa internet dan tanpa library tambahan.</p><p class="kecil">v1.6.42 menghapus baris legenda tanggal dari kalender notifikasi Dashboard, PDF Kalender &amp; Tabel, dan sheet Kalender Excel (keputusan ro 26 Dec 2026), dan mengoreksi legenda status menjadi lengkap lagi: ✓ Terjadwal, ? Rencana, ✓ Selesai, tanpa keterangan dalam kurung. Legenda kategori tetap, tampilan kalendernya sendiri tidak berubah: Sabtu/Minggu dan tanggal merah tetap bold merah berketerangan libur, hari ini bold hitam, Rencana tetap putus-putus.</p><p class="kecil">v1.6.41 menyederhanakan legenda status kalender (keputusan ro 26 Dec 2026): legenda status di Dashboard, PDF Kalender &amp; Tabel, dan sheet Kalender Excel sekarang cukup ? Rencana saja, tanpa keterangan dalam kurung dan tanpa item Terjadwal/Selesai. Legenda kategori dan legenda tanggal tetap, tanda centang/? di sel kalender tidak berubah.</p><p class="kecil">v1.6.40 menandai tanggal merah di kalender notifikasi Dashboard, PDF Kalender &amp; Tabel, dan sheet Kalender Excel (keputusan ro 26 Dec 2026): hari Sabtu dan Minggu nama hari+tanggalnya bold merah, tanggal libur nasional dan cuti bersama Indonesia 2026–2027 (SKB 3 Menteri) bold merah lengkap dengan keterangan nama liburnya di sel, dan hari ini diganti bold hitam dengan label Hari ini (tepi merah khusus dicabut, diganti penanda hitam tegas). Status Rencana tetap border putus-putus dan tanda ? seperti v1.6.39, termasuk gabungannya: jadwal Rencana di Sabtu/Minggu atau tanggal merah tampil border putus-putus dengan nama hari+tanggal bold merah. Di Excel keterangan libur dan warna merahnya rumus/conditional formatting membaca tanggal sel dan daftar libur tersembunyi di Data Jadwal, jadi tetap menyesuaikan bila tanggal mulai diganti.</p><p class="kecil">v1.6.39 menerapkan saran kalender nomor 1, 2, 5, dan 7 (ACC ro 26 Dec 2026): status jadwal terbaca di kalender notifikasi Dashboard, PDF Kalender &amp; Tabel, dan sheet Kalender Excel — Terjadwal ada centang ✓ dengan warna kategori penuh dan tepi tegas, Rencana ada tanda ? dengan warna kategori lebih muda dan tepi putus-putus, Selesai centang ✓ redup di latar gelap. Hari ini ditandai label Hari ini dan tepi merah khusus di ketiga kalender. Legenda status tampil sejajar legenda kategori. Tabel Rencana Terdekat di Dashboard, PDF, dan Excel menambah hitungan mundur dari tanggal mulai: hari ini, besok, sekian hari lagi, atau sedang berjalan untuk jadwal rentang yang sudah mulai. Di Excel tanda ✓/? ikut rumus Data Jadwal, warna muda dan tepi putus-putus Rencana serta redup Selesai lewat conditional formatting, dan jadwal Selesai dalam 50 hari ikut terisi di Data Jadwal supaya tampil di kalender (tabel Rencana Terdekat Excel tetap Rencana/Terjadwal saja).</p><p class="kecil">v1.6.38 memperjelas kotak-kotak kalender (keputusan ro 26 Dec 2026): tepi sel kalender notifikasi Dashboard dan PDF Kalender &amp; Tabel lebih tebal dan lebih gelap, sel kosong latar putih bertepi hijau-abu gelap, sel jadwal berwarna kategori tepinya senada lebih gelap, kalender bulan Dashboard dan sheet Kalender Excel ikut diperjelas tepinya. Isi kalender tidak berubah.</p><p class="kecil">v1.6.37 menghapus judul Kalender Jadwal 50 Hari ke Depan dari output PDF Kalender &amp; Tabel (keputusan ro 26 Dec 2026): PDF langsung menampilkan kalender 50 hari berwarna kategori dengan nama hari, legenda kategori, dan daftar Rencana Terdekat di bawah kop hijau.</p><p class="kecil">v1.6.36 memperbaiki file Excel Kalender &amp; Tabel yang di Excel 2021 asli membuka prompt repair (laporan ro 26 Dec 2026): rumus sekarang ditulis penuh di tiap sel tanpa shared formula, gabungan beberapa jadwal di hari yang sama tidak lagi memakai TEXTJOIN melainkan kolom pembantu bertahap di Data Jadwal, urutan elemen worksheet Kalender (printOptions) dan urutan elemen font di styles disesuaikan skema OOXML, dan area cetak dibuat statis mengikuti jumlah jadwal saat file dibuat (bukan rumus dinamis). Isi dan cara pakai Excel-nya sama: 3 sheet Kalender, Rencana Terdekat, Data Jadwal, tambah lokasi/rencana baru atau ganti jadwal di Data Jadwal langsung menyesuaikan kalender dan tabelnya. PDF Kalender &amp; Tabel juga dibersihkan: baris Tanggal cetak dan kotak petunjuk cetak dihapus, judul Kalender Jadwal 50 Hari ke Depan tetap. Kalender notifikasi Dashboard, PDF, dan sheet Kalender Excel sekarang menyebut nama harinya juga, misalnya Sabtu, 26 Des.</p><p class="kecil">v1.6.35 menambah tombol Excel Kalender &amp; Tabel di kartu notifikasi Dashboard (ACC ro 26 Dec 2026): file .xlsx berisi sheet Kalender 50 hari, Rencana Terdekat, dan Data Jadwal. Kalender dan Rencana Terdekat isinya rumus yang membaca Data Jadwal (siap sampai baris 204) dengan warna kategori Sosialisasi hijau, Kunjungan biru, Mobilisasi oranye lewat conditional formatting, jadi tambah lokasi/rencana baru atau ganti tanggal, wilayah, kategori, kegiatan, dan status di Data Jadwal langsung menyesuaikan kalender dan tabelnya di Excel tanpa generate ulang. Jadwal awal terisi dari jadwal Rencana/Terjadwal 50 hari di sistem plus baris kosong tambahan; perubahan di Excel tidak balik masuk ke sistem. Tombol PDF Kalender &amp; Tabel tetap ada.</p><p class="kecil">v1.6.34 menghapus tabel Wilayah Kunjungan &amp; Cakupan Customer dari output PDF Kalender &amp; Tabel (keputusan ro 26 Dec 2026): PDF sekarang berisi kalender 50 hari berwarna kategori, legenda kategori, dan daftar Rencana Terdekat 50 hari saja, kop hijau landscape A4 dan tanggal cetak tetap. Tabel Wilayah Kunjungan &amp; Cakupan Customer tetap ada di Dashboard seperti sebelumnya.</p><p class="kecil">v1.6.33 membesarkan kalender Dashboard sedikit (keputusan ro 26 Dec 2026): sel kalender Notifikasi Jadwal 50 Hari ke Depan dan kalender bulan Wilayah Kunjungan lebih tinggi dengan tulisan lebih besar, tetap rapi di HP. Cakupan notifikasi dan daftar Rencana Terdekat diperpanjang dari 30 menjadi 50 hari ke depan, dan semua jadwal dalam 50 hari itu masuk tabel Rencana Terdekat tanpa terpotong jumlah baris. Tombol PDF Kalender &amp; Tabel di kartu notifikasi Dashboard membuat output cetak landscape A4 kop hijau berisi kalender 50 hari berwarna kategori, daftar Rencana Terdekat, dan tabel Wilayah Kunjungan &amp; Cakupan Customer bulan yang sedang dibuka, lengkap tanggal cetak; alurnya sama seperti laporan lain, unduh HTML lalu Cetak → Simpan sebagai PDF.</p><p class="kecil">v1.6.32 mengubah latar kartu Notifikasi Jadwal 30 Hari ke Depan di Dashboard menjadi putih (keputusan ro 26 Dec 2026): judul dan tanggal kosong terbaca gelap di atas putih, sel kosong latar terang bertepi, sel jadwal tetap berwarna kategori penuh (Sosialisasi hijau, Kunjungan biru, Mobilisasi oranye) dengan teks putih. v1.6.32 juga menambah input foto di tiap poin Laporan Visit 01–11 (keputusan ro 26 Dec 2026): tiap poin punya kotak Foto poin NN dengan tombol Tambah Foto (kamera/galeri, bisa beberapa sekaligus, dikompres otomatis), thumbnail yang bisa diketuk untuk lihat besar, keterangan per foto, dan nomor Gambar NN.1, NN.2, dan seterusnya. Foto tersimpan di gudang berkas perangkat (IndexedDB) seperti foto bukti follow-up, ikut backup JSON, Terima Update gabung per foto tanpa dobel dan foto yang dihapus tidak muncul lagi dari file lama, arsip, dan snapshot; reset jadwal saja/reset kosong membersihkannya. Di pratinjau, Word .docx, dan HTML-PDF foto tampil di bawah isi poinnya masing-masing dengan caption Gambar NN.1 dan keterangannya; poin tanpa foto bersih. Daftar Laporan Visit menampilkan jumlah foto per laporan. Anggota Bisa isi &amp; edit boleh tambah foto dan keterangan, hapus foto khusus admin utama, akun Lihat saja hanya melihat. Laporan lama tanpa foto terbuka normal.</p><p class="kecil">v1.6.31 memindahkan kartu Rencana Terdekat di Dashboard tepat di bawah kartu Notifikasi Jadwal 30 Hari ke Depan (keputusan ro 26 Dec 2026), sebelum pengingat backup, validasi data, dan kartu lain; isi dan fungsinya sama.</p><p class="kecil">v1.6.30 menambah tombol Kembali ke Padang di form Jadwal Kunjungan Wilayah (keputusan ro 24 Dec 2026): satu baris tanggal kembali mulai–selesai, default sehari sesudah jadwal terakhir, tombolnya membuat jadwal kategori Mobilisasi wilayah Padang kegiatan Kembali ke Padang status Rencana (bisa diganti Terjadwal lewat tombol Jadikan Terjadwal), tampil oranye Mobilisasi Padang di kalender, ikut backup/Terima Update gabung dan log; akun Lihat saja tidak bisa. v1.6.29 memindahkan waktu ke penjelasan visit (keputusan ro 24 Dec 2026): jam mulai dan estimasi durasi dihapus dari daftar Jadwal &amp; Hasil, form Jadwal Kunjungan Wilayah, dan Edit Detail jadwal, sehingga jadwal cukup wilayah, kategori, rentang tanggal, kegiatan, dan status. Jam mulai dan durasi hari acara sekarang diisi di form Laporan Visit bagian 01 Identitas visit, tersimpan di laporan visit, dan tampil di output laporan visit; nilai jam/durasi lama dari kunjungan terbaca sebagai isian awal dan data lama tetap aman.</p><p class="kecil">v1.6.28 menghapus Urutan rute dari tampilan daftar Jadwal &amp; Hasil dan form Edit Detail (keputusan ro 24 Dec 2026; data urutan lama tetap terbaca, tidak ditampilkan/diminta lagi) dan membuat nama jadwal wilayah mengikuti kategorinya: Mobilisasi tampil "Mobilisasi &lt;Wilayah&gt;", Sosialisasi "Sosialisasi &lt;Wilayah&gt;", Kunjungan "Kunjungan &lt;Wilayah&gt;" di daftar jadwal, kalender Dashboard/Notifikasi 30 hari, tabel Wilayah Kunjungan &amp; Cakupan Customer, Laporan Visit, dan laporan, chip kategori tetap. Form Jadwal Kunjungan Wilayah memberi peringatan kecil bila kegiatan mengandung kata perjalanan/mobilisasi tetapi kategori masih Sosialisasi/Kunjungan, menyarankan kategori Mobilisasi untuk perjalanan supaya kalender tampil Mobilisasi oranye; kategori tidak diubah otomatis.</p><p class="kecil">v1.6.27 menambah tombol Jadikan Terjadwal (keputusan ro 24 Dec 2026): jadwal berstatus Rencana bisa sekali tekan diubah menjadi Terjadwal dari kolom Aksi daftar Jadwal &amp; Hasil Kunjungan, tabel Wilayah Kunjungan &amp; Cakupan Customer di Dashboard, dan panel Lampiran Estimasi Customer Wilayah; perubahan langsung tersimpan, tercatat di Log Aktivitas, chip status berubah biru, dan kalender tetap berwarna kategori. Jadwal Terjadwal bisa dikembalikan ke Rencana dengan tombol Kembalikan ke Rencana, jadwal Selesai tidak berubah, dan akun Lihat saja tidak bisa mengubah status.</p><p class="kecil">v1.6.26 mengoreksi status Rencana (keputusan ro 24 Dec 2026): Rencana = sudah masuk jadwal tetapi masih bisa berubah, jadi tampil sama seperti Terjadwal di kalender Dashboard, kalender Notifikasi 30 Hari ke Depan, tabel Wilayah Kunjungan &amp; Cakupan Customer, Lampiran Estimasi Customer Wilayah, dan daftar Laporan Visit, dengan seluruh rentang tanggalnya terisi warna kategori penuh. Chip status tetap beda warna: Rencana abu-abu, Terjadwal biru, Selesai hijau. KPI tetap hanya menghitung Selesai.</p><p class="kecil">v1.6.25 memperbaiki kalender Dashboard (keputusan ro 24 Dec 2026): jadwal kunjungan rentang beberapa hari sekarang seluruh tanggal rentangnya terisi warna kategori (Sosialisasi hijau, Kunjungan biru, Mobilisasi oranye, kategori lain abu-abu), bukan hanya tanggal mulai yang berwarna, lengkap dengan angka tanggal dan nama wilayah yang tetap terbaca. Tanggal dengan beberapa jadwal beda kategori tampil pita beberapa warna plus titik penanda tiap kategori. Status Rencana tetap tidak tampil di kalender dan legenda kategori tetap ada.</p><p class="kecil">v1.6.24 menetapkan status jadwal kunjungan menjadi Rencana, Terjadwal, dan Selesai (keputusan ro 24 Dec 2026) di form Jadwal Kunjungan Wilayah dan Edit Detail kunjungan: Rencana = rencana awal belum pasti, Terjadwal = sudah pasti tanggal, Selesai = sudah dilakukan; status Batal lama tetap terbaca bila data lama memakainya. Chip status beda warna: Rencana abu-abu, Terjadwal biru, Selesai hijau. Kalender Dashboard, tabel cakupan, dan Lampiran Estimasi Customer Wilayah hanya menampilkan Terjadwal dan Selesai, status Rencana tidak masuk estimasi terjadwal; daftar Laporan Visit tetap Terjadwal/Selesai dan KPI tetap hanya menghitung Selesai. Laporan menampilkan status apa adanya.</p><p class="kecil">v1.6.23 menambah opsi Reset Jadwal Saja (keputusan ro 24 Dec 2026) di menu Rencana Kunjungan dan di Lainnya dekat Reset Kosongkan, khusus admin dengan konfirmasi dua langkah yang menyebut persis yang dihapus dan yang tetap. Yang dihapus: semua jadwal kunjungan (wilayah dan customer lama), semua follow-up, dan Laporan Visit yang menempel pada jadwal itu supaya tidak yatim, dicatat sebagai penanda hapus (tombstone) supaya Terima Update gabung tidak menghidupkan lagi, dan tercatat di Log Aktivitas. Yang tetap utuh: Master List customer lengkap (nama, wilayah, kategori, PIC, status, prioritas, Total Order, kontak), Data Tim Sales/rekap penjualan, target KPI, kategori kegiatan, akun, sesi login, dan log. Akun anggota dan Lihat saja tidak bisa memakai tombol ini.</p><p class="kecil">v1.6.22 menghapus kartu Pilih Customer untuk Direncanakan dari menu Rencana Kunjungan (keputusan ro 24 Dec 2026): menu langsung Jadwal Kunjungan Wilayah, Jadwal &amp; Hasil, dan Follow-up, flow audit atasan tetap ada. Form Jadwal Kunjungan Wilayah sekarang dropdown wilayah dari Master List yang sudah masuk plus tambah wilayah baru ketik bebas (cakupan customer 0 dulu), kategori Sosialisasi/Kunjungan/Mobilisasi, dan rentang waktu Tanggal Mulai–Tanggal Selesai (1 hari boleh sama); Mobilisasi adalah kategori jadwal sendiri yang bisa 1 hari atau rentang hari, bukan sisipan. Kalender Dashboard memberi penanda warna kategori di semua tanggal rentang, tabel Wilayah Kunjungan &amp; Cakupan Customer menampilkan rentang tanggal dan penjelasan customernya (jumlah + nama customer teratas wilayah itu), klik baris membuka daftar lengkap. Laporan menampilkan rentang tanggal kunjungan wilayah dan Lampiran Estimasi Customer Wilayah tetap ikut. Data lama satu tanggal/per customer tetap terbaca.</p><p class="kecil">v1.6.21 mengelompokkan sidebar menjadi dua konsep satu sistem (keputusan ro 24 Dec 2026): Dashboard sendiri paling atas, lalu Agronomis (Rencana Kunjungan + Follow-up, Laporan Visit, Peta Rute Kunjungan, Target &amp; Realisasi KPI, Mobilisasi &amp; Jarak Perjalanan, Prakiraan Cuaca, Kalender Tahunan, Riwayat per Tempat), Sales (Master List Tempat dan menu sidebar Data Tim Sales yang membuka template RKB, template Laporan Periode, impor isian tim sales, dan Rekap Penjualan Tim Sales yang sama seperti mode Data Tim Sales di menu Laporan), Laporan (Laporan, Arsip Periode / Tahun), dan Lainnya (Info Login, Log Aktivitas khusus admin, Lainnya: PWA, Backup &amp; Uji). Dasar datanya tetap master customer yang sama untuk kunjungan agronomis dan RKB/laporan sales; semua menu lama tetap berfungsi, hanya pengelompokan tampilannya yang berubah.</p><p class="kecil">v1.6.20 menambah kategori kegiatan bawaan Mobilisasi (keputusan ro 24 Dec 2026), jadi pilihan kategori saat bikin jadwal kunjungan sekarang Kunjungan, Sosialisasi, dan Mobilisasi — di form Jadwal Kunjungan Wilayah, Edit Detail kunjungan, dan pilihan kategori lain; kategori tambahan sendiri tetap bisa ditambah dan kategori bawaan tidak bisa dihapus. Kalender Dashboard memberi penanda berwarna per kategori kunjungan terjadwal hari itu (Sosialisasi hijau, Kunjungan biru, Mobilisasi oranye, kategori lain abu-abu) dengan legenda warna di bawah kalender; tanggal dengan beberapa kategori menampilkan beberapa penanda warna, nama wilayah tetap tampil. Tabel Wilayah Kunjungan &amp; Cakupan Customer menambah kolom Kategori dengan chip berwarna sama, dan chip kategori berwarna sama tampil di Jadwal &amp; Hasil serta daftar Laporan Visit. Data lama kategori Kunjungan/Sosialisasi dan kategori lain tetap terbaca.</p><p class="kecil">v1.6.19 menambah kunjungan per wilayah (keputusan ro 24 Dec 2026): nama KUD/customer tetap di Master List, jadwal kunjungan cukup ambil wilayahnya lewat form Jadwal Kunjungan Wilayah di menu Rencana Kunjungan (tanggal, wilayah dari daftar Master List atau ketik bebas, kategori, kegiatan, status) tanpa wajib memilih customer. Dashboard menampilkan kalender bulan berjalan dengan tanggal terjadwal berpenanda merah + nama wilayah, di bawahnya tabel Wilayah Kunjungan &amp; Cakupan Customer; klik tanggal/baris membuka Lampiran Estimasi Customer Wilayah (customer Master List wilayah itu urut Total Order, yang terjadwal ditandai Terjadwal, sisanya Estimasi). Lampiran estimasi yang sama ikut Laporan Rencana Kunjungan, Laporan Terpadu, Laporan Jadwal Kunjungan, dan Laporan Visit (rencana belum bertanggal tidak masuk). Kunjungan lama per customer tetap terbaca, wilayahnya dari customer. Master List, menu Data Tim Sales (template RKB + Laporan Periode mingguan/bulanan/triwulan + impor isian tim sales) tidak diubah: master customer tetap sumber RKB/laporan mingguan sales dan cakupan estimasi.</p><p class="kecil">v1.6.18 menambah bagian 09. Permintaan / PO hasil sosialisasi di Laporan Visit (form jadi 01–11): status Belum ada permintaan/Ada permintaan/Sudah PO/Batal, baris produk bisa lebih dari satu (produk, jumlah, tanggal permintaan, target/tanggal PO, catatan), rekap bulan ini di menu Laporan Visit, permintaan yang belum jadi PO masuk follow-up tanpa dobel dan tertutup saat Sudah PO/Batal, ikut backup/Terima Update gabung dan output Word/HTML-PDF. Data lama tanpa bagian ini terbuka normal dengan status Belum ada permintaan.</p><p class="kecil">v1.6.17 menambah Rekap Penjualan Tim Sales di menu Laporan → Data Tim Sales: file rekap penjualan per sales/wilayah/produk/tren bulanan (bukan per customer, jadi tidak masuk Master List) diimpor sebagai paket JSON dengan pratinjau dulu, lalu Gabungkan Data; kunci wilayah + periode membuat impor ulang file yang sama memperbarui rekap yang ada, tidak dobel. Rekap tersimpan tampil sebagai tabel per sales, per wilayah, per produk/formula, dan tren bulanan, ikut backup, Terima Update gabung, arsip, dan penanda hapus; akun Lihat saja tidak boleh impor dan hapus rekap hanya admin. v1.6.16 mengelompokkan menu sidebar/nav (desain ACC ro 23 Dec 2026): Dashboard sendiri paling atas, lalu Customer &amp; Rencana (Master List Tempat, Rencana Kunjungan + Follow-up, Laporan Visit, Peta Rute Kunjungan), Kinerja &amp; Perjalanan (Target &amp; Realisasi KPI, Mobilisasi &amp; Jarak Perjalanan, Prakiraan Cuaca, Kalender Tahunan, Riwayat per Tempat), Laporan (Laporan, Arsip Periode / Tahun), dan Lainnya (Info Login, Log Aktivitas khusus admin, Lainnya: PWA, Backup &amp; Uji). Semua menu tetap ada dan berfungsi, hanya tampilan yang dikelompokkan. v1.6.15 menambah menu baru 📝 Laporan Visit (keputusan ro 23 Dec 2026): daftar kunjungan terjadwal/selesai dengan status laporan Belum/Sudah diisi, form per kunjungan tersimpan di sistem (identitas & profil otomatis, tujuan dan agenda, peserta sosialisasi dengan jumlah otomatis, materi & pokok pembahasan, kondisi di lapangan, diskusi/tanya jawab, kebutuhan & pembahasan produk & respon, hasil kesimpulan & keputusan, tindak lanjut yang ikut jadi follow-up customer tanpa dobel, dokumentasi, kesimpulan), pratinjau + unduh Word .docx/HTML-PDF laporan visit campuran sosialisasi kop hijau, Lampiran Observasi Kebun A–H tetap di akhir dengan pilihan ikutkan/tanpa; data laporan visit ikut backup, Terima Update gabung, arsip, dan penanda hapus. Laporan Visit Customer di menu Laporan memakai data form yang sama. v1.6.14 menyertai tabel isian kosong pada Lampiran Observasi Kebun A–H di Laporan Hasil Visit Customer (Area Statement, Topografi, Pengamatan fisik tanaman, Perawatan tanaman, Hasil Sensus Produksi, Perkiraan Losses Panen Tahunan, Temuan dan Tindak lanjut, Kesimpulan dan saran), siap diisi di Word/PDF. v1.6.13 mengubah Laporan Periode Tim Sales dan RKB Visit List Tim Sales sesuai keputusan ro 23 Dec 2026: dua format itu kebutuhan tim sales, mereka yang mengisi, jadi bukan lagi output laporan kita. Menu Laporan sekarang punya bagian Data Tim Sales: unduh template kosong CSV (dan Word) Laporan Periode mingguan/bulanan/triwulan + RKB Visit List untuk diisi tim sales, lalu Impor Data Tim Sales menerima file CSV isian mereka dengan pratinjau dulu (baris terbaca, customer baru vs sudah ada, rencana baru vs sudah ada, yang tidak terbaca) sebelum Gabungkan. Customer baru masuk Master List (kategori/PIC/status/prioritas ikut bila kolomnya diisi), rencana visit masuk rencana kunjungan + follow-up tanpa dobel (kunci customer+tanggal+PIC), progres/status memperbarui follow-up terkait; Batal tidak mengubah apa-apa dan akun Lihat saja tidak boleh impor. v1.6.12 memperbaiki layar blank v1.6.11 saat membuka data lama (konstanta kategori/PIC/status/prioritas customer sekarang dimuat sebelum normalisasi data, jadi customer lama tanpa field baru terbuka normal, data tidak berubah). v1.6.11 menambah master customer per PIC (arahan bapak, ACC ro 23 Dec 2026): tiap customer di Master List bisa diisi kategori (KUD/Retail/Corporate), PIC customer, status (Existing/Repeat Order/Sesekali Beli/Belum Pernah Beli), dan prioritas sosialisasi (Segera ditandai merah/Biasa) — tampil di Master List dan Pilih Customer, bisa difilter di keduanya, dan ikut backup/gabung; data lama tanpa isian ini tetap aman (kosong/Biasa) dan impor customer tidak menghapusnya. Menu Laporan menambah tiga format tim sales: Laporan Periode Tim Sales (Mingguan/Bulanan/Triwulan: ringkasan capaian visit, tabel per PIC dan per wilayah, progres 4 kelompok status customer, kendala dari follow-up belum selesai/menunggu respons, tindak lanjut), RKB Visit List Tim Sales per bulan dan PIC (tanggal rencana, customer, wilayah, PIC, tujuan visit, keterangan follow up, progres), dan Laporan Visit Customer 10 poin kop hijau terisi otomatis dari customer/kunjungan/follow-up plus lampiran observasi A–H opsional. Ketiganya bisa diunduh Word .docx, HTML untuk PDF, dan template kosong Word untuk diisi tim sales. v1.6.10 mengubah semua output Word menjadi .docx dan Excel menjadi .xlsx asli format Office 2021 (OOXML, dibuat di perangkat tanpa internet): Word Laporan Terpadu, Laporan Rencana Kunjungan, dan Laporan Jadwal Kunjungan — termasuk gambar peta yang tertanam di dalam file Word — serta Excel database di paket ZIP (satu sheet per tabel: Master List, Kunjungan, Follow-up, Mobilisasi Km, KPI 12 Bulan). Isi laporan, kop Periode/Tahun/PIC, tabel, nama file dasar, dan alur unduh tetap sama; PDF, CSV, ZIP, dan JSON tidak berubah. v1.6.9 menambah Terima Update gabung: menerima file backup sekarang menampilkan pratinjau gabung dulu — data baru ditambahkan, data sama yang isinya beda diambil yang terakhir diubah, data yang cuma ada di perangkat ini tetap tidak hilang, dan data yang sudah dihapus di file ikut terhapus (penanda hapus ikut di backup) — lalu tekan Gabungkan Data, atau Timpa Semua untuk cara lama. Data lama tanpa jam ubah tidak ditimpa/dihapus diam-diam, melainkan dipertahankan dan ditandai di pratinjau. v1.6.8 memindahkan foto bukti follow-up (dan bukti nota lama dari data anggaran, termasuk salinannya di arsip periode dan snapshot lokal) dari penyimpanan data ke gudang berkas browser (IndexedDB) di perangkat ini, supaya penyimpanan data tidak cepat penuh oleh foto; foto lama berpindah otomatis saat aplikasi dibuka, tampilan dan cara tambah/hapus foto tidak berubah, foto tetap dikompres otomatis seperti sebelumnya, dan backup JSON tetap membawa foto. v1.6.6 membatasi Log Aktivitas hanya untuk admin utama (username admin): anggota Bisa isi &amp; edit maupun Lihat saja — termasuk yang jabatannya Admin — tidak melihat menu/tombol Log Aktivitas dan tidak bisa membuka halamannya lewat nav, tombol, maupun hash/route langsung; pencatatan log tetap berjalan di belakang untuk admin. v1.6.5 menutup celah hak akses: perubahan tampilan laporan/cuaca akun Lihat saja (PIC, periode, pilihan kunjungan, wilayah cuaca) hanya berlaku selama sesinya — saat keluar atau ganti pengguna, data dimuat ulang dari penyimpanan sehingga perubahan itu tidak ikut tersimpan ketika pengguna berikutnya menyimpan. v1.6.4 menambah hak akses dan tombol Minta PPT. v1.6.3: tombol 📊 Minta PPT ke Ethéa di Laporan (Terpadu, Rencana Kunjungan, Jadwal Kunjungan) membuat satu paket JSON dari laporan yang sedang aktif — baris kunjungan terpilih/terfilter, KPI periode, rute &amp; total km, cuaca yang sudah tersimpan, dan follow-up terkait — untuk di-share/diunduh lalu dikirim ke Nagisa, yang membuatkan PPT di Google Slides. Laporan kosong tidak membuat paket. Format laporan lama tidak berubah. v1.6.3 menambah hak akses login untuk tim dengan data bersama satu kunci (anggota login melanjutkan data yang ada): admin utama (admin) selalu akses penuh dan satu-satunya yang bisa Kelola Pengguna, hapus data, reset data, dan restore; anggota default Bisa isi &amp; edit (tambah/edit/simpan/impor boleh, hapus/reset tidak), atau Lihat saja (lihat/cari/filter/ekspor/laporan boleh, tambah/edit/simpan/impor/hapus/reset ditolak). Pengguna lama tanpa hak akses dianggap Bisa isi &amp; edit. Info Login menampilkan username, peran/hak akses, dan Data bersama tim; log mencatat username, hak akses, dan aksi termasuk perubahan hak akses dan reset password. v1.5.6: follow-up muncul otomatis setelah customer dipilih/direncanakan (Buat Rencana Bulan Ini dan Impor Hasil Audit membuat satu follow-up per rencana, tidak dobel, terhubung ke kunjungannya) dengan alur status Dijadwalkan → Sudah Dihubungi → Sudah Follow Up → Menunggu Respons → Selesai, plus Batal; status lama Baru/Diproses terbaca sebagai Dijadwalkan/Sudah Follow Up. Daftar Follow-up Kegiatan bisa difilter per status dan urut mengikuti alur, laporan terpadu dan ekspor CSV follow-up memakai status baru. v1.5.5 menyesuaikan KPI dengan kategori kegiatan yang ada saja: kartu, form target, rekap 12 bulan, KPI Periode Laporan Terpadu, dan ekspor hanya per kategori (awal Kunjungan dan Sosialisasi, kategori tambahan sendiri otomatis ikut) plus Total Kegiatan Selesai, dihitung dari kegiatan Selesai saja; kartu/target Tempat Order 2+, Total Order Terkunjungi, dan Laporan Selesai dihapus (data lama tetap di backup). v1.5.4 membuat format Rencana Kunjungan persis contoh ro: judul Rencana Kunjungan, kepala Periode/Tahun/Wilayah, judul tabel Rencana Kunjungan yang Akan Dilakukan tanpa keterangan tambahan. v1.5.3 membuat isi Laporan Rencana Kunjungan otomatis mengikuti Master List (semua customer urut Total Order terbanyak, filter provinsi/minimal order/cari tetap berlaku; bulan, tanggal, kegiatan, kategori, status kosong untuk diisi manual atau terisi dari rencana yang sudah dibuat). v1.5.2 menghapus form Buat Rencana Kunjungan satuan di bawah Pilih Customer (rencana dibuat dari Pilih Customer dan hasil audit atasan), bagian Follow-up Kegiatan tetap ada untuk tindak lanjut terkait kegiatan. v1.5.1 menghapus bagian Tempat Belum Ada Rencana dari Laporan Rencana Kunjungan dan mengganti judul tabelnya menjadi Rencana Kunjungan yang Akan Dilakukan. v1.5.0 menerapkan flow audit atasan dan menghapus fitur anggaran: menu Anggaran Perjalanan diganti Mobilisasi &amp; Jarak Perjalanan — total km otomatis dari titik awal Padang (bisa diganti) lanjut ke tempat terdekat berikutnya, jarak haversine dari koordinat GPS atau perkiraan titik tengah wilayah, km per rute bisa diubah manual. Kategori kegiatan awalnya hanya Kunjungan dan Sosialisasi, bisa tambah kategori sendiri; KPI dihitung hanya dari kegiatan Selesai dirinci per kategori dengan target per kategori per bulan. Impor Hasil Audit menerima file CSV/JSON berisi nama, tanggal, kontak, kategori, kegiatan dengan pratinjau, mengisi kontak ke Master List dan membuat/memperbarui rencana bertanggal tanpa dobel; template hasil audit bisa diunduh untuk diisi atasan. Data anggaran lama tetap tersimpan di backup tetapi tidak ditampilkan lagi. v1.4.9 membuat filter wilayah mengikuti provinsi (Master List, Pilih Customer, Laporan Rencana Kunjungan): pilih Semua provinsi atau kab/kota di bawahnya. v1.4.8 menghapus daftar nama tempat belum/lama tidak dikunjungi dari Notifikasi Dashboard. v1.4.7 menyamakan kolom kedua tabel Laporan Rencana Kunjungan (Bulan, Tanggal, Tempat, Wilayah, Kegiatan, Kontak, Total Order, Status) dan menambahkan filter laporan: wilayah, minimal Total Order, dan cari customer — berlaku untuk pratinjau dan file yang diunduh, urutan tetap Total Order terbanyak. v1.4.6 membuat output laporan landscape A4 (cetak/PDF dari aplikasi, HTML laporan, paket ZIP, dan Word Laporan Rencana Kunjungan + Laporan Terpadu) dan kolom Kontak yang kosong tampil kosong, tidak lagi tanda -. v1.4.5 menerapkan flow rencana dari Total Order: menu Rencana Kunjungan diawali daftar Pilih Customer urut Total Order terbanyak ke terkecil dengan filter wilayah/status rencana/minimal order/cari, centang banyak customer lalu Buat Rencana Bulan Ini (per bulan, tanggal &amp; kegiatan menyusul setelah jadwal pasti pimpinan, tidak dobel), tombol Edit Detail untuk kegiatan/jam/urutan/durasi/status manual, jadwal dan Laporan Rencana Kunjungan urut Total Order terbesar dalam bulannya. Kunci jadwal (Tentukan Tanggal, notifikasi 30 hari, kalender) sama seperti sistem awal. v1.4.4 mengganti Status Order menjadi angka Total Order di Master List (urut terbesar, chip Total Order di kartu rencana), menambah Impor Customer dengan pratinjau (nama sama diperbarui wilayah &amp; total ordernya, tidak dobel), tabel Laporan Terpadu menjadi Bulan/Tanggal/Tempat/Wilayah/Total Order/Status tanpa ringkasan periode, dan KPI Repeat/Prospek menjadi Tempat Order 2+ dan Total Order Terkunjungi. Status order lama tetap tersimpan di backup tetapi tidak ditampilkan. v1.4.3 memisahkan Bulan, Tahun, dan Tanggal di form rencana: tanggal boleh kosong untuk rencana awal per bulan (tampil "Belum ditentukan" di Laporan Rencana Kunjungan), lalu ditentukan menyusul lewat tombol Tentukan Tanggal. v1.4.2 membuat desa cuaca tempat otomatis mengikuti kolom Wilayah: isi nama desa (cth Surantih), saat Simpan sistem mencari desa itu dan memakainya untuk cuaca kartu kunjungan; kalau ada beberapa desa bernama sama, pilih lewat tombol Cari Desa Cuaca. v1.4.1 memperbaiki target KPI supaya tersimpan terpisah per bulan dan tahun. v1.4.0 menambah login lokal, Info Login, Kelola Pengguna, dan Log Aktivitas sama AgroCore; data tetap real kosong seperti v1.3.2 (data lama &amp; data contoh dikosongkan satu kali, termasuk arsip dan snapshot). Data baru yang kamu isi sesudahnya tersimpan normal. Reset mengosongkan semua data rencana kerja di perangkat ini, tetapi akun, sesi login, dan log aktivitas tetap ada.</p><div class="baris"><button class="btnMerah" onclick="resetJadwalSaja()">Reset Jadwal Saja</button><button class="btnMerah" onclick="kosongkan()">Reset Kosongkan</button></div><p class="kecil">Reset Jadwal Saja hanya menghapus jadwal kunjungan, follow-up, dan Laporan Visit terkait; Master List customer tidak ikut terhapus. Reset Kosongkan menghapus semua data termasuk master.</p>'
 
   +'</div>';
  return h+'</div>';
