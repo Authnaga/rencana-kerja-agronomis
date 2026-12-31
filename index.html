@@ -101,17 +101,214 @@ body.belumLogin #loginGate{display:flex;min-height:100vh;align-items:center;just
 .logItem p{margin:7px 0;overflow-wrap:anywhere}.logItem{min-width:0}.logMeta{font-size:12px;opacity:.78;overflow-wrap:anywhere}
 @media(max-width:520px){.loginCard{padding:22px 18px}.inforow{flex-direction:column;gap:2px}.inforow .v{text-align:left}}
 @page{size:A4 landscape;margin:10mm}@media print{aside,.btn,.btn2,.btnMerah,.btnKeluar,.kepala .baris,.banner,.toast,.modalOverlay,#loginGate{display:none!important}section{display:block!important}.layout{grid-template-columns:1fr}}
-</style><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#14432c"><meta name="mobile-web-app-capable" content="yes"><link rel="apple-touch-icon" href="icon-192.png"></head><body class="belumLogin">
+</style><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#14432c"><meta name="mobile-web-app-capable" content="yes"><link rel="apple-touch-icon" href="icon-192.png">
+<style id="tema-fw-v1">
+/* === Full-width layar (31 Des 2026): tidak ada kolom sempit di tengah.
+   HP memenuhi lebar layar; laptop melebar sampai 1600px. === */
+@media screen{
+ html,body{width:100%;max-width:none}
+ body{overflow-x:hidden}
+ .app,.shell,.layout,.wrap{width:100%;max-width:1600px;margin-left:auto;margin-right:auto;box-shadow:none}
+ main{width:100%}
+ .topbar-in,.top-row{max-width:1600px}
+ img,video,canvas{max-width:100%}
+}
+@media screen and (max-width:1023px){
+ .app,.shell,.layout,.wrap,main,.topbar-in,.top-row{max-width:none!important;width:100%!important;margin-left:0!important;margin-right:0!important}
+ body{margin:0}
+}
+
+@media screen{
+ body{background:var(--bg,#f6f0e0);color:var(--ink,var(--fg,var(--teks,#1c2a1e)))}
+ .app{background:var(--bg,#f6f0e0)}
+ #temaBtn{position:fixed;right:12px;bottom:88px;z-index:9998;border:1px solid var(--line,var(--border,#ddd));
+  background:var(--card,#fff);color:var(--ink,var(--fg,#1c2a1e));border-radius:999px;padding:9px 14px;
+  font:600 13px system-ui,sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.18);cursor:pointer}
+ #temaPanel{position:fixed;inset:auto 0 0 0;z-index:9999;background:var(--card,#fff);
+  color:var(--ink,var(--fg,#1c2a1e));border-top:1px solid var(--line,#ddd);border-radius:20px 20px 0 0;
+  padding:18px 18px calc(18px + env(safe-area-inset-bottom));box-shadow:0 -8px 32px rgba(0,0,0,.25);
+  font-family:system-ui,sans-serif;max-height:82dvh;overflow:auto}
+ #temaPanel h3{margin:0 0 4px;font-size:17px}
+ #temaPanel p{margin:0 0 12px;font-size:13px;opacity:.75}
+ .tema-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px;margin-bottom:14px}
+ .tema-sw{border:2px solid transparent;border-radius:14px;padding:10px 8px;cursor:pointer;
+  font:600 12px system-ui,sans-serif;text-align:left;color:#1c2a1e}
+ .tema-sw.aktif{border-color:var(--ink,#1c2a1e)}
+ .tema-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+ .tema-mode{border:1px solid var(--line,#ddd);background:transparent;color:inherit;border-radius:999px;
+  padding:8px 14px;font:600 13px system-ui,sans-serif;cursor:pointer}
+ .tema-mode.aktif{background:var(--primary,var(--green,#14532d));color:#fff;border-color:transparent}
+ #temaTutup{width:100%;border:0;border-radius:12px;padding:12px;font:700 14px system-ui,sans-serif;
+  background:var(--primary,var(--green,#14532d));color:#fff;cursor:pointer}
+ html[data-tema-gelap="1"] .card,html[data-tema-gelap="1"] .panel,html[data-tema-gelap="1"] .sheet,
+ html[data-tema-gelap="1"] .modal,html[data-tema-gelap="1"] .box,html[data-tema-gelap="1"] .item,
+ html[data-tema-gelap="1"] .stat,html[data-tema-gelap="1"] .tl-item,html[data-tema-gelap="1"] dialog{
+  background:var(--card)!important;color:var(--ink)!important;border-color:var(--line)!important}
+ html[data-tema-gelap="1"] input,html[data-tema-gelap="1"] select,html[data-tema-gelap="1"] textarea{
+  background:#161c1f!important;color:var(--ink)!important;border-color:var(--line)!important}
+ html[data-tema-gelap="1"] table{color:var(--ink)}
+}
+
+ html[data-tema-paket="1"] body{background:var(--tema-latar,var(--bg))}
+ html[data-tema-paket="1"] .app{background:transparent}
+ html[data-tema-paket="1"] body{font-family:var(--tema-font,inherit)}
+ #temaPanel h4{margin:4px 0 8px;font-size:14px}
+@media print{#temaBtn,#temaPanel{display:none!important}}
+</style>
+<script id="tema-fw-v1-js">
+(function(){
+ var KUNCI="tema-rencana-kerja-v1";
+ var TEMA={
+  hijau:{label:"Hijau Pastel",utama:"#177245",lembut:"#b7e4c7",latar:"#eef7f0"},
+  biru:{label:"Biru Pastel",utama:"#1d5fa8",lembut:"#bfdbfe",latar:"#eef4fc"},
+  ungu:{label:"Ungu Pastel",utama:"#6d28d9",lembut:"#ddd6fe",latar:"#f4f0fc"},
+  oranye:{label:"Oranye Pastel",utama:"#c2410c",lembut:"#fed7aa",latar:"#fdf3e7"},
+  merah:{label:"Merah Pastel",utama:"#b91c1c",lembut:"#fecaca",latar:"#fdf0f0"},
+  kuning:{label:"Kuning Pastel",utama:"#a16207",lembut:"#fde68a",latar:"#fdf8e3"},
+  pink:{label:"Pink Pastel",utama:"#be185d",lembut:"#fbcfe8",latar:"#fdf0f6"},
+  toska:{label:"Toska Pastel",utama:"#0f766e",lembut:"#99f6e4",latar:"#e9f8f5"},
+  cokelat:{label:"Cokelat Pastel",utama:"#92400e",lembut:"#e7c9a9",latar:"#f8f1e7"},
+  abu:{label:"Abu Pastel",utama:"#4b5563",lembut:"#e5e7eb",latar:"#f3f4f6"},
+  "hitam-emas":{label:"Hitam Emas",utama:"#d4af37",lembut:"#3a2f14",latar:"#12100c",pekat:1,kartu:"#1e1a12",teks:"#f5ecd7",redup:"#c9b98a",garis:"#4a3d1c"},
+  navy:{label:"Navy",utama:"#7db3f5",lembut:"#1d3a63",latar:"#0b1526",pekat:1,kartu:"#13223c",teks:"#e8f0fc",redup:"#a9c0dd",garis:"#2a4568"}
+ };
+
+ var PAKET={
+  "formal-hijau":{label:"Formal Hijau (Bawaan)",utama:"#177245",lembut:"#b7e4c7",latar:"#eef7f0",grad:"linear-gradient(160deg,#f2f8f0,#e2f0e0 55%,#cfe6cf)",font:"tegas"},
+  "sawit-pagi":{label:"Kebun Sawit Pagi",utama:"#1d6a4a",lembut:"#b7e4c7",latar:"#eaf7e4",grad:"linear-gradient(165deg,#eaf7e4,#cdeecf 45%,#a8dcb0)",font:"tegas"},
+  "cewe-topi":{label:"Cewek Topi Biru Kebun",utama:"#1d5fa8",lembut:"#bfdbfe",latar:"#eaf3fd",grad:"linear-gradient(160deg,#eef6ff,#d7ebff 55%,#bcd9fb)",font:"bulat"},
+  "cewe-pink":{label:"Cewek Rambut Pink",utama:"#be185d",lembut:"#fbcfe8",latar:"#fdf0f6",grad:"linear-gradient(160deg,#fff0f6,#ffe0ee 55%,#ffc9df)",font:"bulat"},
+  "cewe-sakura":{label:"Cewek Sakura Lavender",utama:"#7c3aed",lembut:"#e9d5ff",latar:"#f7f0fd",grad:"linear-gradient(160deg,#fdf2f8,#f3e8ff 55%,#e9d5ff)",font:"bulat"},
+  "pink-pastel-seragam":{label:"Pink Pastel Seragam",utama:"#db2777",lembut:"#fbcfe8",latar:"#fff0f6",grad:"linear-gradient(160deg,#fff0f6,#ffe4ef 55%,#ffd6e7)",font:"bulat"},
+  "cool-neon":{label:"Cool Neon",utama:"#22d3ee",lembut:"#164e63",latar:"#0a1620",pekat:1,kartu:"#10222e",teks:"#e6fbff",redup:"#9fd8e8",garis:"#1e4256",grad:"linear-gradient(160deg,#0a1620,#0d2436 55%,#123a4d)",font:"tegas"},
+  "abstrak":{label:"Abstrak Warna-Warni",utama:"#7c3aed",lembut:"#fde68a",latar:"#fdf6ec",grad:"linear-gradient(135deg,#fdf2f8,#fef3c7 40%,#dbeafe 75%,#dcfce7)",font:"bulat"},
+  "sawit-senja":{label:"Kebun Sawit Senja",utama:"#b45309",lembut:"#fcd9a8",latar:"#fdf3e3",grad:"linear-gradient(165deg,#fdf3e3,#fbe3bb 45%,#f5c98a)",font:"tegas"},
+  "hutan-hujan":{label:"Hutan Hujan",utama:"#166534",lembut:"#a7d7b5",latar:"#e9f5ec",grad:"linear-gradient(165deg,#e9f5ec,#cdeeda 50%,#a3d9b1)",font:"tegas"},
+  "langit-malam":{label:"Langit Malam Bintang",utama:"#facc15",lembut:"#2b3566",latar:"#0d1230",pekat:1,kartu:"#171e45",teks:"#eef0ff",redup:"#b3baf0",garis:"#333d7a",grad:"linear-gradient(170deg,#0d1230,#1a2150 55%,#2b3566)",font:"elegan"},
+  "kopi-susu":{label:"Kopi Susu",utama:"#92400e",lembut:"#e7c9a9",latar:"#f8f1e7",grad:"linear-gradient(160deg,#faf3e8,#f0e0c8 55%,#e2c69c)",font:"elegan"},
+  "laut-toska":{label:"Laut Toska",utama:"#0f766e",lembut:"#99f6e4",latar:"#e9f8f5",grad:"linear-gradient(165deg,#e9f8f5,#c2f0e6 50%,#8fe3d4)",font:"tegas"},
+  "hitam-emas-elegan":{label:"Hitam Emas Elegan",utama:"#d4af37",lembut:"#3a2f14",latar:"#12100c",pekat:1,kartu:"#1e1a12",teks:"#f5ecd7",redup:"#c9b98a",garis:"#4a3d1c",grad:"linear-gradient(165deg,#12100c,#1e1a12 55%,#2c2412)",font:"elegan"},
+  "navy-profesional":{label:"Navy Profesional",utama:"#7db3f5",lembut:"#1d3a63",latar:"#0b1526",pekat:1,kartu:"#13223c",teks:"#e8f0fc",redup:"#a9c0dd",garis:"#2a4568",grad:"linear-gradient(165deg,#0b1526,#12233f 55%,#1a3358)",font:"tegas"},
+  "sakura-jepang":{label:"Sakura Jepang",utama:"#c0264d",lembut:"#fbcfe8",latar:"#fdf2f5",grad:"linear-gradient(160deg,#fff5f7,#ffe4ec 55%,#ffd1e0)",font:"elegan"},
+  "retro-krem":{label:"Retro Krem",utama:"#9a3412",lembut:"#f3d9b8",latar:"#faf3e3",grad:"linear-gradient(160deg,#faf3e3,#f5e6c8 55%,#ecd3a3)",font:"elegan"}
+ };
+ var FONT_PAKET={tegas:'"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif',
+  bulat:'ui-rounded,"SF Pro Rounded","Segoe UI",Verdana,system-ui,sans-serif',
+  elegan:'Georgia,"Times New Roman",serif'};
+ function rgb(h){return [parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)];}
+ function hex(a){return "#"+a.map(function(v){return Math.max(0,Math.min(255,Math.round(v))).toString(16).padStart(2,"0");}).join("");}
+ function campur(a,b,t){var x=rgb(a),y=rgb(b);return hex(x.map(function(v,i){return v+(y[i]-v)*t;}));}
+ function lum(h){var c=rgb(h).map(function(v){v/=255;return v<=0.03928?v/12.92:Math.pow((v+0.055)/1.055,2.4);});
+  return 0.2126*c[0]+0.7152*c[1]+0.0722*c[2];}
+ function kontras(a,b){var x=lum(a),y=lum(b);return (Math.max(x,y)+0.05)/(Math.min(x,y)+0.05);}
+ function gelapkan(h){var c=h;for(var i=0;i<24&&kontras("#ffffff",c)<4.5;i++)c=campur(c,"#000000",0.12);return c;}
+ function baca(){try{var t=JSON.parse(localStorage.getItem(KUNCI)||"{}");
+   return {tema:(TEMA[t.tema]||t.tema==="custom")?t.tema:"hijau",
+    warna:/^#[0-9a-fA-F]{6}$/.test(t.warna||"")?t.warna:"#177245",
+    mode:["terang","gelap","ikuti"].indexOf(t.mode)>=0?t.mode:"terang",paket:PAKET[t.paket]?t.paket:""};}
+  catch(e){return {tema:"hijau",warna:"#177245",mode:"terang",paket:""};}}
+ var st=baca();
+ function palet(){
+  if(st.paket&&PAKET[st.paket])return PAKET[st.paket];
+  if(st.tema==="custom"){var u=gelapkan(st.warna);
+   return {utama:u,lembut:campur(st.warna,"#ffffff",0.72),latar:campur(st.warna,"#ffffff",0.93)};}
+  return TEMA[st.tema];
+ }
+ function terapkan(){
+  var p=palet();
+  var gelap=!!p.pekat||st.mode==="gelap"||
+    (st.mode==="ikuti"&&window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches);
+  var bg,card,ink,muted,line,soft;
+  if(p.pekat){bg=p.latar;card=p.kartu;ink=p.teks;muted=p.redup;line=p.garis;soft=p.lembut;}
+  else if(gelap){bg=campur(p.utama,"#101416",0.86);card="#1f262b";ink="#eef3ee";
+   muted="#b7c2b8";line="#39433d";soft=campur(p.utama,"#1f262b",0.72);}
+  else{bg=p.latar;card="#ffffff";ink="#1c2a1e";muted="#5d6a5f";line=campur(p.lembut,"#ffffff",0.35);soft=campur(p.lembut,"#ffffff",0.45);}
+  var utama=p.pekat?p.utama:gelapkan(p.utama);
+  var v={"--bg":bg,"--bg2":soft,"--cream":bg,"--krem":bg,"--paper":card,"--card":card,"--kartu":card,
+   "--ink":ink,"--fg":ink,"--teks":ink,"--muted":muted,"--mut":muted,"--line":line,"--border":line,
+   "--garis":line,"--sage-line":line,"--primary":utama,"--primary-2":campur(utama,"#ffffff",0.14),
+   "--green":utama,"--green2":campur(utama,"#ffffff",0.14),"--hijau":utama,
+   "--hijau2":campur(utama,"#ffffff",0.14),"--accent":p.lembut,"--accent2":p.lembut,
+   "--accent-soft":soft,"--accent-ink":kontras("#111111",p.lembut)>=kontras("#ffffff",p.lembut)?"#111111":"#ffffff",
+   "--accent-text":gelap?p.lembut:utama,"--sage":soft,"--sage-bg":soft,"--soft":soft,
+   "--mint":soft,"--mint2":p.lembut,"--green-soft":soft,
+   "--amber-soft":gelap?"#3d3010":"#fff3d6","--amberbg":gelap?"#3d3010":"#fdf0d5",
+   "--red-soft":gelap?"#3d1d16":"#fdecea","--redbg":gelap?"#3d1d16":"#fdecea","--red-bg":gelap?"#3d1d16":"#fbeae6"};
+  var akar=document.documentElement;
+  for(var k in v)akar.style.setProperty(k,v[k]);
+  akar.setAttribute("data-tema-gelap",gelap?"1":"0");
+  var pk=(st.paket&&PAKET[st.paket])?PAKET[st.paket]:null;
+  akar.setAttribute("data-tema-paket",pk?"1":"0");
+  if(pk){akar.style.setProperty("--tema-latar",gelap&&!pk.pekat?campur(pk.utama,"#101416",0.88):pk.grad);
+   akar.style.setProperty("--tema-font",FONT_PAKET[pk.font]||FONT_PAKET.tegas);}
+  akar.style.colorScheme=gelap?"dark":"light";
+  var meta=document.querySelector('meta[name="theme-color"]');
+  if(meta)meta.setAttribute("content",bg);
+ }
+ function simpan(){try{localStorage.setItem(KUNCI,JSON.stringify(st));}catch(e){}}
+ terapkan();
+ if(window.matchMedia)matchMedia("(prefers-color-scheme: dark)")
+   .addEventListener&&matchMedia("(prefers-color-scheme: dark)").addEventListener("change",terapkan);
+ function buatPanel(){
+  if(document.getElementById("temaBtn"))return;
+  var btn=document.createElement("button");btn.id="temaBtn";btn.type="button";
+  btn.textContent="🎨 Tema";btn.setAttribute("aria-label","Ganti tema tampilan");
+  document.body.appendChild(btn);
+  btn.onclick=function(){
+   var lama=document.getElementById("temaPanel");if(lama){lama.remove();return;}
+   var panel=document.createElement("div");panel.id="temaPanel";
+   panel.setAttribute("role","dialog");panel.setAttribute("aria-label","Pilih tema");
+   var sw=Object.keys(TEMA).map(function(k){var t=TEMA[k];
+     return '<button type="button" class="tema-sw'+(st.tema===k?" aktif":"")+'" data-tema="'+k+
+      '" style="background:linear-gradient(135deg,'+t.latar+','+t.lembut+');color:'+(t.pekat?t.teks:"#1c2a1e")+'">'+
+      t.label+'</button>';}).join("");
+   var swp=Object.keys(PAKET).map(function(k){var t=PAKET[k];
+     return '<button type="button" class="tema-sw'+(st.paket===k?" aktif":"")+'" data-paket="'+k+
+      '" style="background:'+t.grad+';color:'+(t.pekat?t.teks:"#1c2a1e")+'">'+t.label+'</button>';}).join("");
+   panel.innerHTML="<h3>Tema Tampilan</h3><p>Pilihan tersimpan di perangkat ini. "+
+    "Tema Hitam Emas dan Navy selalu gelap pekat.</p>"+
+    "<h4>Tema Paket Lengkap</h4>"+
+    '<div class="tema-grid">'+swp+"</div>"+
+    "<h4>Warna Pastel</h4>"+
+    '<div class="tema-grid">'+sw+"</div>"+
+    '<div class="tema-row"><label style="font:600 13px system-ui">Warna custom '+
+    '<input type="color" id="temaWarna" value="'+st.warna+'"></label></div>'+
+    '<div class="tema-row">'+["terang","gelap","ikuti"].map(function(m){
+      return '<button type="button" class="tema-mode'+(st.mode===m?" aktif":"")+'" data-mode="'+m+'">'+
+       (m==="ikuti"?"Ikuti HP":m==="gelap"?"Gelap":"Terang")+"</button>";}).join("")+"</div>"+
+    '<button type="button" id="temaTutup">Selesai</button>';
+   document.body.appendChild(panel);
+   panel.querySelectorAll("[data-paket]").forEach(function(b){b.onclick=function(){
+     st.paket=b.getAttribute("data-paket");simpan();terapkan();
+     panel.querySelectorAll(".tema-sw").forEach(function(x){x.classList.toggle("aktif",x===b);});};});
+   panel.querySelectorAll("[data-tema]").forEach(function(b){b.onclick=function(){
+     st.paket="";st.tema=b.getAttribute("data-tema");simpan();terapkan();
+     panel.querySelectorAll(".tema-sw").forEach(function(x){x.classList.toggle("aktif",x===b);});};});
+   panel.querySelectorAll("[data-mode]").forEach(function(b){b.onclick=function(){
+     st.mode=b.getAttribute("data-mode");simpan();terapkan();
+     panel.querySelectorAll(".tema-mode").forEach(function(x){x.classList.toggle("aktif",x===b);});};});
+   panel.querySelector("#temaWarna").oninput=function(e){
+     st.paket="";st.tema="custom";st.warna=e.target.value;simpan();terapkan();
+     panel.querySelectorAll(".tema-sw").forEach(function(x){x.classList.remove("aktif");});};
+   panel.querySelector("#temaTutup").onclick=function(){panel.remove();};
+  };
+ }
+ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",buatPanel);
+ else buatPanel();
+})();
+</script>
+
+</head><body class="belumLogin">
 <div id="loginGate" aria-live="polite"></div>
 <div class="layout" id="appLayout">
 <aside>
-<div class="logo">🌴 RENCANA<span> KERJA</span></div><div class="sub">Rencana Kerja Agronomis · v1.6.49</div>
+<div class="logo">🌴 RENCANA<span> KERJA</span></div><div class="sub">Rencana Kerja Agronomis · v1.6.50</div>
 <nav id="nav"></nav>
 <div id="profilSidebar"></div>
 <p class="kecil" style="margin-top:16px">Data bersama tim, akun, sesi, dan log tersimpan di perangkat ini (offline). Anggota yang login melanjutkan data yang sudah ada.</p>
 </aside>
 <main>
-<div class="kepala"><div><h1>Rencana Kerja Agronomis<br><span>v1.6.49</span></h1>
+<div class="kepala"><div><h1>Rencana Kerja Agronomis<br><span>v1.6.50</span></h1>
 <div class="kecil" id="tglHariIni"></div></div>
 <div class="baris">
 <button class="btn" id="btnAmbilUpdate" onclick="ambilUpdateSistem()" title="Admin utama saja: satu file JSON semua akun + semua data — simpan pribadi, jangan dibagikan publik">Ambil Update</button><button class="btn2" id="btnUpdateSistem" onclick="pilihFileUpdateSistem()" title="Impor file Ambil Update, backup data lama, atau file akun lama dengan pratinjau">Update Sistem</button>
@@ -126,7 +323,7 @@ body.belumLogin #loginGate{display:flex;min-height:100vh;align-items:center;just
 
 <script>
 var KUNCI='kegiatanAgronomisV3';
-var VERSI='1.6.49';
+var VERSI='1.6.50';
 /* Konstanta customer WAJIB di atas: dipakai normalisasiCustomer saat data lama dimuat (perbaikan blank v1.6.11). */
 var KATEGORI_CUSTOMER=['KUD','Retail','Corporate'];
 /* WAJIB di atas: dipakai normalisasiLaporanVisit saat data lama dimuat. */
@@ -2366,7 +2563,7 @@ function terapkanImporAkun(){
 }
 
 /* ============================================================
-   AMBIL UPDATE + UPDATE SISTEM (v1.6.49)
+   AMBIL UPDATE + UPDATE SISTEM (v1.6.50)
    Ambil Update (admin utama saja, sekali tekan): SATU JSON
    format 'rencana-kerja-agronomis-update-akun-data', jenis
    'update-akun-data' = data lama (db utuh, foto gudang berkas
