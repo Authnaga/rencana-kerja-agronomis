@@ -302,13 +302,13 @@ body.belumLogin #loginGate{display:flex;min-height:100vh;align-items:center;just
 <div id="loginGate" aria-live="polite"></div>
 <div class="layout" id="appLayout">
 <aside>
-<div class="logo">🌴 RENCANA<span> KERJA</span></div><div class="sub">Rencana Kerja Agronomis · v1.6.65</div>
+<div class="logo">🌴 RENCANA<span> KERJA</span></div><div class="sub">Rencana Kerja Agronomis · v1.6.66</div>
 <nav id="nav"></nav>
 <div id="profilSidebar"></div>
 <p class="kecil" style="margin-top:16px">Data bersama tim, akun, sesi, dan log tersimpan di perangkat ini (offline). Anggota yang login melanjutkan data yang sudah ada.</p>
 </aside>
 <main>
-<div class="kepala"><div><h1>Rencana Kerja Agronomis<br><span>v1.6.65</span></h1>
+<div class="kepala"><div><h1>Rencana Kerja Agronomis<br><span>v1.6.66</span></h1>
 <div class="kecil" id="tglHariIni"></div></div>
 <div class="baris">
 <button class="btn" id="btnAmbilUpdate" onclick="ambilUpdateSistem()" title="Admin utama saja: satu file JSON semua akun + semua data — simpan pribadi, jangan dibagikan publik">Ambil Update</button><button class="btn2" id="btnUpdateSistem" onclick="pilihFileUpdateSistem()" title="Impor file Ambil Update, backup data lama, atau file akun lama dengan pratinjau">Update Sistem</button>
@@ -323,7 +323,7 @@ body.belumLogin #loginGate{display:flex;min-height:100vh;align-items:center;just
 
 <script>
 var KUNCI='kegiatanAgronomisV3';
-var VERSI='1.6.65';
+var VERSI='1.6.66';
 /* Konstanta customer WAJIB di atas: dipakai normalisasiCustomer saat data lama dimuat (perbaikan blank v1.6.11). */
 var KATEGORI_CUSTOMER=['KUD','Retail','Corporate'];
 /* WAJIB di atas: dipakai normalisasiLaporanVisit saat data lama dimuat. */
@@ -663,9 +663,12 @@ function koordinatTempat(t){
  var kunci=String(t.wilayah||'').toLowerCase().split(',')[0].replace(/^(kab\.|kabupaten|kota|kec\.|kecamatan)\s+/,'').trim();
  var k=KOORD_WILAYAH[kunci];
  if(k)return {lat:k[0],lng:k[1],sumber:'wilayah'};
- var gabung=(String(t.wilayah||'')+' '+String(t.nama||'')).toLowerCase();
- var kunciCadangan=['padang sibusuk','indropuro','inderapura','lunang','lubuk begalung'];
- for(var i=0;i<kunciCadangan.length;i++){if(gabung.indexOf(kunciCadangan[i])>=0){var kk=KOORD_WILAYAH[kunciCadangan[i]];return {lat:kk[0],lng:kk[1],sumber:'wilayah'};}}
+ var gabung=(String(t.wilayah||'')+' '+String(t.nama||'')+' '+String(t.alamat||'')).toLowerCase();
+ /* v1.6.66 wilayah sama dengan alamat plus code (mis. 'Merangin,
+    Jambi 15.02...') tanpa koordinat: cari nama wilayah terpanjang
+    yang terkandung di wilayah/nama/alamat, bukan hanya 5 cadangan. */
+ var kunciCadangan=Object.keys(KOORD_WILAYAH).sort(function(a,b){return b.length-a.length;});
+ for(var i=0;i<kunciCadangan.length;i++){if(gabung.indexOf(kunciCadangan[i].trim())>=0){var kk=KOORD_WILAYAH[kunciCadangan[i]];return {lat:kk[0],lng:kk[1],sumber:'wilayah'};}}
  return null;
 }
 function haversineKm(a,b){
@@ -697,6 +700,8 @@ function kunciWilayahRute(nama){
  var k=String(nama||'').toLowerCase();
  var daftar=['lubuk begalung','padang sibusuk','teluk kuantan','kuantan singingi','sijunjung','dharmasraya','dhamasraya','merangin','kapur ix','kapur sembilan','indropuro','inderapura','lunang','agam'];
  for(var i=0;i<daftar.length;i++)if(k.indexOf(daftar[i])>=0)return daftar[i]==='dhamasraya'?'dharmasraya':(daftar[i]==='kapur sembilan'?'kapur ix':(daftar[i]==='inderapura'?'indropuro':(daftar[i]==='kuantan singingi'?'teluk kuantan':daftar[i])));
+ var semua=Object.keys(KOORD_WILAYAH).sort(function(a,b){return b.length-a.length;});
+ for(var j=0;j<semua.length;j++)if(k.indexOf(semua[j].trim())>=0)return semua[j].trim();
  return k.split(',')[0].replace(/^(kab\.|kabupaten|kota|kec\.|kecamatan)\s+/,'').trim();
 }
 function kmRuteTabel(dariNama,keNama){
@@ -707,6 +712,10 @@ function kmRuteTabel(dariNama,keNama){
 }
 function kmJalanAktual(dariNama,keNama,lurus,ctx){
  var d=ctx||db;
+ /* v1.6.66 wilayah sama (mis. Merangin -> Merangin, termasuk alamat
+    plus code) jaraknya 0,00, bukan 269,1 dari beda titik GPS/tengah
+    wilayah dan bukan cache/manual lama. */
+ if(kunciWilayahRute(dariNama)&&kunciWilayahRute(dariNama)===kunciWilayahRute(keNama))return {km:0,sumber:'wilayah sama'};
  var kunci=kunciWilayahRute(dariNama)+'|'+kunciWilayahRute(keNama);
  if(d.kmRute&&isFinite(+d.kmRute[kunci]))return {km:+d.kmRute[kunci],sumber:'rute jalan OSRM (online, tersimpan)'};
  var t=kmRuteTabel(dariNama,keNama);
@@ -779,7 +788,7 @@ function ruteMobilisasi(list,ctx,urutanTanggal){
    else{pilih=sisa.shift();jarakTerbaik=null;}
    var kunciLeg=kini.id+'->'+pilih.tempat.id;
    var aktual=kmJalanAktual(kini.nama,pilih.tempat.nama,jarakTerbaik,d);
-   var manual=kmManualWajar((d.kmManual&&d.kmManual[kunciLeg]!=null)?+d.kmManual[kunciLeg]:null,aktual.km);
+   var manual=aktual.sumber==='wilayah sama'?null:kmManualWajar((d.kmManual&&d.kmManual[kunciLeg]!=null)?+d.kmManual[kunciLeg]:null,aktual.km);
    var km=(manual!=null&&isFinite(manual))?manual:(aktual.km==null?0:aktual.km);
    legs.push({dariNama:kini.nama,keNama:pilih.tempat.nama,keTempatId:pilih.tempat.id,kunci:kunciLeg,tanggal:pilih.kunjungan.tanggal||'',tanggalSelesai:tanggalSelesaiKunjungan(pilih.kunjungan),
      dariLat:kini.lat,dariLng:kini.lng,keLat:pilih.koord?pilih.koord.lat:null,keLng:pilih.koord?pilih.koord.lng:null,
@@ -821,7 +830,7 @@ function pastikanRuteJalanUtama(list){
  petaJalanCache={kunci:kunci,status:'memuat',dataUrl:'',kmJalan:0,durasiDetik:0};
  setTimeout(function(){muatPetaJalan(info.titik,kunci);},50);
 }
-/* v1.6.65 Km manual leg wilayah sama (otomatis 0,00) dan leg manual
+/* v1.6.66 Km manual leg wilayah sama (otomatis 0,00) dan leg manual
    lain ikut total: total rute utama + selisih manual terhadap
    otomatis leg itu. Leg 0 manual 25 km menambah total 25 km. */
 function selisihKmManual(list){
@@ -6458,7 +6467,7 @@ var petaJalanCache={kunci:'',status:'',dataUrl:'',kmJalan:0,durasiDetik:0};
 function titikRuteJalan(dipilih,urutanTanggal){
  var r=ruteMobilisasi(dipilih||[],null,urutanTanggal);
  var titik=[{nama:r.awal.nama,lat:r.awal.lat,lng:r.awal.lng,awal:true,urutan:0}];
- r.urutan.forEach(function(u,i){if(u.koord)titik.push({nama:u.tempat.nama,lat:u.koord.lat,lng:u.koord.lng,urutan:i+1,perkiraan:u.koord.sumber==='wilayah'});});
+ r.urutan.forEach(function(u,i){if(u.koord&&kunciWilayahRute(u.tempat.nama)!==kunciWilayahRute(titik[titik.length-1].nama))titik.push({nama:u.tempat.nama,lat:u.koord.lat,lng:u.koord.lng,urutan:i+1,perkiraan:u.koord.sumber==='wilayah'});});
  return {titik:titik,totalLeg:r.total,awal:r.awal};
 }
 function kunciPetaJalan(titik){return titik.map(function(t){return t.lat.toFixed(4)+','+t.lng.toFixed(4);}).join(';');}
@@ -8448,7 +8457,7 @@ function halLainnya(){
  +(masalah.length?'<div class="banner merahb"><b>'+masalah.length+' masalah ditemukan:</b><br>'+masalah.map(esc).join('<br>')+'</div>':'<p>✅ Tidak ada masalah: tidak ada jadwal dobel, tanggal kosong, kontak kosong, atau tempat dobel.</p>')
  +'<p class="kecil">Aturan yang dijaga saat input: tempat dobel ditolak, kontak kosong ditolak, jadwal dobel (tempat+tanggal+kegiatan sama) ditolak, tanggal kosong ditolak.</p>'
   +'<h3>Data</h3><p class="kecil">v1.6.47 pindah akun antar perangkat (ACC ro 29 Dec 2026): admin mengekspor file akun tiap anggota dari Kelola Pengguna (tombol File Akun), di perangkat tujuan tekan 📥 Punya file akun? Impor di sini di layar login, lalu login dengan ID dan password yang sama. File akun hanya berisi ID, nama, panggilan, jabatan, hak akses, warna tampilan, dan kunci login hash — password mentah tidak ikut, dan data bersama tim (customer/wilayah/jadwal/Laporan Visit) tidak ikut serta tidak ditimpa; data bersama tetap dipindah lewat Terima Update. Akun yang sudah ada di perangkat tujuan ditampilkan pratinjaunya dulu untuk Perbarui/Batal, akun admin utama tidak dipindah lewat file, dan file berisi kunci login hanya boleh dikirim ke pemiliknya. v1.6.46 prakiraan cuaca harian 10 hari (keputusan ro 27 Dec 2026): 3 hari pertama tetap BMKG detail per 3 jam berlabel BMKG, hari ke-4 sampai ke-10 Prakiraan 10 hari Open-Meteo berbasis koordinat wilayah (kondisi, suhu min–maks, peluang hujan) berlabel jelas sumbernya. Tampil di kolom Cuaca Laporan Jadwal Kunjungan, rincian cuaca jadwal terpilih, kartu kunjungan, dan menu Prakiraan Cuaca. Jadwal lebih dari 10 hari tetap jujur prakiraan belum tersedia, cek mendekati hari H. Hasil tersimpan di perangkat: offline tampil cache terakhir dengan tanggal ambilnya, gagal ambil tidak mengosongkan laporan. Cuaca asli dan perangkat ro NOT TESTED.</p>'
- +'<p class="kecil">v1.6.65 Edit Detail Kunjungan sekarang juga bisa mengedit Wilayah (laporan ro 2 Jan 2027): kolom Wilayah bisa dipilih dari daftar wilayah Master List atau diketik bebas, tersimpan bersama Judul Kunjungan. Judul otomatis, kalender, daftar jadwal, laporan, cakupan customer, dan jarak/mobilisasi mengikuti wilayah baru (km manual wilayah lama tidak ikut terbawa).</p>'
+ +'<p class="kecil">v1.6.66 Edit Detail Kunjungan sekarang juga bisa mengedit Wilayah (laporan ro 2 Jan 2027): kolom Wilayah bisa dipilih dari daftar wilayah Master List atau diketik bebas, tersimpan bersama Judul Kunjungan. Judul otomatis, kalender, daftar jadwal, laporan, cakupan customer, dan jarak/mobilisasi mengikuti wilayah baru (km manual wilayah lama tidak ikut terbawa).</p>'
  +'<p class="kecil">v1.6.62 memperbaiki Edit Detail Kunjungan (laporan ro 2 Jan 2027): Judul Kunjungan jadwal wilayah seperti Mobilisasi Indropuro sekarang bisa diedit dan tersimpan. Penyebabnya cek jadwal dobel menyamakan tempatId kosong antar jadwal wilayah, jadi simpan ditolak bila ada jadwal wilayah lain di tanggal sama dengan kegiatan sama; sekarang cek dobel membandingkan wilayahnya. Judul baru tampil di kalender, daftar jadwal, Rincian Jarak Mobilisasi, dan laporan; mengosongkan judul mengembalikan judul otomatis.</p>'
  +'<p class="kecil">v1.6.61 leg 0,0 tetap ditampilkan di semua tabel jarak (koreksi ro), total tetap rute jalan utama. v1.6.60 total semua tabel jarak (Mobilisasi, laporan jadwal, ekspor) mengikuti rute jalan utama satu rute utuh dan tersimpan di perangkat, bukan jumlah leg tabel; leg 0 km tetap di wilayah sama tetap ditampilkan untuk hitung jarak saat kegiatan (koreksi ro). v1.6.59 laporan Peta Rute cukup satu baris jarak jalan dari titik awal mengikuti jalan raya urutan tanggal jadwal plus perkiraan waktu tempuh; angka total perkiraan lain di laporan dihapus.</p>'
  +'<p class="kecil">v1.6.58 menyamakan angka Peta Rute jadi satu sumber rute jalan utama: total berurutan, jarak jalan raya di peta, dan rincian leg Mobilisasi sekarang dari rute jalan yang sama (leg OSRM tersimpan otomatis saat peta termuat). Pembanding garis lurus yang salah label dihapus. Sebelum peta termuat/offline total ditandai perkiraan tabel/faktor.</p>'
