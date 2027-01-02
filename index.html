@@ -302,13 +302,13 @@ body.belumLogin #loginGate{display:flex;min-height:100vh;align-items:center;just
 <div id="loginGate" aria-live="polite"></div>
 <div class="layout" id="appLayout">
 <aside>
-<div class="logo">🌴 RENCANA<span> KERJA</span></div><div class="sub">Rencana Kerja Agronomis · v1.6.59</div>
+<div class="logo">🌴 RENCANA<span> KERJA</span></div><div class="sub">Rencana Kerja Agronomis · v1.6.60</div>
 <nav id="nav"></nav>
 <div id="profilSidebar"></div>
 <p class="kecil" style="margin-top:16px">Data bersama tim, akun, sesi, dan log tersimpan di perangkat ini (offline). Anggota yang login melanjutkan data yang sudah ada.</p>
 </aside>
 <main>
-<div class="kepala"><div><h1>Rencana Kerja Agronomis<br><span>v1.6.59</span></h1>
+<div class="kepala"><div><h1>Rencana Kerja Agronomis<br><span>v1.6.60</span></h1>
 <div class="kecil" id="tglHariIni"></div></div>
 <div class="baris">
 <button class="btn" id="btnAmbilUpdate" onclick="ambilUpdateSistem()" title="Admin utama saja: satu file JSON semua akun + semua data — simpan pribadi, jangan dibagikan publik">Ambil Update</button><button class="btn2" id="btnUpdateSistem" onclick="pilihFileUpdateSistem()" title="Impor file Ambil Update, backup data lama, atau file akun lama dengan pratinjau">Update Sistem</button>
@@ -323,7 +323,7 @@ body.belumLogin #loginGate{display:flex;min-height:100vh;align-items:center;just
 
 <script>
 var KUNCI='kegiatanAgronomisV3';
-var VERSI='1.6.59';
+var VERSI='1.6.60';
 /* Konstanta customer WAJIB di atas: dipakai normalisasiCustomer saat data lama dimuat (perbaikan blank v1.6.11). */
 var KATEGORI_CUSTOMER=['KUD','Retail','Corporate'];
 /* WAJIB di atas: dipakai normalisasiLaporanVisit saat data lama dimuat. */
@@ -364,7 +364,7 @@ function ruteHTML(list){
  var rincian=Object.keys(perTanggal).sort().map(function(tgl){
    var hari=perTanggal[tgl], r=ruteMobilisasi(hari);
    var urutNama=r.urutan.map(function(u,i){return (i+1)+'. '+esc(u.tempat.nama)+' ('+esc(kategoriKunjungan(u.kunjungan))+')';}).join(' → ');
-   var legs=r.legs.map(function(l){return esc(l.dariNama)+' → '+esc(l.keNama)+': <b>'+fmtKm(l.km)+' km</b>'+(l.manual?' (manual)':(l.perkiraanWilayah?' (titik wilayah (rute jalan utama))':''));}).join('<br>');
+   var legs=r.legs.filter(legJarakTampil).map(function(l){return esc(l.dariNama)+' → '+esc(l.keNama)+': <b>'+fmtKm(l.km)+' km</b>'+(l.manual?' (manual)':(l.perkiraanWilayah?' (titik wilayah (rute jalan utama))':''));}).join('<br>');
    return '<p><b>'+tglIndo(tgl)+':</b> '+esc(r.awal.nama)+' → '+urutNama
    +'<br><span class="kecil">'+legs+'<br><b>Total jarak hari ini: '+fmtKm(r.total)+' km</b></span>'
    +'<br><a href="'+esc(linkRuteGMaps(hari))+'">Rute Google Maps '+tglIndo(tgl)+'</a></p>';
@@ -794,24 +794,56 @@ function ruteMobilisasi(list,ctx,urutanTanggal){
  return {awal:awal,legs:legs,urutan:urutan,total:total,
    rataRata:(list&&list.length)?total/list.length:0,jumlahKunjungan:(list||[]).length};
 }
-function totalRuteUtamaKm(totalLeg){return (typeof petaJalanCache!=='undefined'&&petaJalanCache.status==='siap'&&petaJalanCache.kmJalan)?petaJalanCache.kmJalan:totalLeg;}
-function totalKm(list){return Math.round(totalRuteUtamaKm(ruteMobilisasi(list||[]).total)*10)/10;}
+/* v1.6.60 Total tabel = rute jalan utama (OSRM satu rute utuh),
+   bukan jumlah leg tabel/manual. Angka utama tersimpan di
+   db.kmJalanUtama per kunci titik rute supaya tetap tampil
+   offline dan di halaman Mobilisasi, bukan hanya sesudah peta
+   laporan dimuat. Leg 0 km (tetap di wilayah sama) tidak
+   ditampilkan di tabel mana pun. */
+function legJarakTampil(l){return !!(l&&(+l.km||0)>0);}
+function kunciRuteUtama(list){
+ try{var info=titikRuteJalan(list||[],true);return info.titik.length>1?kunciPetaJalan(info.titik):'';}catch(e){return '';}
+}
+function kmRuteUtamaTersimpan(list){
+ var kunci=kunciRuteUtama(list);if(!kunci)return null;
+ if(typeof petaJalanCache!=='undefined'&&petaJalanCache.kunci===kunci&&petaJalanCache.status==='siap'&&petaJalanCache.kmJalan)return petaJalanCache.kmJalan;
+ var t=db&&db.kmJalanUtama;
+ if(t&&t.kunci===kunci&&isFinite(+t.km)&&+t.km>0)return +t.km;
+ return null;
+}
+function pastikanRuteJalanUtama(list){
+ var kunci=kunciRuteUtama(list);if(!kunci)return;
+ if(kmRuteUtamaTersimpan(list)!=null)return;
+ if(typeof navigator!=='undefined'&&navigator.onLine===false)return;
+ if(typeof fetch!=='function'||typeof document==='undefined')return;
+ if(typeof petaJalanCache!=='undefined'&&petaJalanCache.kunci===kunci&&(petaJalanCache.status==='memuat'||petaJalanCache.status==='gagal'))return;
+ var info=titikRuteJalan(list||[],true);
+ petaJalanCache={kunci:kunci,status:'memuat',dataUrl:'',kmJalan:0,durasiDetik:0};
+ setTimeout(function(){muatPetaJalan(info.titik,kunci);},50);
+}
+function totalRuteUtamaKm(totalLeg,list){
+ var utama=list?kmRuteUtamaTersimpan(list):null;
+ if(utama!=null)return utama;
+ if(!list&&typeof petaJalanCache!=='undefined'&&petaJalanCache.status==='siap'&&petaJalanCache.kmJalan)return petaJalanCache.kmJalan;
+ return totalLeg;
+}
+function totalKm(list){pastikanRuteJalanUtama(list||[]);return Math.round(totalRuteUtamaKm(ruteMobilisasi(list||[]).total,list||[])*10)/10;}
 function mobilisasiHTML(list){
  var r=ruteMobilisasi(list||[]);
- var baris=r.legs.length?r.legs.map(function(l){
+ pastikanRuteJalanUtama(list||[]);var legsTampil=r.legs.filter(legJarakTampil);var baris=legsTampil.length?legsTampil.map(function(l){
    var ket=l.manual?'diubah manual':(l.tanpaKoordinat?'koordinat belum ada, km 0 — isi GPS/wilayah di Master List':(l.perkiraanWilayah?'titik wilayah (rute jalan utama)':'dari koordinat GPS'));
    return '<tr><td>'+esc(l.dariNama)+' → '+esc(l.keNama)+'</td><td style="text-align:right"><b>'+fmtKm(l.km)+' km</b></td><td>'+esc(ket)+'</td></tr>';
  }).join(''):'<tr><td colspan="3">Belum ada kunjungan terpilih.</td></tr>';
  return '<h2 style="color:#123f2e">Mobilisasi &amp; Jarak Perjalanan</h2>'
   +'<p>Dihitung otomatis dari <b>'+esc(r.awal.nama)+'</b>, lanjut antar wilayah mengikuti urutan tanggal jadwal (rute jalan aktual: OSRM saat online / tabel rute terverifikasi offline; leg di luar tabel ditandai perkiraan). Tempat tanpa koordinat GPS memakai titik wilayah (rute jalan utama)nya.</p>'
   +'<table border="1" cellspacing="0" cellpadding="6" style="width:100%;border-collapse:collapse"><tr><th>Dari → Ke</th><th>Km</th><th>Keterangan</th></tr>'+baris
-  +'<tr><td><b>Total jarak kunjungan terpilih</b></td><td style="text-align:right"><b>'+fmtKm(totalRuteUtamaKm(r.total))+' km</b></td><td><b>Rata-rata '+fmtKm(r.jumlahKunjungan?totalRuteUtamaKm(r.total)/r.jumlahKunjungan:0)+' km/kunjungan</b> ('+r.jumlahKunjungan+' kunjungan)</td></tr></table>';
+  +'<tr><td><b>Total jarak kunjungan terpilih</b></td><td style="text-align:right"><b>'+fmtKm(totalRuteUtamaKm(r.total,list||[]))+' km</b></td><td><b>Rata-rata '+fmtKm(r.jumlahKunjungan?totalRuteUtamaKm(r.total,list||[])/r.jumlahKunjungan:0)+' km/kunjungan</b> ('+r.jumlahKunjungan+' kunjungan)</td></tr></table>';
 }
 function databaseMobilisasiCSV(){
  var dipilih=kunjunganACC(), r=ruteMobilisasi(dipilih);
  var baris=[['Urutan','Dari','Ke','Km','Km Otomatis','Keterangan']];
- r.legs.forEach(function(l,i){baris.push([i+1,l.dariNama,l.keNama,fmtKm(l.km),l.kmOtomatis==null?'':fmtKm(l.kmOtomatis),l.manual?'diubah manual':(l.tanpaKoordinat?'tanpa koordinat':(l.perkiraanWilayah?'titik wilayah (rute jalan utama)':'koordinat GPS'))]);});
- baris.push(['','Total jarak','',fmtKm(r.total),'','Rata-rata '+fmtKm(r.rataRata)+' km/kunjungan dari '+r.awal.nama]);
+ r.legs.filter(legJarakTampil).forEach(function(l,i){baris.push([i+1,l.dariNama,l.keNama,fmtKm(l.km),l.kmOtomatis==null?'':fmtKm(l.kmOtomatis),l.manual?'diubah manual':(l.tanpaKoordinat?'tanpa koordinat':(l.perkiraanWilayah?'titik wilayah (rute jalan utama)':'koordinat GPS'))]);});
+ var totalUtamaCSV=totalRuteUtamaKm(r.total,dipilih);baris.push(['','Total jarak (rute jalan utama)','',fmtKm(totalUtamaCSV),'','Rata-rata '+fmtKm(dipilih.length?totalUtamaCSV/dipilih.length:0)+' km/kunjungan dari '+r.awal.nama]);
  return csvDari(baris);
 }
 function simpanTitikAwal(){
@@ -843,7 +875,7 @@ function halMobilisasi(){
  var dipilih=kunjunganACC();
  var sumber='jadwal laporan (Rencana/Terjadwal/Selesai, sama seperti Dashboard)';
  if(!dipilih.length){sumber='belum ada jadwal bertanggal';}else{sumber='jadwal laporan (Rencana/Terjadwal/Selesai, sama seperti Dashboard)';}
- var r=ruteMobilisasi(dipilih), awal=r.awal;
+ pastikanRuteJalanUtama(dipilih);var r=ruteMobilisasi(dipilih), awal=r.awal, legsTampil=r.legs.filter(legJarakTampil), totalUtama=totalRuteUtamaKm(r.total,dipilih);
  var h='<div class="card"><h2>🚗 Mobilisasi &amp; Jarak Perjalanan</h2>'
   +'<p class="kecil">Mobilisasi hanya mengukur jauh perjalanan (km), bukan anggaran biaya. Urutan leg mengikuti tanggal jadwal: start dari titik awal, lalu antar wilayah berurutan tanggal mulai (tanggal selesai jadi penentu bila mulai sama). Jarak rute jalan aktual (OSRM online tersimpan / tabel rute wilayah terverifikasi offline), bukan garis lurus. Leg di luar tabel memakai perkiraan faktor jalan dan ditandai apa adanya — tekan Perbarui Rute Jalan saat online. Tempat tanpa GPS memakai titik tengah wilayahnya. Km per rute bisa diubah manual.</p>'
   +'<h3>Titik Awal</h3><div class="baris"><div style="flex:1;min-width:150px"><label>Nama titik awal</label><input id="taNama" value="'+esc(awal.nama)+'"></div>'
@@ -852,15 +884,15 @@ function halMobilisasi(){
   +'<button class="btn" style="align-self:flex-end" onclick="simpanTitikAwal()">Simpan Titik Awal</button>'
   +'<button class="btn2" style="align-self:flex-end" onclick="resetTitikAwalPadang()">Kembali ke Lubuk Begalung</button></div></div>';
  h+='<div class="card" style="margin-top:14px"><h2>Rincian Jarak — '+esc(sumber)+' ('+dipilih.length+' kunjungan)</h2>'
-  +(r.legs.length?'<table><tr><th>Tanggal Jadwal</th><th>Dari → Ke</th><th>Km Otomatis</th><th>Km (bisa diubah manual)</th><th>Keterangan</th></tr>'
-   +r.legs.map(function(l){
+  +(legsTampil.length?'<table><tr><th>Tanggal Jadwal</th><th>Dari → Ke</th><th>Km Otomatis</th><th>Km (bisa diubah manual)</th><th>Keterangan</th></tr>'
+   +legsTampil.map(function(l){
      return '<tr><td>'+esc(l.tanggal?labelRentangKunjungan({tanggal:l.tanggal,tanggalSelesai:l.tanggalSelesai}):'belum ditentukan')+'</td><td>'+esc(l.dariNama)+' → <b>'+esc(l.keNama)+'</b></td>'
      +'<td>'+(l.kmOtomatis==null?'—':fmtKm(l.kmOtomatis)+' km')+'</td>'
      +'<td><input type="number" min="0" step="0.1" style="width:110px" value="'+fmtKm(l.km).replace(',','.')+'" onchange="ubahKmManual(\''+esc(l.kunci)+'\',this.value)">'
      +(l.manual?' <button class="btn2" onclick="ubahKmManual(\''+esc(l.kunci)+'\',\'\')">Reset Otomatis</button>':'')+'</td>'
      +'<td>'+(l.manual?'<span class="chip emas">manual</span>':(l.tanpaKoordinat?'<span class="chip merah">tanpa koordinat</span>':(l.perkiraanWilayah?'<span class="chip kuning">titik wilayah (rute jalan utama)</span>':'<span class="chip">koordinat GPS</span>')))+'</td></tr>';
    }).join('')
-   +'<tr><td></td><td><b>Total jarak</b></td><td></td><td><b>'+fmtKm(r.total)+' km</b></td><td><b>Rata-rata '+fmtKm(r.rataRata)+' km/kunjungan</b></td></tr></table>'
+   +'<tr><td></td><td><b>Total jarak (rute jalan utama)</b></td><td></td><td><b>'+fmtKm(totalUtama)+' km</b></td><td><b>Rata-rata '+fmtKm(dipilih.length?totalUtama/dipilih.length:0)+' km/kunjungan</b></td></tr></table>'
    :'<p class="kecil">Belum ada kunjungan terpilih/rencana periode ini. Buat rencana dulu di Rencana Kunjungan, lalu pilih di Laporan Terpadu.</p>')
   +'<div class="baris" style="margin-top:10px"><button class="btn" onclick="perbaruiRuteJalanOSRM()">🌐 Perbarui Rute Jalan (OSRM, online)</button><button class="btn2" onclick="unduh(\'Database_Mobilisasi_Km.csv\',databaseMobilisasiCSV(),\'text/csv\')">Unduh Rekap Mobilisasi Km (CSV)</button></div></div>';
  return h;
@@ -6304,7 +6336,7 @@ function keteranganJarakLeg(l){
 }
 function jarakMobilisasiJadwalHTML(list){
  var j=jarakBerurutanJadwal(list||[]);
- var legsTampil=j.legs.filter(function(l){return !(l.km===0&&kunciWilayahRute(l.dariNama)===kunciWilayahRute(l.keNama));});
+ pastikanRuteJalanUtama(list||[]);var legsTampil=j.legs.filter(legJarakTampil);
  var baris=legsTampil.length?legsTampil.map(function(l){
   return '<tr><td>'+esc(l.dariNama)+' → '+esc(l.keNama)+'</td>'
    +'<td style="text-align:right"><b>'+fmtKm(l.km)+' km</b></td><td>'+esc(keteranganJarakLeg(l))+'</td></tr>';
@@ -6312,7 +6344,7 @@ function jarakMobilisasiJadwalHTML(list){
  return '<h2 style="color:#123f2e">Jarak / Mobilisasi Berurutan Tanggal</h2>'
   +'<p>Dihitung berurutan tanggal jadwal dari <b>'+esc(j.awal.nama)+'</b>, lalu antar wilayah berikutnya (rute jalan aktual OSRM/tabel terverifikasi; leg di luar tabel ditandai perkiraan, wilayah tanpa GPS memakai titik tengah wilayah). Km yang diubah manual di menu Mobilisasi tetap dipakai.</p>'
   +'<table border="1" cellspacing="0" cellpadding="6" style="width:100%;border-collapse:collapse"><tr><th>Dari → Ke</th><th>Km</th><th>Keterangan</th></tr>'+baris
-  +'<tr><td><b>Total jarak jadwal terpilih</b></td><td style="text-align:right"><b>'+fmtKm((typeof petaJalanCache!=='undefined'&&petaJalanCache.status==='siap')?petaJalanCache.kmJalan:j.total)+' km</b></td><td>rute jalan utama</td></tr></table>';
+  +'<tr><td><b>Total jarak jadwal terpilih</b></td><td style="text-align:right"><b>'+fmtKm(totalRuteUtamaKm(j.total,list||[]))+' km</b></td><td>rute jalan utama</td></tr></table>';
 }
 function bulanPeriode(periode){
  var q={'Q1':[1,2,3],'Q2':[4,5,6],'Q3':[7,8,9],'Q4':[10,11,12]}[periode||'Q1'];
@@ -6444,12 +6476,13 @@ function muatPetaJalan(titik,kunci){
   if(!j||j.code!=='Ok'||!j.routes||!j.routes[0])throw new Error('OSRM kosong');
   var rute=j.routes[0], coords=rute.geometry.coordinates;
   try{if(rute.legs&&rute.legs.length===titik.length-1){if(!db.kmRute||typeof db.kmRute!=='object')db.kmRute={};rute.legs.forEach(function(lg,i){db.kmRute[kunciWilayahRute(titik[i].nama)+'|'+kunciWilayahRute(titik[i+1].nama)]=Math.round(lg.distance/100)/10;});simpan();}}catch(e){}
+  try{db.kmJalanUtama={kunci:kunci,km:Math.round(rute.distance/100)/10,durasiDetik:rute.duration};simpan();}catch(e){}
   return gambarPetaJalan(titik,coords,rute.distance/1000,rute.duration).then(function(dataUrl){
    petaJalanCache={kunci:kunci,status:'siap',dataUrl:dataUrl,kmJalan:rute.distance/1000,durasiDetik:rute.duration};
-   if(halaman==='laporan'||halaman==='rute')render();
+   if(halaman==='laporan'||halaman==='rute'||halaman==='mobilisasi'||halaman==='anggaran'||halaman==='dashboard')render();
   });
  }).catch(function(){
-  if(petaJalanCache.kunci===kunci){petaJalanCache.status='gagal';if(halaman==='laporan')render();}
+  if(petaJalanCache.kunci===kunci){petaJalanCache.status='gagal';if(halaman==='laporan'||halaman==='mobilisasi'||halaman==='anggaran')render();}
  });
 }
 function gambarPetaJalan(titik,coords,kmJalan,durasiDetik){
@@ -6620,12 +6653,12 @@ function rutePPT(list){
  }
  return {
   titikAwal:{nama:r.awal.nama,lat:r.awal.lat,lng:r.awal.lng},
-  totalKm:bulat1PPT(r.total),totalKmTeks:fmtKm(r.total),
-  rataRataKmPerKunjungan:bulat1PPT(r.rataRata),
+  totalKm:bulat1PPT(totalRuteUtamaKm(r.total,list)),totalKmTeks:fmtKm(totalRuteUtamaKm(r.total,list)),
+  rataRataKmPerKunjungan:bulat1PPT(list.length?totalRuteUtamaKm(r.total,list)/list.length:0),
   jumlahKunjungan:list.length,jumlahTempatUnik:r.urutan.length,
   urutan:r.urutan.map(function(u,i){return {urutan:i+1,tempat:u.tempat.nama||'',wilayah:u.tempat.wilayah||'',
    koordinat:u.koord?{lat:u.koord.lat,lng:u.koord.lng,sumber:u.koord.sumber==='wilayah'?'titik wilayah (rute jalan utama)':'GPS'}:null};}),
-  legs:r.legs.map(function(l,i){return {urutan:i+1,dari:l.dariNama,ke:l.keNama,km:bulat1PPT(l.km),kmTeks:fmtKm(l.km),
+  legs:r.legs.filter(legJarakTampil).map(function(l,i){return {urutan:i+1,dari:l.dariNama,ke:l.keNama,km:bulat1PPT(l.km),kmTeks:fmtKm(l.km),
    keterangan:l.manual?'diubah manual':(l.tanpaKoordinat?'koordinat belum ada, km 0':(l.perkiraanWilayah?'titik wilayah (rute jalan utama)':'dari koordinat GPS'))};}),
   petaJalan:petaJalan,
   linkGoogleMaps:list.length?linkRuteGMaps(list):'',
@@ -6854,8 +6887,8 @@ function databaseExcelSheets(){
   return [k.tanggal||'Belum ditentukan',bulanKunjungan(k),k.jam||'',t?t.nama:namaKunjungan(k),t?t.jenis:'',wilayahKunjungan(k),k.kegiatan,kategoriKunjungan(k),t?(t.kontak||t.pic||''):'',t?totalOrderTempat(t):'',k.status,(statusJadwalTampil(k.status)&&k.tanggal&&k.dipilihACC!==false)?'Ya':'Tidak',k.temuan||'',k.rekomendasi||''];});
  var fu=db.follow.slice().sort(function(a,b){return urutanStatusFollow(a)-urutanStatusFollow(b);}).map(function(f){var t=tempatById(f.tempatId),kFu=f.kunjunganId?kunjunganById(f.kunjunganId):null;return [f.judul,t?t.nama:'',kFu?kategoriKunjungan(kFu):'',kFu?labelJadwalKunjungan(kFu):'',f.pic||'',f.deadline,statusFollow(f),f.prioritas||'',f.catatan||'',f.fotoBukti?'Ada':'Belum ada'];});
  var rMob=ruteMobilisasi(kunjunganACC());
- var mob=rMob.legs.map(function(l,i){return [i+1,l.dariNama,l.keNama,{v:Math.round(l.km*10)/10,f:'km'},l.kmOtomatis==null?'':{v:Math.round(l.kmOtomatis*10)/10,f:'km'},l.manual?'diubah manual':(l.tanpaKoordinat?'tanpa koordinat':(l.perkiraanWilayah?'titik wilayah (rute jalan utama)':'koordinat GPS'))];});
- mob.push(['','Total jarak','',{v:Math.round(rMob.total*10)/10,f:'km'},'','Rata-rata '+fmtKm(rMob.rataRata)+' km/kunjungan dari '+rMob.awal.nama]);
+ var mob=rMob.legs.filter(legJarakTampil).map(function(l,i){return [i+1,l.dariNama,l.keNama,{v:Math.round(l.km*10)/10,f:'km'},l.kmOtomatis==null?'':{v:Math.round(l.kmOtomatis*10)/10,f:'km'},l.manual?'diubah manual':(l.tanpaKoordinat?'tanpa koordinat':(l.perkiraanWilayah?'titik wilayah (rute jalan utama)':'koordinat GPS'))];});
+ var totalUtamaXls=totalRuteUtamaKm(rMob.total,kunjunganACC());mob.push(['','Total jarak (rute jalan utama)','',{v:Math.round(totalUtamaXls*10)/10,f:'km'},'','Rata-rata '+fmtKm(kunjunganACC().length?totalUtamaXls/kunjunganACC().length:0)+' km/kunjungan dari '+rMob.awal.nama]);
  var tahun=+db.tahunLaporan||new Date().getFullYear();
  var kat=daftarKategori();
  var kpi=BLN.map(function(b,i){var rk=realisasiKategori(i+1,tahun),tk=targetKategoriDetail(i+1,tahun);
@@ -6914,7 +6947,7 @@ function laporanPDFBaris(){
    tambah(tglIndo(tgl)+': '+hari.map(function(k){var t=tempatById(k.tempatId);return (k.jam||'')+' '+(t?t.nama:'-');}).join(' -> '));
    tambah('   Rute Google Maps: '+linkRuteGMaps(hari));
  });
- ruteMobilisasi(dipilih).legs.forEach(function(l){
+ ruteMobilisasi(dipilih).legs.filter(legJarakTampil).forEach(function(l){
    tambah('Mobilisasi '+l.dariNama+' -> '+l.keNama+': '+fmtKm(l.km)+' km'+(l.manual?' (manual)':(l.perkiraanWilayah?' (titik wilayah (rute jalan utama))':'')));
  });
  kosong();tambah('CUACA BMKG KUNJUNGAN TERPILIH');
@@ -6933,8 +6966,8 @@ function laporanPDFBaris(){
  kosong();tambah('MOBILISASI & JARAK PERJALANAN');
  var rMobPdf=ruteMobilisasi(dipilih);
  if(!dipilih.length)tambah('- Belum ada kunjungan terpilih.');
- rMobPdf.legs.forEach(function(l){tambah(l.dariNama+' -> '+l.keNama+': '+fmtKm(l.km)+' km'+(l.manual?' (manual)':(l.perkiraanWilayah?' (titik wilayah (rute jalan utama))':'')));});
- tambah('TOTAL JARAK: '+fmtKm(rMobPdf.total)+' km | rata-rata '+fmtKm(rMobPdf.rataRata)+' km/kunjungan dari '+rMobPdf.awal.nama);
+ rMobPdf.legs.filter(legJarakTampil).forEach(function(l){tambah(l.dariNama+' -> '+l.keNama+': '+fmtKm(l.km)+' km'+(l.manual?' (manual)':(l.perkiraanWilayah?' (titik wilayah (rute jalan utama))':'')));});
+ var totalUtamaPdf=totalRuteUtamaKm(rMobPdf.total,dipilih);tambah('TOTAL JARAK (rute jalan utama): '+fmtKm(totalUtamaPdf)+' km | rata-rata '+fmtKm(dipilih.length?totalUtamaPdf/dipilih.length:0)+' km/kunjungan dari '+rMobPdf.awal.nama);
  kosong();tambah('KOLOM ACC ATASAN');
  tambah('Disetujui: [ ] Ya   [ ] Tidak');
  tambah('Catatan: ........................................................................................');
@@ -8397,7 +8430,7 @@ function halLainnya(){
  +(masalah.length?'<div class="banner merahb"><b>'+masalah.length+' masalah ditemukan:</b><br>'+masalah.map(esc).join('<br>')+'</div>':'<p>✅ Tidak ada masalah: tidak ada jadwal dobel, tanggal kosong, kontak kosong, atau tempat dobel.</p>')
  +'<p class="kecil">Aturan yang dijaga saat input: tempat dobel ditolak, kontak kosong ditolak, jadwal dobel (tempat+tanggal+kegiatan sama) ditolak, tanggal kosong ditolak.</p>'
   +'<h3>Data</h3><p class="kecil">v1.6.47 pindah akun antar perangkat (ACC ro 29 Dec 2026): admin mengekspor file akun tiap anggota dari Kelola Pengguna (tombol File Akun), di perangkat tujuan tekan 📥 Punya file akun? Impor di sini di layar login, lalu login dengan ID dan password yang sama. File akun hanya berisi ID, nama, panggilan, jabatan, hak akses, warna tampilan, dan kunci login hash — password mentah tidak ikut, dan data bersama tim (customer/wilayah/jadwal/Laporan Visit) tidak ikut serta tidak ditimpa; data bersama tetap dipindah lewat Terima Update. Akun yang sudah ada di perangkat tujuan ditampilkan pratinjaunya dulu untuk Perbarui/Batal, akun admin utama tidak dipindah lewat file, dan file berisi kunci login hanya boleh dikirim ke pemiliknya. v1.6.46 prakiraan cuaca harian 10 hari (keputusan ro 27 Dec 2026): 3 hari pertama tetap BMKG detail per 3 jam berlabel BMKG, hari ke-4 sampai ke-10 Prakiraan 10 hari Open-Meteo berbasis koordinat wilayah (kondisi, suhu min–maks, peluang hujan) berlabel jelas sumbernya. Tampil di kolom Cuaca Laporan Jadwal Kunjungan, rincian cuaca jadwal terpilih, kartu kunjungan, dan menu Prakiraan Cuaca. Jadwal lebih dari 10 hari tetap jujur prakiraan belum tersedia, cek mendekati hari H. Hasil tersimpan di perangkat: offline tampil cache terakhir dengan tanggal ambilnya, gagal ambil tidak mengosongkan laporan. Cuaca asli dan perangkat ro NOT TESTED.</p>'
- +'<p class="kecil">v1.6.59 laporan Peta Rute cukup satu baris jarak jalan dari titik awal mengikuti jalan raya urutan tanggal jadwal plus perkiraan waktu tempuh; angka total perkiraan lain di laporan dihapus.</p>'
+ +'<p class="kecil">v1.6.60 total semua tabel jarak (Mobilisasi, laporan jadwal, ekspor) mengikuti rute jalan utama satu rute utuh dan tersimpan di perangkat, bukan jumlah leg tabel; leg 0 km tetap di wilayah sama disembunyikan dari semua tabel. v1.6.59 laporan Peta Rute cukup satu baris jarak jalan dari titik awal mengikuti jalan raya urutan tanggal jadwal plus perkiraan waktu tempuh; angka total perkiraan lain di laporan dihapus.</p>'
  +'<p class="kecil">v1.6.58 menyamakan angka Peta Rute jadi satu sumber rute jalan utama: total berurutan, jarak jalan raya di peta, dan rincian leg Mobilisasi sekarang dari rute jalan yang sama (leg OSRM tersimpan otomatis saat peta termuat). Pembanding garis lurus yang salah label dihapus. Sebelum peta termuat/offline total ditandai perkiraan tabel/faktor.</p>'
  +'<p class="kecil">v1.6.57 memperbaiki Rincian Jarak Mobilisasi (permintaan ro 31 Dec 2026): leg sekarang mengikuti urutan tanggal jadwal (tanggal mulai, lalu tanggal selesai), start dari Lubuk Begalung (PT. Tazar Guna Mandiri), Padang, lalu antar wilayah berurutan tanggal; total dan rata-rata mengikuti urutan baru. Koordinat titik tengah wilayah Padang Sibusuk, Indropuro/Inderapura, dan Lunang dilengkapi supaya km otomatis terhitung, keterangannya tetap titik wilayah (rute jalan utama) dan km per leg tetap bisa diubah manual.</p>'
  +'<p class="kecil">v1.6.55 mengubah tombol + di sel kalender Dashboard menjadi ikon pensil \u270F\uFE0F (permintaan ro 31 Dec 2026): sel ada agenda ketuk pensil membuka Edit Detail agenda tanggal itu, beberapa agenda tampil pilihan dulu; sel kosong ketuk pensil membuka tambah jadwal baru dengan tanggal terisi. Ketuk chip jadwal untuk geser tetap sama, akun Lihat saja tidak melihat pensil.</p>'
