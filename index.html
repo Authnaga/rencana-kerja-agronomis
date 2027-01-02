@@ -302,13 +302,13 @@ body.belumLogin #loginGate{display:flex;min-height:100vh;align-items:center;just
 <div id="loginGate" aria-live="polite"></div>
 <div class="layout" id="appLayout">
 <aside>
-<div class="logo">🌴 RENCANA<span> KERJA</span></div><div class="sub">Rencana Kerja Agronomis · v1.6.62</div>
+<div class="logo">🌴 RENCANA<span> KERJA</span></div><div class="sub">Rencana Kerja Agronomis · v1.6.63</div>
 <nav id="nav"></nav>
 <div id="profilSidebar"></div>
 <p class="kecil" style="margin-top:16px">Data bersama tim, akun, sesi, dan log tersimpan di perangkat ini (offline). Anggota yang login melanjutkan data yang sudah ada.</p>
 </aside>
 <main>
-<div class="kepala"><div><h1>Rencana Kerja Agronomis<br><span>v1.6.62</span></h1>
+<div class="kepala"><div><h1>Rencana Kerja Agronomis<br><span>v1.6.63</span></h1>
 <div class="kecil" id="tglHariIni"></div></div>
 <div class="baris">
 <button class="btn" id="btnAmbilUpdate" onclick="ambilUpdateSistem()" title="Admin utama saja: satu file JSON semua akun + semua data — simpan pribadi, jangan dibagikan publik">Ambil Update</button><button class="btn2" id="btnUpdateSistem" onclick="pilihFileUpdateSistem()" title="Impor file Ambil Update, backup data lama, atau file akun lama dengan pratinjau">Update Sistem</button>
@@ -323,7 +323,7 @@ body.belumLogin #loginGate{display:flex;min-height:100vh;align-items:center;just
 
 <script>
 var KUNCI='kegiatanAgronomisV3';
-var VERSI='1.6.62';
+var VERSI='1.6.63';
 /* Konstanta customer WAJIB di atas: dipakai normalisasiCustomer saat data lama dimuat (perbaikan blank v1.6.11). */
 var KATEGORI_CUSTOMER=['KUD','Retail','Corporate'];
 /* WAJIB di atas: dipakai normalisasiLaporanVisit saat data lama dimuat. */
@@ -4113,6 +4113,8 @@ function editDetailKunjungan(x){
  bukaModal('<h2>Edit Detail Kunjungan</h2><p><b>'+esc(namaKunjungan(k))+'</b> '+(t?chipTotalOrder(t):'')+'<br><span class="kecil">'+esc(wilayahKunjungan(k)||'-')+' · '+labelJadwalKunjungan(k)+'</span></p>'
  +'<label>Judul Kunjungan</label><input id="eJudul" value="'+esc(namaKunjungan(k))+'" placeholder="cth: Kunjungan Padang Sibusuk">'
  +'<p class="kecil">Judul ini yang tampil di kalender, daftar jadwal, dan laporan. Kosongkan untuk kembali ke judul otomatis (nama customer, atau kategori + wilayah).</p>'
+ +'<label>Wilayah</label><input id="eWilayah" list="eWilayahDaftar" value="'+esc(wilayahKunjungan(k))+'" placeholder="cth: Indropuro"><datalist id="eWilayahDaftar">'+Array.from(new Set(db.tempat.map(function(t2){return t2.wilayah;}).filter(Boolean))).map(function(w){return '<option value="'+esc(w)+'">';}).join('')+'</datalist>'
+ +'<p class="kecil">Wilayah bisa diganti bebas (pilih dari daftar atau ketik baru). Judul otomatis, kalender, daftar, laporan, cakupan customer, dan jarak/mobilisasi mengikuti wilayah baru; km manual wilayah lama tidak ikut.</p>'
  +'<div class="baris"><div style="flex:1;min-width:150px"><label>Kategori Kegiatan</label><select id="eKategori">'+opsiKategori(kategoriKunjungan(k))+'</select></div>'
  +'<div style="flex:1;min-width:170px"><label>Kategori baru (tambah sendiri)</label><input id="eKategoriBaru" placeholder="kosongkan bila pakai pilihan"></div></div>'
  +'<label>Kegiatan</label><input id="eKegiatan" value="'+esc(k.kegiatan||'')+'" placeholder="cth: Monitoring pemupukan">'
@@ -4130,19 +4132,23 @@ function simpanDetailKunjungan(x){
  var tglBaru=document.getElementById('eTanggal').value, tglSelesaiBaru=document.getElementById('eTanggalSelesai').value;
  if(tglBaru&&tglSelesaiBaru&&tglSelesaiBaru<tglBaru){pesan('Tanggal Selesai tidak boleh sebelum Tanggal Mulai.');return;}
  var kegBaru=document.getElementById('eKegiatan').value.trim();
+ var wilayahBaru=document.getElementById('eWilayah').value.trim();
+ if(!wilayahBaru){pesan('Wilayah wajib diisi.');return;}
  /* v1.6.62: jadwal wilayah tempatId-nya sama-sama kosong, cek dobel harus
     membandingkan wilayahnya — tanpa ini edit judul Mobilisasi Indropuro
     ditolak "jadwal dobel" gara-gara jadwal wilayah lain tanggal sama. */
  var dobelEdit=db.kunjungan.some(function(v){return v.id!==x&&tglBaru&&v.tanggal===tglBaru&&String(v.kegiatan||'').trim().toLowerCase()===kegBaru.toLowerCase()&&v.status!=='Batal'
-  &&(k.tempatId?v.tempatId===k.tempatId:(!v.tempatId&&normalWilayah(wilayahKunjungan(v))===normalWilayah(wilayahKunjungan(k))));});
+  &&(k.tempatId?v.tempatId===k.tempatId:(!v.tempatId&&normalWilayah(wilayahKunjungan(v))===normalWilayah(wilayahBaru))));});
  if(dobelEdit){pesan('Jadwal dobel: tempat, tanggal, dan kegiatan yang sama sudah ada.');return;}
- var jadwalAsal=labelJadwalKunjungan(k), judulAsal=namaKunjungan(k), judulBaru=document.getElementById('eJudul').value.trim();
+ var jadwalAsal=labelJadwalKunjungan(k), judulAsal=namaKunjungan(k), wilayahAsal=wilayahKunjungan(k), judulBaru=document.getElementById('eJudul').value.trim();
+ var judulOtomatisLama=judulOtomatisKunjungan(k);
+ k.wilayahKunjungan=wilayahBaru;
  k.tanggal=tglBaru;
  if(tglBaru){k.bulanRencana=tglBaru.slice(0,7);k.tanggalSelesai=(tglSelesaiBaru&&tglSelesaiBaru>tglBaru)?tglSelesaiBaru:'';}
  else{k.tanggalSelesai='';}
  k.kegiatan=kegBaru;
  k.kategori=kategoriDariForm('eKategori','eKategoriBaru');
- k.judul=(!judulBaru||judulBaru===judulOtomatisKunjungan(k))?'':judulBaru;
+ k.judul=(!judulBaru||judulBaru===judulOtomatisLama||judulBaru===judulOtomatisKunjungan(k))?'':judulBaru;
  var statusBaru=document.getElementById('eStatus').value;
  k.status=statusBaru;
  sinkronFollowOtomatis(k);
@@ -8435,6 +8441,7 @@ function halLainnya(){
  +(masalah.length?'<div class="banner merahb"><b>'+masalah.length+' masalah ditemukan:</b><br>'+masalah.map(esc).join('<br>')+'</div>':'<p>✅ Tidak ada masalah: tidak ada jadwal dobel, tanggal kosong, kontak kosong, atau tempat dobel.</p>')
  +'<p class="kecil">Aturan yang dijaga saat input: tempat dobel ditolak, kontak kosong ditolak, jadwal dobel (tempat+tanggal+kegiatan sama) ditolak, tanggal kosong ditolak.</p>'
   +'<h3>Data</h3><p class="kecil">v1.6.47 pindah akun antar perangkat (ACC ro 29 Dec 2026): admin mengekspor file akun tiap anggota dari Kelola Pengguna (tombol File Akun), di perangkat tujuan tekan 📥 Punya file akun? Impor di sini di layar login, lalu login dengan ID dan password yang sama. File akun hanya berisi ID, nama, panggilan, jabatan, hak akses, warna tampilan, dan kunci login hash — password mentah tidak ikut, dan data bersama tim (customer/wilayah/jadwal/Laporan Visit) tidak ikut serta tidak ditimpa; data bersama tetap dipindah lewat Terima Update. Akun yang sudah ada di perangkat tujuan ditampilkan pratinjaunya dulu untuk Perbarui/Batal, akun admin utama tidak dipindah lewat file, dan file berisi kunci login hanya boleh dikirim ke pemiliknya. v1.6.46 prakiraan cuaca harian 10 hari (keputusan ro 27 Dec 2026): 3 hari pertama tetap BMKG detail per 3 jam berlabel BMKG, hari ke-4 sampai ke-10 Prakiraan 10 hari Open-Meteo berbasis koordinat wilayah (kondisi, suhu min–maks, peluang hujan) berlabel jelas sumbernya. Tampil di kolom Cuaca Laporan Jadwal Kunjungan, rincian cuaca jadwal terpilih, kartu kunjungan, dan menu Prakiraan Cuaca. Jadwal lebih dari 10 hari tetap jujur prakiraan belum tersedia, cek mendekati hari H. Hasil tersimpan di perangkat: offline tampil cache terakhir dengan tanggal ambilnya, gagal ambil tidak mengosongkan laporan. Cuaca asli dan perangkat ro NOT TESTED.</p>'
+ +'<p class="kecil">v1.6.63 Edit Detail Kunjungan sekarang juga bisa mengedit Wilayah (laporan ro 2 Jan 2027): kolom Wilayah bisa dipilih dari daftar wilayah Master List atau diketik bebas, tersimpan bersama Judul Kunjungan. Judul otomatis, kalender, daftar jadwal, laporan, cakupan customer, dan jarak/mobilisasi mengikuti wilayah baru (km manual wilayah lama tidak ikut terbawa).</p>'
  +'<p class="kecil">v1.6.62 memperbaiki Edit Detail Kunjungan (laporan ro 2 Jan 2027): Judul Kunjungan jadwal wilayah seperti Mobilisasi Indropuro sekarang bisa diedit dan tersimpan. Penyebabnya cek jadwal dobel menyamakan tempatId kosong antar jadwal wilayah, jadi simpan ditolak bila ada jadwal wilayah lain di tanggal sama dengan kegiatan sama; sekarang cek dobel membandingkan wilayahnya. Judul baru tampil di kalender, daftar jadwal, Rincian Jarak Mobilisasi, dan laporan; mengosongkan judul mengembalikan judul otomatis.</p>'
  +'<p class="kecil">v1.6.61 leg 0,0 tetap ditampilkan di semua tabel jarak (koreksi ro), total tetap rute jalan utama. v1.6.60 total semua tabel jarak (Mobilisasi, laporan jadwal, ekspor) mengikuti rute jalan utama satu rute utuh dan tersimpan di perangkat, bukan jumlah leg tabel; leg 0 km tetap di wilayah sama tetap ditampilkan untuk hitung jarak saat kegiatan (koreksi ro). v1.6.59 laporan Peta Rute cukup satu baris jarak jalan dari titik awal mengikuti jalan raya urutan tanggal jadwal plus perkiraan waktu tempuh; angka total perkiraan lain di laporan dihapus.</p>'
  +'<p class="kecil">v1.6.58 menyamakan angka Peta Rute jadi satu sumber rute jalan utama: total berurutan, jarak jalan raya di peta, dan rincian leg Mobilisasi sekarang dari rute jalan yang sama (leg OSRM tersimpan otomatis saat peta termuat). Pembanding garis lurus yang salah label dihapus. Sebelum peta termuat/offline total ditandai perkiraan tabel/faktor.</p>'
