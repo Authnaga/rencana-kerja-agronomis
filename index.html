@@ -302,13 +302,13 @@ body.belumLogin #loginGate{display:flex;min-height:100vh;align-items:center;just
 <div id="loginGate" aria-live="polite"></div>
 <div class="layout" id="appLayout">
 <aside>
-<div class="logo">🌴 RENCANA<span> KERJA</span></div><div class="sub">Rencana Kerja Agronomis · v1.6.60</div>
+<div class="logo">🌴 RENCANA<span> KERJA</span></div><div class="sub">Rencana Kerja Agronomis · v1.6.61</div>
 <nav id="nav"></nav>
 <div id="profilSidebar"></div>
 <p class="kecil" style="margin-top:16px">Data bersama tim, akun, sesi, dan log tersimpan di perangkat ini (offline). Anggota yang login melanjutkan data yang sudah ada.</p>
 </aside>
 <main>
-<div class="kepala"><div><h1>Rencana Kerja Agronomis<br><span>v1.6.60</span></h1>
+<div class="kepala"><div><h1>Rencana Kerja Agronomis<br><span>v1.6.61</span></h1>
 <div class="kecil" id="tglHariIni"></div></div>
 <div class="baris">
 <button class="btn" id="btnAmbilUpdate" onclick="ambilUpdateSistem()" title="Admin utama saja: satu file JSON semua akun + semua data — simpan pribadi, jangan dibagikan publik">Ambil Update</button><button class="btn2" id="btnUpdateSistem" onclick="pilihFileUpdateSistem()" title="Impor file Ambil Update, backup data lama, atau file akun lama dengan pratinjau">Update Sistem</button>
@@ -323,7 +323,7 @@ body.belumLogin #loginGate{display:flex;min-height:100vh;align-items:center;just
 
 <script>
 var KUNCI='kegiatanAgronomisV3';
-var VERSI='1.6.60';
+var VERSI='1.6.61';
 /* Konstanta customer WAJIB di atas: dipakai normalisasiCustomer saat data lama dimuat (perbaikan blank v1.6.11). */
 var KATEGORI_CUSTOMER=['KUD','Retail','Corporate'];
 /* WAJIB di atas: dipakai normalisasiLaporanVisit saat data lama dimuat. */
@@ -794,13 +794,13 @@ function ruteMobilisasi(list,ctx,urutanTanggal){
  return {awal:awal,legs:legs,urutan:urutan,total:total,
    rataRata:(list&&list.length)?total/list.length:0,jumlahKunjungan:(list||[]).length};
 }
-/* v1.6.60 Total tabel = rute jalan utama (OSRM satu rute utuh),
+/* v1.6.61 Total tabel = rute jalan utama (OSRM satu rute utuh),
    bukan jumlah leg tabel/manual. Angka utama tersimpan di
    db.kmJalanUtama per kunci titik rute supaya tetap tampil
    offline dan di halaman Mobilisasi, bukan hanya sesudah peta
-   laporan dimuat. Leg 0 km (tetap di wilayah sama) tidak
-   ditampilkan di tabel mana pun. */
-function legJarakTampil(l){return !!(l&&(+l.km||0)>0);}
+   laporan dimuat. Leg 0 km (tetap di wilayah sama) tetap ditampilkan
+   atas koreksi ro, untuk hitung jarak saat kegiatan. */
+function legJarakTampil(l){return !!l;} /* leg 0,0 tetap ditampilkan: ro butuh hitung jarak saat kegiatan */
 function kunciRuteUtama(list){
  try{var info=titikRuteJalan(list||[],true);return info.titik.length>1?kunciPetaJalan(info.titik):'';}catch(e){return '';}
 }
@@ -8430,7 +8430,7 @@ function halLainnya(){
  +(masalah.length?'<div class="banner merahb"><b>'+masalah.length+' masalah ditemukan:</b><br>'+masalah.map(esc).join('<br>')+'</div>':'<p>✅ Tidak ada masalah: tidak ada jadwal dobel, tanggal kosong, kontak kosong, atau tempat dobel.</p>')
  +'<p class="kecil">Aturan yang dijaga saat input: tempat dobel ditolak, kontak kosong ditolak, jadwal dobel (tempat+tanggal+kegiatan sama) ditolak, tanggal kosong ditolak.</p>'
   +'<h3>Data</h3><p class="kecil">v1.6.47 pindah akun antar perangkat (ACC ro 29 Dec 2026): admin mengekspor file akun tiap anggota dari Kelola Pengguna (tombol File Akun), di perangkat tujuan tekan 📥 Punya file akun? Impor di sini di layar login, lalu login dengan ID dan password yang sama. File akun hanya berisi ID, nama, panggilan, jabatan, hak akses, warna tampilan, dan kunci login hash — password mentah tidak ikut, dan data bersama tim (customer/wilayah/jadwal/Laporan Visit) tidak ikut serta tidak ditimpa; data bersama tetap dipindah lewat Terima Update. Akun yang sudah ada di perangkat tujuan ditampilkan pratinjaunya dulu untuk Perbarui/Batal, akun admin utama tidak dipindah lewat file, dan file berisi kunci login hanya boleh dikirim ke pemiliknya. v1.6.46 prakiraan cuaca harian 10 hari (keputusan ro 27 Dec 2026): 3 hari pertama tetap BMKG detail per 3 jam berlabel BMKG, hari ke-4 sampai ke-10 Prakiraan 10 hari Open-Meteo berbasis koordinat wilayah (kondisi, suhu min–maks, peluang hujan) berlabel jelas sumbernya. Tampil di kolom Cuaca Laporan Jadwal Kunjungan, rincian cuaca jadwal terpilih, kartu kunjungan, dan menu Prakiraan Cuaca. Jadwal lebih dari 10 hari tetap jujur prakiraan belum tersedia, cek mendekati hari H. Hasil tersimpan di perangkat: offline tampil cache terakhir dengan tanggal ambilnya, gagal ambil tidak mengosongkan laporan. Cuaca asli dan perangkat ro NOT TESTED.</p>'
- +'<p class="kecil">v1.6.60 total semua tabel jarak (Mobilisasi, laporan jadwal, ekspor) mengikuti rute jalan utama satu rute utuh dan tersimpan di perangkat, bukan jumlah leg tabel; leg 0 km tetap di wilayah sama disembunyikan dari semua tabel. v1.6.59 laporan Peta Rute cukup satu baris jarak jalan dari titik awal mengikuti jalan raya urutan tanggal jadwal plus perkiraan waktu tempuh; angka total perkiraan lain di laporan dihapus.</p>'
+ +'<p class="kecil">v1.6.61 leg 0,0 tetap ditampilkan di semua tabel jarak (koreksi ro), total tetap rute jalan utama. v1.6.60 total semua tabel jarak (Mobilisasi, laporan jadwal, ekspor) mengikuti rute jalan utama satu rute utuh dan tersimpan di perangkat, bukan jumlah leg tabel; leg 0 km tetap di wilayah sama tetap ditampilkan untuk hitung jarak saat kegiatan (koreksi ro). v1.6.59 laporan Peta Rute cukup satu baris jarak jalan dari titik awal mengikuti jalan raya urutan tanggal jadwal plus perkiraan waktu tempuh; angka total perkiraan lain di laporan dihapus.</p>'
  +'<p class="kecil">v1.6.58 menyamakan angka Peta Rute jadi satu sumber rute jalan utama: total berurutan, jarak jalan raya di peta, dan rincian leg Mobilisasi sekarang dari rute jalan yang sama (leg OSRM tersimpan otomatis saat peta termuat). Pembanding garis lurus yang salah label dihapus. Sebelum peta termuat/offline total ditandai perkiraan tabel/faktor.</p>'
  +'<p class="kecil">v1.6.57 memperbaiki Rincian Jarak Mobilisasi (permintaan ro 31 Dec 2026): leg sekarang mengikuti urutan tanggal jadwal (tanggal mulai, lalu tanggal selesai), start dari Lubuk Begalung (PT. Tazar Guna Mandiri), Padang, lalu antar wilayah berurutan tanggal; total dan rata-rata mengikuti urutan baru. Koordinat titik tengah wilayah Padang Sibusuk, Indropuro/Inderapura, dan Lunang dilengkapi supaya km otomatis terhitung, keterangannya tetap titik wilayah (rute jalan utama) dan km per leg tetap bisa diubah manual.</p>'
  +'<p class="kecil">v1.6.55 mengubah tombol + di sel kalender Dashboard menjadi ikon pensil \u270F\uFE0F (permintaan ro 31 Dec 2026): sel ada agenda ketuk pensil membuka Edit Detail agenda tanggal itu, beberapa agenda tampil pilihan dulu; sel kosong ketuk pensil membuka tambah jadwal baru dengan tanggal terisi. Ketuk chip jadwal untuk geser tetap sama, akun Lihat saja tidak melihat pensil.</p>'
